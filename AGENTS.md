@@ -2,7 +2,7 @@
 
 This file provides guidance to coding agents when working with code in this repository.
 
-Cajón is a workspace manager for macOS in Swift. It shows and hides windows, and never tiles or resizes them. The repository is public.
+Cajón is a workspace manager for macOS in Swift. It shows and hides windows, and leaves their size and layout alone. The repository is public.
 
 ## Commands
 
@@ -20,8 +20,8 @@ nix fmt                                                     # Nix files
 nix flake check                                             # what CI runs, except the window tests
 ```
 
-- Run `git add` on new files before any `nix` command. A flake does not see untracked files.
-- Run `window-tests` after changing `CajonMac`. It needs a desktop session, and no permission.
+- Run `git add` on new files before any `nix` command, because a flake sees only tracked files.
+- Run `window-tests` after changing `CajonMac`. A desktop session is enough.
 - Run `nix flake check` before you finish a change to Swift, Nix, or scripts. Only its optimized build catches some errors, such as an object that is freed too early.
 
 ## Architecture
@@ -31,11 +31,11 @@ One program is both the server and the client. `cajon run` manages the windows. 
 A change goes through these steps, all on the main thread:
 
 1. A shortcut, a client, or a report from macOS reaches `Manager` in `CajonMac`.
-2. `State` in `CajonCore` turns it into a new state and a list of actions, such as `park` and `restore`. It never acts, and Nix refuses any import in that target.
+2. `State` in `CajonCore` turns it into a new state and a list of actions, such as `park` and `restore`. It only decides, and Nix refuses any import in that target.
 3. `Manager` carries out the actions through the Accessibility API, saves the state, and records the change in the journal.
 4. `Runner` updates the menu bar and sends the journal entry to the clients that follow `events`.
 
-So a question about which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
+Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
 A new command touches `Request` and `State` in the core, `Runner.answer`, the usage text in `CommandLineTool`, and `docs/cli.md`.
 
@@ -45,8 +45,9 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 - Load the skill in `.agents/skills/swift/` before writing Swift.
 - Save the frame of a window before moving it off screen. Losing a window is the worst bug here.
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
-- A new feature needs a time when it was missed. Tiling, resizing, and a configuration file are out. Shortcuts and app rules are Swift tables in `Shortcuts.swift` and `Settings.swift`.
-- Record a decision that changes an older one as a new file in `docs/decisions/`. Do not edit `docs/research/`, which is history.
+- Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration file were rejected.
+- Change shortcuts and app rules in the Swift tables in `Shortcuts.swift` and `Settings.swift`.
+- Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
 
 ## The user's Mac
 
