@@ -185,6 +185,13 @@ extension Diagnosis.Problem {
             fix: "Leave the password field, or quit \(app). The commands still work.")
     }
 
+    package static func notSaved(_ directory: String) -> Self {
+        Self(
+            code: "not_saved",
+            message: "cajon cannot write its files, so it leaves windows on screen.",
+            fix: "Free some disk space, and check that you can write to \(directory).")
+    }
+
     package static let stageManager = Self(
         code: "stage_manager",
         message: "Stage Manager is on, and it moves the same windows as cajon.",
