@@ -48,9 +48,9 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 - A new feature needs a time when it was missed. Tiling, resizing, and a configuration file are out. Shortcuts and app rules are Swift tables in `Shortcuts.swift` and `Settings.swift`.
 - Record a decision that changes an older one as a new file in `docs/decisions/`. Do not edit `docs/research/`, which is history.
 
-## Checks
+## The user's Mac
 
-- `nix flake check` runs what CI runs: format, core imports, tests, build, and scripts. Nix ignores untracked files, so run `git add` on new ones first.
-- `swift run window-tests` moves real windows of its own for about a minute. Run it after changing `CajonMac`. It needs a desktop session, and no permission.
-- Control of other apps needs the permission of the user. Never change that permission. Say what you could not run.
+- NEVER change the macOS permission to control windows. Control of other apps needs it, so say what you could not run.
 - Only `nix run .#install` or a rebuild of nix-darwin or Home Manager may touch the running copy, and only when the user asks.
+- `bench aerospace` and `bench cajon` switch the user's workspaces. Ask first.
+
