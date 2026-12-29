@@ -137,6 +137,23 @@ struct StateTests {
         _ = try state.perform(.workspace(web))
         #expect(state.handle(.returned(second, in: nil), rules: rules) == [.park(second)])
     }
+
+    @Test func aWindowSentAwayInFullscreenGivesUpTheKeyboardWhenItLeavesIt() throws {
+        var state = example()
+        _ = state.handle(.enteredFullscreen(second), rules: rules)
+        _ = try state.perform(.send(two, nil))
+        let actions = state.handle(.returned(second, in: nil), rules: rules)
+        #expect(actions == [.focus(first), .park(second)])
+        #expect(state.focused == first)
+    }
+
+    @Test func askingForAMinimizedWindowDoesNotMakeItTheOneToSend() throws {
+        var state = example()
+        _ = state.handle(.hidden(first), rules: rules)
+        #expect(try state.perform(.focus(first)) == [.focus(first)])
+        #expect(state.focused == second)
+    }
+
     @Test func aRuleIgnoresTheCaseOfTheApp() {
         var state = State(active: one)
         _ = state.handle(.opened(terminal, appID: "Terminal", in: nil), rules: rules)

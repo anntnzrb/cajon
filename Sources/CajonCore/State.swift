@@ -92,7 +92,9 @@ public struct State: Equatable, Sendable {
             guard let window = windows[id], window.isSetAside else { return [] }
             windows[id]?.isSetAside = false
             windows[id]?.workspace = known ?? window.workspace
-            return isVisible(id) ? [] : [.park(id)]
+            guard !isVisible(id) else { return [] }
+            // It left fullscreen after it was sent away, so the keyboard cannot stay in it.
+            return (focused == id ? focusMostRecent() : []) + [.park(id)]
         case .focused(let id):
             guard let window = windows[id] else { return [] }
             markFocused(id)
@@ -112,8 +114,10 @@ public struct State: Equatable, Sendable {
             return activate(previous)
         case .focus(let id):
             guard let window = windows[id] else { throw .windowNotFound }
+            // macOS says whether a window that is set aside takes the keyboard.
+            guard !window.isSetAside else { return [.focus(id)] }
             markFocused(id)
-            guard window.workspace != active, !window.isSetAside else { return [.focus(id)] }
+            guard window.workspace != active else { return [.focus(id)] }
             return activate(window.workspace)
         case .send(let workspace, let explicit):
             guard let id = explicit ?? focused else { throw .noFocusedWindow }
