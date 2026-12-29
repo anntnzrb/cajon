@@ -118,7 +118,7 @@ All in `~/Library/Application Support/cajon`, readable only by the user:
 | File | Contents |
 | --- | --- |
 | `state.json` | Workspaces, and the frames of parked windows |
-| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. It then replaces the standard ones. A Nix module that sets rules or shortcuts replaces both. If the file is a link, cajon writes to its target, and refuses a change when the target is read-only |
+| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. A person can edit it, and cajon reads it only when it starts. It then replaces the standard ones. A Nix module that sets rules or shortcuts replaces both. If the file is a link, cajon writes to its target, and refuses a change when the target is read-only |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
 | `control.sock.lock` | Shows that a manager is running. Only one can hold it |
@@ -137,5 +137,5 @@ A quit from the menu, a signal, a logout, and Homebrew all return every window f
 
 - All displays share one active workspace.
 - One point of a parked window stays visible in a corner. macOS has no public way to hide one window of another app.
-- It has no tiling, resizing, gaps, borders, animations, sticky windows, or scripting, and no configuration file to edit. Commands or a Nix module change the settings.
+- It has no tiling, resizing, gaps, borders, animations, sticky windows, or scripting, and its settings are only rules and shortcuts. [Configuration](configuration.md) describes them.
 - Zoom keeps its parked window fully off screen, because it moves back otherwise.

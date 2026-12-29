@@ -1,0 +1,353 @@
+# The cajon manual
+
+This manual teaches cajon to a person who uses it with the keyboard. Start with [Your first five minutes](#your-first-five-minutes), and read the rest when you need it.
+
+Two other pages complete it:
+
+- [Configuration](configuration.md) lists every rule and shortcut that you can set, with complete examples.
+- [Command line](cli.md) describes every command, its reply, and its errors.
+
+To install or remove cajon, see [Install cajon](install.md).
+
+## Contents
+
+- [Your first five minutes](#your-first-five-minutes)
+- [Workspaces](#workspaces)
+- [Move windows](#move-windows)
+- [Send apps to a workspace by themselves](#send-apps-to-a-workspace-by-themselves)
+- [Change the shortcuts](#change-the-shortcuts)
+- [The menu bar](#the-menu-bar)
+- [What happens to each kind of window](#what-happens-to-each-kind-of-window)
+- [Several displays](#several-displays)
+- [Together with macOS](#together-with-macos)
+- [Recipes](#recipes)
+- [Coming from another window manager](#coming-from-another-window-manager)
+- [When something is wrong](#when-something-is-wrong)
+
+## Your first five minutes
+
+Think of a chest of drawers. Each window is in one drawer, and one drawer is open at a time. cajon calls a drawer a *workspace*.
+
+1. Open cajon, and check that it is ready:
+
+   ```bash
+   cajon doctor
+   ```
+
+   `"ok":true` means that everything works. Otherwise, each problem comes with its `fix`.
+
+2. Look at the menu bar. It shows `1`, the workspace on your screen. All your windows are in it.
+3. Click a window, and press **Option + Shift + 2**. The window disappears, because it is now in workspace 2. You are still in workspace 1.
+4. Press **Option + 2**. The window is there, in the same place and with the same size.
+5. Press **Option + Tab** to return to workspace 1. Press it again to go back to 2.
+
+You now know all the standard shortcuts:
+
+| Shortcut | What it does |
+| --- | --- |
+| Option + 0 to 9 | Opens that workspace |
+| Option + Shift + 0 to 9 | Sends the focused window there. You stay where you are |
+| Option + Tab | Opens the previous workspace |
+
+To stop, choose **Quit cajon** in the menu bar. Every window returns to the screen, so you can try it without risk.
+
+## Workspaces
+
+A workspace is only a name. The standard shortcuts use the names `0` to `9`, but `web`, `mail`, or `client-a` work too:
+
+```bash
+cajon workspace web
+```
+
+You never create or delete a workspace. It exists while it is on screen or has windows, so there is no limit to how many you can have.
+
+A name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. The name `previous` is taken, because it means the workspace that was open before:
+
+```bash
+cajon workspace previous
+```
+
+When you open a workspace, the window that you used last in it gets the keyboard. If the workspace is empty, you see the desktop, and Finder gets the keyboard.
+
+cajon remembers the workspace of each window when you restart cajon. After you restart the Mac, the apps open new windows, and your [rules](#send-apps-to-a-workspace-by-themselves) place them.
+
+## Move windows
+
+With the keyboard, **Option + Shift + a digit** sends the window that you are using. The command does the same for any name:
+
+```bash
+cajon send web
+```
+
+In a terminal, this sends the terminal itself, because it is the window with the keyboard. To send another window, find its number first:
+
+```bash
+cajon state | jq -r '.windows[] | "\(.id)  \(.workspace)  \(.app)  \(.title)"'
+```
+
+```text
+6011  1  Safari  Apple
+5840  1  Terminal  zsh
+5702  2  Mail  Inbox
+```
+
+`jq` comes with macOS. Then use the number:
+
+```bash
+cajon send web --window 6011
+```
+
+Sending never switches the workspace. To go to a window wherever it is, use `focus`. It opens the workspace of that window if needed:
+
+```bash
+cajon focus 6011
+```
+
+The Dock and Command + Tab work the same way. When you choose an app whose window is in another workspace, cajon opens that workspace.
+
+## Send apps to a workspace by themselves
+
+A *rule* says where the new windows of an app go. cajon has no rules until you add one.
+
+An app is known by its ID, such as `com.apple.mail`. To see the ID of the apps that are open:
+
+```bash
+cajon state | jq -r '.windows[] | "\(.app)  \(.app_id)"' | sort -u
+```
+
+For any other app:
+
+```bash
+mdls -name kMDItemCFBundleIdentifier -raw /Applications/Firefox.app
+```
+
+Then add the rule:
+
+```bash
+cajon rule org.mozilla.firefox web
+cajon rule com.apple.mail mail
+```
+
+To remove it:
+
+```bash
+cajon rule com.apple.mail --remove
+```
+
+Know these details:
+
+- A rule applies when a window appears. It does not move the windows that are already open, so use `cajon send` for those.
+- A rule applies once per window. If you send the window somewhere else, it stays there.
+- A rule does not switch the workspace. If you open Firefox from workspace 1, its window goes to `web`, and you stay in 1.
+- A rule is for the whole app. It cannot look at the title of a window.
+- A dialog follows the last window that you used of its app, not the rule.
+
+An app without a rule opens its windows in the workspace on screen.
+
+## Change the shortcuts
+
+`cajon bind` takes a shortcut and what it does. This gives the workspace `web` its own keys:
+
+```bash
+cajon bind option+b workspace web
+cajon bind option+shift+b send web
+```
+
+To remove a shortcut, so that the keys go back to the apps:
+
+```bash
+cajon bind option+2 --remove
+```
+
+To see what you have:
+
+```bash
+cajon settings | jq
+```
+
+A change applies at once, and stays after a restart. [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write all of it in a file instead.
+
+### Option types characters on some keyboards
+
+While a shortcut exists, its keys no longer type anything. This matters if your keyboard needs Option for common characters. For example, Option + 2 types `@` on a Spanish keyboard.
+
+Two ways out:
+
+- Remove only the shortcuts that you need for typing, as above.
+- Use other modifiers for all of them. [Configuration](configuration.md#without-option) has a complete example with Control + Option.
+
+## The menu bar
+
+| You see | Meaning |
+| --- | --- |
+| `web` | The workspace on screen |
+| `web ⚠︎` | cajon works, and something needs your attention |
+| `– ⚠︎` | cajon is waiting, and does not manage windows |
+
+Click it to read the reason, or run `cajon doctor` for the fix. The same menu has **Quit cajon**.
+
+## What happens to each kind of window
+
+cajon manages the normal windows and dialogs of the apps with a Dock icon. It ignores menu bar apps, panels, and pop-ups.
+
+A window in a closed workspace is *parked*: cajon moves it to a corner of the screen, almost completely outside. It does not minimize or hide it, and the app keeps running. macOS requires a strip one point wide to stay visible, so you can notice it in the corner.
+
+| Window | What cajon does |
+| --- | --- |
+| Normal window | Parks it and returns it to the same place. It never changes the size |
+| Dialog | Puts it in the workspace of the last window of its app |
+| Minimized | Leaves it alone. It has a workspace, but does not appear when you open that workspace. When you restore it, it goes to its workspace |
+| In a hidden app (Command + H) | The same as minimized |
+| In fullscreen (the green button) | Leaves it alone, because macOS gives it a Space of its own. When it leaves fullscreen, it goes to its workspace |
+| Native tabs | Keeps the tabs of a window in the same workspace |
+| In another macOS Space | Leaves it alone |
+
+## Several displays
+
+All displays show the same workspace. When you open workspace 2, every display changes to the windows of 2. Each window stays on its own display.
+
+- To have a window on the other display, drag it there. cajon remembers the place.
+- When you disconnect a display, its windows move to the display that is left, and keep their workspaces.
+- When you connect the display again, each window returns to its place on it. cajon remembers the last 8 combinations of displays.
+
+You cannot give a workspace to one display only. [Design](design.md#displays) describes each case in detail.
+
+## Together with macOS
+
+| Feature | With cajon |
+| --- | --- |
+| Spaces | Not used. Keep all windows in one Space, and use workspaces instead |
+| Command + Tab and the Dock | Work, and open the workspace of the window |
+| Tiling at the screen edges | Works. A tiled window keeps its size and place |
+| Stage Manager | Turn it off. It moves the same windows |
+| Another window manager | cajon waits until the other one quits, because two of them would fight over the windows |
+| Password fields | While one has the keyboard, macOS can block shortcuts that use only Option and Shift. The commands still work |
+
+cajon does not tile or resize. To resize windows, use the tiling of macOS.
+
+## Recipes
+
+These examples are for the terminal, for scripts, and for tools that run a command, such as a launcher or the Shortcuts app.
+
+### Send a window and go with it
+
+```bash
+cajon send web && cajon workspace web
+```
+
+A cajon shortcut runs one command, so it cannot do both. Bind these two commands in a tool that can run a script.
+
+### Go to an app wherever it is
+
+```bash
+open -a Mail
+```
+
+macOS brings the app to the front, and cajon opens its workspace.
+
+### Gather every window of an app
+
+```bash
+for id in $(cajon state | jq '.windows[] | select(.app_id == "org.mozilla.firefox") | .id'); do
+  cajon send web --window "$id"
+done
+```
+
+### Empty a workspace into another one
+
+```bash
+for id in $(cajon state | jq '.windows[] | select(.workspace == "2") | .id'); do
+  cajon send 1 --window "$id"
+done
+```
+
+### See what is in each workspace
+
+```bash
+cajon state | jq -r '.windows | group_by(.workspace)[] | "\(.[0].workspace): \(map(.app) | unique | join(", "))"'
+```
+
+```text
+1: Terminal
+mail: Mail
+web: Firefox, Safari
+```
+
+### Show the workspace in another bar
+
+`cajon events` prints one line for each change, without asking again and again:
+
+```bash
+cajon events | jq --unbuffered -r .active | while read -r workspace; do
+  echo "Now in $workspace"
+done
+```
+
+Replace `echo` with the command of your bar.
+
+### Set everything up with a script
+
+This is the style of bspwm: a script with one command per line. Run it once on each Mac. You can run it again, because a rule or a shortcut replaces the one before:
+
+```bash
+cajon rule org.mozilla.firefox web
+cajon rule com.apple.mail mail
+cajon bind option+b workspace web
+cajon bind option+m workspace mail
+```
+
+### Find out why something moved
+
+```bash
+cajon events --last 20 | jq -r '"\(.time)  \(.cause)  \(.trigger)  \(.actions | join(", "))"'
+```
+
+`cause` says who asked: `shortcut`, `client` for a command, `macos` for the Dock, an app, or a display, and `manager` for cajon itself.
+
+## Coming from another window manager
+
+cajon does only the part about workspaces. This is the same action in each one:
+
+| Action | cajon | i3 and Sway | AeroSpace |
+| --- | --- | --- | --- |
+| Open a workspace | `workspace web` | `workspace web` | `workspace web` |
+| Open the previous one | `workspace previous` | `workspace back_and_forth` | `workspace-back-and-forth` |
+| Send a window | `send web` | `move container to workspace web` | `move-node-to-workspace web` |
+| Place new windows of an app | `cajon rule` | `assign` | `on-window-detected` |
+| Set a shortcut | `cajon bind` | `bindsym` | `[mode.main.binding]` |
+
+| Action | cajon | bspwm | yabai |
+| --- | --- | --- | --- |
+| Open a workspace | `cajon workspace web` | `bspc desktop --focus web` | `yabai -m space --focus web` |
+| Send a window | `cajon send web` | `bspc node --to-desktop web` | `yabai -m window --space web` |
+| Place new windows of an app | `cajon rule` | `bspc rule --add` | `yabai -m rule --add` |
+| Set a shortcut | `cajon bind` | sxhkd | skhd |
+
+These things are different:
+
+- There is no tiling, no layout, and no gaps. Your windows stay where you put them.
+- There are no binding modes, and a shortcut cannot start a program.
+- A workspace belongs to all displays, not to one.
+- The settings are commands or a small [JSON file](configuration.md#the-settings-file), not a language.
+
+If you want tiling, use one of the others. cajon does not plan to add it.
+
+## When something is wrong
+
+Start here. It checks everything that cajon knows can fail, and says how to fix it:
+
+```bash
+cajon doctor | jq
+```
+
+| What you see | What to do |
+| --- | --- |
+| A window disappeared | Find it in `cajon state`, and go to it with `cajon focus` and its number. It is probably in another workspace because of a rule |
+| You want every window back | Quit cajon from the menu bar |
+| A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |
+| A shortcut no longer types a character | [Remove it](#change-the-shortcuts), or use other modifiers |
+| A rule does nothing | Check the ID with `cajon state`. The rule applies only to windows that open after you add it |
+| `not_running` | Run `open -a cajon` |
+| Your changes disappear after a restart | A Nix module or `--settings` owns the settings. `cajon settings` then says `"persistent":false` |
+
+[Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) with the output of `cajon doctor` and `cajon events --last 20 --debug`. The events have no window titles. They do show the names of your workspaces and the IDs of the apps that you open, so read them first.

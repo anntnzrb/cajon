@@ -37,6 +37,8 @@ struct Main {
 
         Every command except run, check-settings, guide, and unregister prints JSON. It exits with 0
         when it worked, with 1 when it was refused, and with 2 when it was not valid.
+
+        The manual: https://github.com/anntnzrb/cajon/blob/main/docs/manual.md
         """
 
     static func main() {

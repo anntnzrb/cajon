@@ -61,7 +61,12 @@ cajon guide                   # everything an agent needs to use it
 cajon api openapi             # describe the HTTP API for other programs
 ```
 
-See [docs/cli.md](docs/cli.md).
+## Documentation
+
+- [The manual](docs/manual.md) teaches cajon from the first shortcut to scripts. Start here.
+- [Configuration](docs/configuration.md) lists every setting, with complete examples.
+- [Command line](docs/cli.md) describes every command, its reply, and the HTTP API.
+- [Install cajon](docs/install.md) covers installing, updating, and removing.
 
 ## Develop
 

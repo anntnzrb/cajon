@@ -100,6 +100,20 @@ final class FilesTests {
         #expect(FileManager.default.fileExists(atPath: copy.path))
     }
 
+    /// `docs/configuration.md` promises both, because a person can edit the file.
+    @Test func aMistakeInTheSettingsLosesAsLittleAsPossible() throws {
+        let file = directory.appending(path: "settings.json")
+        try Data(#"{"rules":{"a.b":"web","a.c":"WEB"},"shortcuts":{}}"#.utf8).write(to: file)
+        let settings = try #require(storage.loadSettings()).applied(to: .standard)
+        #expect(settings.rules.mapValues(\.name) == ["a.b": "web"])
+        #expect(settings.shortcuts.isEmpty)
+
+        try Data(#"{"rules":{},"shortcuts":{"option+tab":null}}"#.utf8).write(to: file)
+        #expect(storage.loadSettings() == nil)
+        let copy = directory.appending(path: "settings.damaged.json")
+        #expect(FileManager.default.fileExists(atPath: copy.path))
+    }
+
     @Test func aFolderInTheWayIsNotDeleted() throws {
         let folder = directory.appending(path: "state.damaged.json/notes")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

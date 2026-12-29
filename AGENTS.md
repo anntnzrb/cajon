@@ -40,7 +40,7 @@ A change goes through these steps, all on the main thread:
 
 Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
-A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, `Guide.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
+A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, `Guide.swift`, and `docs/cli.md`. If people use it, it also touches `docs/manual.md`. A new kind of reply also touches `Runner.answer`.
 
 ## Rules
 
@@ -48,8 +48,9 @@ A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI`
 - Load the skill in `.agents/skills/swift/` before writing Swift.
 - Save the frame of a window before moving it off screen. Losing a window is the worst bug here.
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
-- Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration file to edit were rejected.
+- Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration language were rejected.
 - Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
+- `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. `DocumentationTests` runs their commands and settings files through the parser, so write commands in `bash` blocks, and forms with placeholders in `text` blocks.
 - Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
 
 ## The user's Mac
