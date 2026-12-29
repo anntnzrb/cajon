@@ -172,5 +172,6 @@ A certificate or a link that you created stays, so delete it yourself.
 | --- | --- |
 | Anything strange | Run `cajon doctor`. It says what is wrong and how to fix it |
 | The permission is on, and cajon still asks for it | Turn it off and on. If that is not enough, run `tccutil reset Accessibility io.github.anntnzrb.cajon` and allow it again |
+| Option + a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
 | A window is stuck in a corner after you removed cajon | Quit and reopen that app |
 | The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |
