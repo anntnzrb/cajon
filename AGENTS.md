@@ -57,10 +57,4 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 
 ## Commits
 
-Use `type(scope): summary`, in the imperative and without a final period.
-
-- Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
-- Scopes: `core` for `CajonCore`, `mac` for `CajonMac`, `cli` for the commands and their JSON, `nix` for the flake, modules, scripts, and CI, and `bench`. Use the main one, or none when no scope fits.
-- Add `!` before the colon when a command or its JSON changes in a way that breaks clients.
-
-Example: `fix(mac): keep the manager alive in release builds`
+Use Conventional Commits with the area as the scope: `core`, `mac`, `cli`, `nix`, or `bench`. For example, `fix(mac): keep the manager alive in release builds`. Mark a change that breaks the commands or their JSON with `!`.
