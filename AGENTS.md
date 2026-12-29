@@ -54,3 +54,12 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 - Only `nix run .#install` or a rebuild of nix-darwin or Home Manager may touch the running copy, and only when the user asks.
 - `bench aerospace` and `bench cajon` switch the user's workspaces. Ask first.
 
+## Commits
+
+Use `type(scope): summary`, in the imperative and without a final period.
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
+- Scopes: `core` for `CajonCore`, `mac` for `CajonMac`, `cli` for the commands and their JSON, `nix` for the flake, modules, scripts, and CI, and `bench`. Use the main one, or none when no scope fits.
+- Add `!` before the colon when a command or its JSON changes in a way that breaks clients.
+
+Example: `fix(mac): keep the manager alive in release builds`
