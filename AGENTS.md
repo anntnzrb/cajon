@@ -51,9 +51,9 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 
 ## The user's Mac
 
-- NEVER change the macOS permission to control windows. Control of other apps needs it, so say what you could not run.
-- Only `nix run .#install` or a rebuild of nix-darwin or Home Manager may touch the running copy, and only when the user asks.
-- `bench aerospace` and `bench cajon` switch the user's workspaces. Ask first.
+- Only the user changes the macOS permission to control windows. Controlling other apps needs it, so report what you could not run.
+- Install or restart the running copy only when the user asks, with `nix run .#install` or a rebuild of nix-darwin or Home Manager.
+- Ask before running `bench aerospace` or `bench cajon`, because they switch the user's workspaces.
 
 ## Commits
 
