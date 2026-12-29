@@ -35,6 +35,8 @@ package struct StateReport: Encodable {
 
     package let ok = true
     /// The version of the running manager, which can be older than the command.
+    package let version = CajonProtocol.version
+    package let active: String
     package let previous: String?
     package let focused: UInt32?
     package let workspaces: [String]
@@ -93,6 +95,7 @@ package struct Diagnosis: Encodable {
     package let ok: Bool
     package let version = CajonProtocol.version
     package let status: String
+    package let problems: [Problem]
     package let windows: Int
     package let lastCrash: Date?
 

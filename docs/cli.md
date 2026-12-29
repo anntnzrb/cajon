@@ -33,6 +33,7 @@ A workspace name has 1 to 32 lowercase letters, digits, or hyphens. `previous` i
 ```json
 {
   "ok": true,
+  "version": "0.1.0",
   "active": "4",
   "previous": "1",
   "focused": 6011,
@@ -54,6 +55,7 @@ A workspace name has 1 to 32 lowercase letters, digits, or hyphens. `previous` i
 }
 ```
 
+- `version` is the version of the running manager. `doctor` has it too. If it is not the version of the command, a warning goes to standard error.
 - The windows are in the order of last use.
 - `parked` means that the window is off screen because its workspace is not active. Its `frame` is where it returns to.
 - `set_aside` means that the window is minimized, in native fullscreen, a tab behind another one, or in a hidden app.

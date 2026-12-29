@@ -30,6 +30,9 @@ package enum Client {
                 return 1
             }
             let outcome = try JSON.decoder.decode(Outcome.self, from: firstLine)
+            if let running = outcome.version, running != version {
+                Log.error("version \(running) is running, and this is \(version). Restart it.")
+            }
             return outcome.ok ? 0 : 1
         } catch is SocketError {
             if request == .doctor {
@@ -51,6 +54,8 @@ package enum Client {
     private struct Outcome: Decodable {
         let ok: Bool
         /// Missing in a refusal.
+        let version: String?
+    }
 
     private static func write(_ value: some Encodable) {
         guard let data = try? JSON.line(value) else { return }

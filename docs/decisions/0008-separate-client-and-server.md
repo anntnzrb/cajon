@@ -12,6 +12,7 @@ OpenCode keeps its protocol in a package of its own, and its clients cannot impo
 
 Split the messages into `CajonProtocol` and the client into `CajonClient`. The client does not depend on `CajonMac`, so the compiler refuses a shortcut around the protocol. The line of text, the JSON, and the socket of [0004](0004-one-line-in-json-out.md) stay.
 
+`state` and `doctor` now include the version of the running manager, because an old one can keep running after an update.
 
 HTTP and a generic `api` command were left out. OpenCode has 216 operations and needs a generic way to call them. Cajón has six, and each one is already a command.
 
