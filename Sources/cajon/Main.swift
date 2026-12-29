@@ -19,6 +19,9 @@ struct Main {
           events [--last <n>] [--debug]
                                        follow the changes, one JSON object per line
           doctor                       say what is wrong and how to fix it
+          api <operation> [--data <json>] [--param <name>=<value>]
+          api <method> <path> [--data <json>] [--param <name>=<value>]
+                                       call the HTTP API. `api openapi` describes it
 
           --help, --version
 
@@ -39,6 +42,7 @@ struct Main {
         case ["--version"]:
             print(version)
         default:
+            if arguments.first == "api" { exit(Client.api(Array(arguments.dropFirst()))) }
             exit(Client.send(arguments.joined(separator: " ")))
         }
     }

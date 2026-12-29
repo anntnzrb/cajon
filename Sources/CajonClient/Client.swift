@@ -25,6 +25,36 @@ package enum Client {
     }
 
     /// Runs an operation by its name, or by its method and path.
+    ///
+    /// The manager checks it, so this also works with an operation that this version does not know.
+    package static func api(_ arguments: [String]) -> Int32 {
+        guard let request = parse(arguments) else {
+            write(Refusal("bad_command"))
+            return 2
+        }
+        return exchange(request) { write(Refusal("not_running")) }
+    }
+
+    private static func parse(_ arguments: [String]) -> HTTPRequest? {
+        var words: [String] = []
+        var query: [String: String] = [:]
+        var body = Data()
+        var rest = arguments[...]
+        while let argument = rest.popFirst() {
+            switch argument {
+            case "--data":
+                guard let data = rest.popFirst() else { return nil }
+                body = Data(data.utf8)
+            case "--param":
+                guard let pair = rest.popFirst(), let equals = pair.firstIndex(of: "=") else {
+                    return nil
+                }
+                query[String(pair[..<equals])] = String(pair[pair.index(after: equals)...])
+            default: words.append(argument)
+            }
+        }
+        if words.count == 2, words[1].hasPrefix("/") {
+            return HTTPRequest(
                 method: words[0].uppercased(), path: words[1], query: query, body: body)
         }
         guard words.count == 1, let operation = Operation(rawValue: words[0]) else { return nil }
@@ -73,7 +103,7 @@ package enum Client {
         }
     }
 
-    /// The part that every reply has.
+    /// The part that every reply has, except the description of the operations.
     private struct Outcome: Decodable {
         let ok: Bool
         /// Missing in a refusal.

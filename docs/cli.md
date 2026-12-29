@@ -13,6 +13,7 @@
 | `cajon focus <id>` | Focuses a window, and switches to its workspace if needed |
 | `cajon events [--last <n>] [--debug]` | Follows the changes |
 | `cajon doctor` | Says what is wrong and how to fix it |
+| `cajon api <operation>` | Calls the [HTTP API](#http-api) |
 
 A workspace name has 1 to 32 lowercase letters, digits, or hyphens. `previous` is not a name.
 
@@ -118,6 +119,15 @@ The commands use HTTP over a Unix socket, `~/Library/Application Support/Cajon/c
 | `focus` | `POST /focus` | `{"window": 6011}` |
 | `events` | `GET /events` | `last=20`, `debug=true` |
 | `doctor` | `GET /doctor` | |
+| `openapi` | `GET /openapi.json` | |
+
+`cajon api` calls an operation by its name, or by its method and path:
+
+```bash
+cajon api openapi                                  # the description of every operation
+cajon api send --data '{"workspace": "web"}'
+cajon api events --param last=20
+cajon api GET /state
 ```
 
 Another program can use any HTTP client that supports Unix sockets:

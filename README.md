@@ -46,6 +46,7 @@ cajon workspace web           # switch
 cajon send web --window 6011  # send a window without changing the focus
 cajon events --debug          # follow every change and every call to macOS
 cajon doctor                  # say what is wrong and how to fix it
+cajon api openapi             # describe the HTTP API for other programs
 ```
 
 See [docs/cli.md](docs/cli.md).
