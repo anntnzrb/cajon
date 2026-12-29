@@ -41,8 +41,15 @@ package enum LocalSocket {
     }
 
     package static func listen(at path: String) throws(SocketError) -> Int32 {
+        var existing = stat()
+        // The pointer is used only during the call.
+        if unsafe lstat(path, &existing) == 0 {
+            guard existing.st_mode & S_IFMT == S_IFSOCK else {
+                throw SocketError("bind", code: EEXIST)
+            }
+            unsafe unlink(path)
+        }
         let descriptor = try open()
-        unsafe unlink(path)
         // Without this, the file could be open to others until `chmod` runs.
         let mask = umask(0o177)
         let bound = unsafe withAddress(path, { unsafe bind(descriptor, $0, $1) })
