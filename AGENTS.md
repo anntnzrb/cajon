@@ -58,6 +58,15 @@ A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI`
 - Install or restart the running copy only when the user asks, with `nix run .#install` or a rebuild of nix-darwin or Home Manager.
 - Ask before running `bench aerospace` or `bench cajon`, because they switch the user's workspaces.
 
+- Leave Homebrew alone on this Mac. `scripts/test-homebrew.sh` and `scripts/import-certificate.sh` change permissions and keychains, so they run only in CI.
+
+## Installing
+
+- The app goes to one place: `/Applications` with the cask, or `~/Applications` with a module or `nix run .#install`. `scripts/check-owner.sh` stops when another way owns it.
+- `packaging/cajon.rb` is the cask. `release.yml` fills it in and pushes it to `anntnzrb/homebrew-tap`. `docs/release.md` explains a release.
+- Sign every copy that should keep the permission. macOS ties the permission to the certificate.
+- Whatever cajon writes outside the repository must also be removed by `scripts/uninstall.sh` and by `zap` in the cask.
+
 ## Commits
 
 Use Conventional Commits with the area as the scope: `core`, `mac`, `protocol`, `cli`, `nix`, or `bench`. For example, `fix(mac): keep the manager alive in release builds`. Mark a change that breaks the commands or their JSON with `!`.

@@ -1,25 +1,31 @@
 # Install cajon
 
-You need macOS 27.2 or later on Apple silicon, and Nix with flakes.
+You need macOS 27.2 or later on Apple silicon. Choose one way, and do not mix them:
 
-## 1. Create a signing certificate
+| Way | For whom | Needs |
+| --- | --- | --- |
+| [Homebrew](#homebrew) | Most people | Homebrew |
+| [nix-darwin or Home Manager](#nix-darwin-or-home-manager) | A Mac that is already configured with Nix | A signing certificate |
+| [nix run](#nix-run) | A build from the source, without a configuration | Nix with flakes and a signing certificate |
 
-macOS ties the permission to control windows to the signature of the app. Your own certificate gives every build the same signature. You create it once, and it is free.
+First quit other window managers, and stop them from starting at login. Two of them fight over the same windows, so cajon waits while it sees another one, such as AeroSpace or yabai.
 
-1. Open **Keychain Access**.
-2. Choose **Keychain Access > Certificate Assistant > Create a Certificate**.
-3. Enter the name `cajon`. Choose **Self-Signed Root** as the identity type and **Code Signing** as the certificate type.
-4. Choose **Create**.
+## Homebrew
 
-## 2. Quit other window managers
+The cask appears with the first release, which is not published yet.
 
-Two window managers fight over the same windows. cajon waits while it sees another one, such as AeroSpace or yabai. Stop the other one from starting at login too.
+```bash
+brew install anntnzrb/tap/cajon
+open -a cajon
+```
 
-## 3. Install and start
+Then [allow it to control windows](#allow-it-to-control-windows). From then on, cajon starts at login, and starts again after a crash.
 
-Use one of the three ways, not two together. Each keeps a signed copy in `~/Applications/cajon.app`, starts it at login, and starts it again after a crash. macOS can ask for your password to use the certificate.
+Apple has not checked the app, because that needs a paid developer account. The cask removes the mark that makes macOS refuse such an app.
 
-### With nix-darwin or Home Manager
+## nix-darwin or Home Manager
+
+[Create a signing certificate](#create-a-signing-certificate) first.
 
 Add the flake to your inputs:
 
@@ -56,50 +62,92 @@ If you enable both, the build stops. Both add the `cajon` command and have the s
 | `services.cajon.package` | The package of this flake | Run your own build |
 | `services.cajon.signingIdentity` | `"cajon"` | Use another certificate |
 
-### Without a module
+The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login. macOS can ask for your password to use the certificate.
+
+## nix run
+
+[Create a signing certificate](#create-a-signing-certificate) first. Then build, sign, and open the app:
 
 ```bash
 nix run github:anntnzrb/cajon#install
 ```
 
-From a checkout, run `nix run .#install`. To use another certificate, set `CAJON_SIGN_IDENTITY` to its name.
+The app goes to `~/Applications/cajon.app`, and starts at login. To use another certificate, set `CAJON_SIGN_IDENTITY` to its name.
 
-## 4. Allow it to control windows
-
-Open **System Settings > Privacy & Security**, then open **Accessibility**. From macOS 27.3, the setting is called **System & App Protection Override**. Turn on **cajon**.
-
-From macOS 27.3 you can allow only some apps. cajon leaves the others alone, and `cajon doctor` lists the ones that refused.
-
-## 5. Check it
-
-```bash
-~/Applications/cajon.app/Contents/MacOS/cajon doctor
-```
-
-`"ok": true` means that it is ready. The menu bar shows the active workspace.
-
-Without a module, link the program into a folder of your `PATH` to type only `cajon`:
+To type only `cajon`, link the program into a folder of your `PATH`:
 
 ```bash
 ln -s ~/Applications/cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
 ```
 
-## Update
+### Try it without installing
 
-With a module, update the input and rebuild. Otherwise, run the install command again. The windows keep their workspaces. After a macOS update, run `cajon doctor`.
-
-## Stop or remove
-
-This stops it until the next login, and returns every window to the screen:
+This runs cajon until you press Control + C, and then returns every window:
 
 ```bash
-launchctl bootout gui/$(id -u)/org.nixos.cajon                   # nix-darwin
-launchctl bootout gui/$(id -u)/org.nix-community.home.cajon      # Home Manager
-launchctl bootout gui/$(id -u)/io.github.anntnzrb.cajon          # nix run
+nix run github:anntnzrb/cajon -- run
 ```
 
-To remove it with a module, disable the service and rebuild. Without a module, run the last command and delete `~/Library/LaunchAgents/io.github.anntnzrb.cajon.plist`. Then delete:
+macOS ties the permission to the terminal here, so every program in that terminal can control windows while it is allowed. The settings and the log of changes stay in `~/Library/Application Support/cajon`.
 
-- `~/Applications/cajon.app`
-- `~/Library/Application Support/cajon`
-- `~/Library/Logs/cajon.log`
+## Allow it to control windows
+
+Open **System Settings > Privacy & Security**, then open **Accessibility**. From macOS 27.3, the setting is called **System & App Protection Override**. Turn on **cajon**.
+
+From macOS 27.3 you can allow only some apps. cajon leaves the others alone, and `cajon doctor` lists the ones that refused.
+
+Then check it:
+
+```bash
+cajon doctor
+```
+
+`"ok": true` means that it is ready. The menu bar shows the active workspace.
+
+## Create a signing certificate
+
+Only the ways with Nix need one. macOS ties the permission to control windows to the signature of the app. Your own certificate gives every build the same signature. You create it once, and it is free.
+
+1. Open **Keychain Access**.
+2. Choose **Keychain Access > Certificate Assistant > Create a Certificate**.
+3. Enter the name `cajon`. Choose **Self-Signed Root** as the identity type and **Code Signing** as the certificate type.
+4. Choose **Create**.
+
+## Update
+
+| Way | Command |
+| --- | --- |
+| Homebrew | `brew upgrade cajon` |
+| nix-darwin or Home Manager | Update the input and rebuild |
+| nix run | Run the install command again |
+
+The windows keep their workspaces, and the permission stays. If cajon was not running during the update, open it once. After a macOS update, run `cajon doctor`.
+
+## Quit
+
+Choose **Quit** in the menu bar. Every window returns to the screen. cajon starts again at the next login, or when you open the app.
+
+To stop it from starting at login, turn it off in **System Settings > General > Login Items & Extensions**.
+
+## Remove
+
+cajon returns every window before it quits.
+
+| Way | Command |
+| --- | --- |
+| Homebrew | `brew uninstall --zap cajon` |
+| nix-darwin or Home Manager | Disable the service and rebuild, then run `nix run github:anntnzrb/cajon#uninstall` |
+| nix run | `nix run github:anntnzrb/cajon#uninstall` |
+
+This removes the app, its login item, its permission, its settings, and its log. Without `--zap`, Homebrew removes only the app, so the next install continues where you stopped. If you want to delete the app by hand, quit it and run `cajon unregister` first.
+
+A certificate or a link that you created stays, so delete it yourself.
+
+## Problems
+
+| What you see | What to do |
+| --- | --- |
+| Anything strange | Run `cajon doctor`. It says what is wrong and how to fix it |
+| The permission is on, and cajon still asks for it | Turn it off and on. If that is not enough, run `tccutil reset Accessibility io.github.anntnzrb.cajon` and allow it again |
+| A window is stuck in a corner after you removed cajon | Quit and reopen that app |
+| The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |

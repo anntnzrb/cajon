@@ -51,6 +51,9 @@ jobs:
           scripts/sign.sh built/Applications/cajon.app "$RUNNER_TEMP/cajon.app" cajon
           ditto -c -k --keepParent "$RUNNER_TEMP/cajon.app" cajon.zip
 
+      - name: Install, update, and remove it with Homebrew
+        run: scripts/test-homebrew.sh "$RUNNER_TEMP/cajon.app" cajon
+
       - name: Publish
         if: github.ref_type == 'tag'
         env:
@@ -62,3 +65,19 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" cajon.zip --verify-tag --generate-notes
           fi
+
+      - name: Update the Homebrew tap
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh auth setup-git
+          gh repo clone anntnzrb/homebrew-tap tap
+          scripts/make-cask.sh "$VERSION" cajon.zip > tap/Casks/cajon.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/cajon.rb
+          git diff --cached --quiet || git commit -m "cajon $VERSION"
+          git push

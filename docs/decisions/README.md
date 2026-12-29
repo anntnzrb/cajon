@@ -13,3 +13,4 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Serve HTTP on the socket](0009-serve-http-on-the-socket.md)
 - [Change the settings with commands](0010-change-settings-with-commands.md)
 - [Remember positions for each set of displays](0011-remember-each-set-of-displays.md)
+- [Publish with Homebrew](0012-publish-with-homebrew.md)

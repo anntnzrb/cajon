@@ -19,14 +19,16 @@ It needs macOS 27.2 or later on Apple silicon, and the permission to control win
 
 ## Install
 
-You need a signing certificate named `cajon`. [docs/install.md](docs/install.md) explains how to create it. Then enable the module for nix-darwin:
+With Homebrew, from the first release on, which is not published yet:
 
-```nix
-imports = [ inputs.cajon.darwinModules.default ];
-services.cajon.enable = true;
+```bash
+brew install anntnzrb/tap/cajon
+open -a cajon
 ```
 
-For Home Manager, import `homeModules.default` instead. Without either, run `nix run github:anntnzrb/cajon#install`.
+With Nix, enable the module for [nix-darwin or Home Manager](docs/install.md#nix-darwin-or-home-manager), or run `nix run github:anntnzrb/cajon#install`. Both need a signing certificate, which is free.
+
+[docs/install.md](docs/install.md) explains each way, the permission, updates, and how to remove everything.
 
 ## Shortcuts
 
