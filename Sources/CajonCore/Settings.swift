@@ -2,7 +2,7 @@
 public struct Settings: Equatable, Sendable {
     /// The workspace that is active when the manager starts for the first time.
     public var initialWorkspace: Workspace
-    /// The workspace for the new windows of each app, by bundle ID.
+    /// The workspace for the new windows of each app, by bundle ID in lowercase.
     public var rules: [String: Workspace]
     /// What each shortcut does.
     public var shortcuts: [Shortcut: Command]
@@ -12,14 +12,14 @@ public struct Settings: Equatable, Sendable {
         initialWorkspace: Workspace(known: "1"),
         rules: [
             "org.mozilla.firefox": Workspace(known: "1"),
-            "com.brave.Browser": Workspace(known: "1"),
+            "com.brave.browser": Workspace(known: "1"),
             "org.alacritty": Workspace(known: "2"),
             "com.mitchellh.ghostty": Workspace(known: "2"),
             "com.raphaelamorim.rio": Workspace(known: "2"),
             "so.stencil.tern": Workspace(known: "2"),
             "com.superlogical.rex": Workspace(known: "2"),
             "dev.herdr.app": Workspace(known: "2"),
-            "net.whatsapp.WhatsApp": Workspace(known: "4"),
+            "net.whatsapp.whatsapp": Workspace(known: "4"),
         ],
         shortcuts: (0...9).reduce(
             into: [Shortcut(modifiers: [.option], key: "tab"): Command.previous]
@@ -57,7 +57,7 @@ public enum Change: Equatable, Sendable {
 
 /// The bundle ID of an app, such as `org.mozilla.firefox`.
 public struct AppID: Hashable, Sendable {
-    /// The ID as macOS writes it.
+    /// The ID in lowercase, because macOS ignores the case.
     public let name: String
 
     /// Accepts letters, digits, dots, hyphens, and underscores.
@@ -73,7 +73,7 @@ public struct AppID: Hashable, Sendable {
             }
         }
         guard isValid, (1...255).contains(name.utf8.count), !name.hasPrefix("-") else { return nil }
-        self.name = name
+        self.name = name.lowercased()
     }
 
     /// For names written in a test.

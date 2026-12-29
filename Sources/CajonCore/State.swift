@@ -73,7 +73,7 @@ public struct State: Equatable, Sendable {
         case .opened(let id, let appID, let known):
             // macOS can report a window twice. The first report wins.
             guard windows[id] == nil else { return [] }
-            let workspace = known ?? rules[appID] ?? active
+            let workspace = known ?? rules[appID.lowercased()] ?? active
             windows[id] = Window(appID: appID, workspace: workspace)
             focusOrder.append(id)
             return workspace == active ? [] : [.park(id)]

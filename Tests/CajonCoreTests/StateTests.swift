@@ -137,4 +137,10 @@ struct StateTests {
         _ = try state.perform(.workspace(web))
         #expect(state.handle(.returned(second, in: nil), rules: rules) == [.park(second)])
     }
+    @Test func aRuleIgnoresTheCaseOfTheApp() {
+        var state = State(active: one)
+        _ = state.handle(.opened(terminal, appID: "Terminal", in: nil), rules: rules)
+        #expect(state.windows[terminal]?.workspace == two)
+        #expect(AppID("net.Test.App") == AppID("net.test.app"))
+    }
 }
