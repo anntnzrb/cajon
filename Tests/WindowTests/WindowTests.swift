@@ -606,13 +606,27 @@
         static func main() {
             let app = NSApplication.shared
             app.setActivationPolicy(.accessory)
-            let filter = CommandLine.arguments.dropFirst().first ?? ""
+            var arguments = Array(CommandLine.arguments.dropFirst())
+            var (part, parts) = (1, 1)
+            if let flag = arguments.firstIndex(of: "--part") {
+                // For example `--part 2/4`, because several copies can run at the same time.
+                let numbers = arguments.dropFirst(flag + 1).first?.split(separator: "/")
+                    .compactMap { Int($0) }
+                guard let numbers, numbers.count == 2, 1...max(numbers[1], 1) ~= numbers[0] else {
+                    fatalError("write a part like this: --part 2/4")
+                }
+                (part, parts) = (numbers[0], numbers[1])
+                arguments.removeSubrange(flag...flag + 1)
+            }
+            let filter = arguments.first ?? ""
             if filter == "serve" { serve() }
-            Task {
-                let tests =
+            Task { [part, parts] in
+                let chosen =
                     filter == "displays"
                     ? WindowTests.displays
                     : WindowTests.all.filter { filter.isEmpty || $0.0.contains(filter) }
+                let tests = chosen.enumerated().filter { $0.offset % parts == part - 1 }
+                    .map(\.element)
                 for (name, test) in tests {
                     let before = failures
                     do {

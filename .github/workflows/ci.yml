@@ -28,11 +28,39 @@ jobs:
       - name: Build, test, and lint
         run: nix flake check --print-build-logs
 
-      - name: Move real windows
-        run: nix develop -c swift run window-tests
-
-      - name: Connect and disconnect displays
-        run: nix develop -c swift run window-tests displays
-
       - name: Run the program
         run: nix run . -- --version
+
+  windows:
+    # Displays belong to the whole Mac, so their tests are split over two of them.
+    name: windows (${{ matrix.part }}/2)
+    runs-on: xcode-27
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Swift of the image needs no download. The check job builds with the one from Nix.
+      - name: Build the window tests
+        run: swift build --product window-tests
+
+      # The tests mostly wait, and each copy controls only its own windows.
+      - name: Move real windows
+        if: matrix.part == 2
+        run: |
+          copies=() failed=0
+          for part in 1 2 3 4; do
+            .build/debug/window-tests --part "$part/4" > "$RUNNER_TEMP/part-$part" 2>&1 &
+            copies+=($!)
+          done
+          for copy in "${copies[@]}"; do wait "$copy" || failed=1; done
+          cat "$RUNNER_TEMP"/part-*
+          exit "$failed"
+
+      - name: Connect and disconnect displays
+        run: .build/debug/window-tests displays --part ${{ matrix.part }}/2
