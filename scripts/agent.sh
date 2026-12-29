@@ -8,19 +8,19 @@ set -euo pipefail
 app="$1"
 identity="$2"
 target="$HOME/Applications/cajon.app"
+program="$target/Contents/MacOS/cajon"
 
-mkdir -p "$HOME/Applications" "$HOME/Library/Logs"
+mkdir -p "$HOME/Library/Logs"
 exec 2>>"$HOME/Library/Logs/cajon.log"
 
-if [ "$(cat "$target/Contents/Resources/source" 2>/dev/null)" != "$app $identity" ]; then
-  staging="$(mktemp -d)"
-  if "$(dirname "$0")/sign.sh" "$app" "$staging/cajon.app" "$identity"; then
-    rm -rf "$target"
-    mv "$staging/cajon.app" "$target"
-  elif [ -d "$target" ]; then
-    echo "error: cannot sign the new build, so the previous one starts." >&2
-  fi
-  rm -rf "$staging"
+if [ "$(cat "$target/Contents/Resources/source" 2>/dev/null)" != "$app $identity" ] &&
+  ! "$(dirname "$0")/sign.sh" "$app" "$target" "$identity"; then
+  echo "error: cannot sign the new build, so the previous one starts, if there is one." >&2
 fi
 
-exec "$target/Contents/MacOS/cajon" run
+if [ ! -x "$program" ]; then
+  # launchd would try again and again, and only the user can create the certificate.
+  echo "error: there is no signed cajon.app to start." >&2
+  exit 0
+fi
+exec "$program" run

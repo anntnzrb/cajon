@@ -13,6 +13,7 @@
       packages.${system} = rec {
         default = pkgs.callPackage ./nix/package.nix { };
         install = pkgs.callPackage ./nix/install.nix { cajon = default; };
+        uninstall = pkgs.callPackage ./nix/uninstall.nix { };
       };
 
       darwinModules.default = {
@@ -33,7 +34,7 @@
 
       checks.${system} = {
         package = self.packages.${system}.default;
-        inherit (self.packages.${system}) install;
+        inherit (self.packages.${system}) install uninstall;
         lint = pkgs.callPackage ./nix/lint.nix { };
       };
     };
