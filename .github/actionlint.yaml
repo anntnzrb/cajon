@@ -1,0 +1,4 @@
+# Newer than the list in actionlint: https://github.com/actions/runner-images
+self-hosted-runner:
+  labels:
+    - xcode-27

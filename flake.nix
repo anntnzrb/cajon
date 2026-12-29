@@ -1,0 +1,35 @@
+{
+  description = "Workspace manager for macOS";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+  outputs =
+    { self, nixpkgs }:
+    let
+      system = "aarch64-darwin";
+      pkgs = nixpkgs.legacyPackages.${system};
+    in
+    {
+      packages.${system} = rec {
+        default = pkgs.callPackage ./nix/package.nix { };
+        install = pkgs.callPackage ./nix/install.nix { cajon = default; };
+      };
+
+      darwinModules.default = {
+        imports = [ ./nix/darwin-module.nix ];
+        services.cajon.package = nixpkgs.lib.mkDefault self.packages.${system}.default;
+      };
+
+      devShells.${system}.default = pkgs.mkShell.override { inherit (pkgs.swiftPackages) stdenv; } {
+        inputsFrom = [ self.packages.${system}.default ];
+      };
+
+      formatter.${system} = pkgs.nixfmt-tree;
+
+      checks.${system} = {
+        package = self.packages.${system}.default;
+        inherit (self.packages.${system}) install;
+        lint = pkgs.callPackage ./nix/lint.nix { };
+      };
+    };
+}
