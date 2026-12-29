@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # Does everything except publish.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+
+      - name: Build and test
+        run: nix build --print-build-logs --out-link built
+
+      - name: Compare the tag with the version
+        id: version
+        run: |
+          version="$(built/bin/cajon --version)"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, and Version.swift says $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Every release needs the same certificate. With another one, macOS asks every user again.
+      - name: Sign
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/certificate.p12"
+          scripts/import-certificate.sh "$RUNNER_TEMP/certificate.p12"
+          rm "$RUNNER_TEMP/certificate.p12"
+          scripts/sign.sh built/Applications/cajon.app "$RUNNER_TEMP/cajon.app" cajon
+          ditto -c -k --keepParent "$RUNNER_TEMP/cajon.app" cajon.zip
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The checksum in the cask must stay the one of the published file.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release download "$GITHUB_REF_NAME" --pattern cajon.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" cajon.zip --verify-tag --generate-notes
+          fi
