@@ -1,0 +1,69 @@
+# Cajón
+
+Workspaces for macOS, in the style of dwm and i3, without tiling. *Cajón* is Spanish for "drawer": each window lives in one, and you open one at a time.
+
+- Press Option + 1 to go to workspace 1, and Option + Shift + 1 to send a window there.
+- Send apps to their workspace when they open.
+- Control everything from the command line, and follow every change as JSON.
+- Keep every window, even when the program crashes.
+
+It never moves or resizes a window that is on screen. It does not use the native Spaces of macOS, and it does not need System Integrity Protection turned off.
+
+## Status
+
+Version 0.1 is new. The logic, the files, the socket, and the control of real windows are tested, but nobody has used it for daily work yet. Keep your current window manager at hand.
+
+It needs macOS 27.2 or later on Apple silicon, and the permission to control windows.
+
+## Install
+
+You need a signing certificate named `cajon`. [docs/install.md](docs/install.md) explains how to create it. Then enable the nix-darwin module:
+
+```nix
+imports = [ inputs.cajon.darwinModules.default ];
+services.cajon.enable = true;
+```
+
+Without nix-darwin, run `nix run github:anntnzrb/cajon#install`.
+
+## Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Option + 0 to 9 | Switch to that workspace |
+| Option + Shift + 0 to 9 | Send the focused window there, and stay |
+| Option + Tab | Return to the previous workspace |
+
+A workspace is a name, not a slot, so there is no fixed number of them. The ones without a shortcut are reachable from the command line.
+
+There is no configuration file. The shortcuts are a table in [Shortcuts.swift](Sources/CajonMac/Shortcuts.swift), and the rules for apps are in [Settings.swift](Sources/CajonCore/Settings.swift). Edit them and rebuild. The windows keep their workspaces.
+
+## Command line
+
+```bash
+cajon state                   # every workspace and window
+cajon workspace web           # switch
+cajon send web --window 6011  # send a window without changing the focus
+cajon events --debug          # follow every change and every call to macOS
+cajon doctor                  # say what is wrong and how to fix it
+```
+
+See [docs/cli.md](docs/cli.md).
+
+## Develop
+
+```bash
+nix develop -c swift build
+nix develop -c swift test --disable-xctest
+swift run window-tests        # opens real windows for a minute
+nix flake check               # what CI runs
+```
+
+- [docs/design.md](docs/design.md) explains how it works.
+- [docs/benchmark.md](docs/benchmark.md) compares it with other window managers.
+- [docs/decisions/](docs/decisions/) records why it is this way.
+- [docs/research/](docs/research/README.md) holds the notes from before the first line of code.
+
+## License
+
+[AGPL-3.0-or-later](COPYING)
