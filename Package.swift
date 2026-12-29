@@ -35,6 +35,12 @@ let package = Package(
             swiftSettings: strict
         ),
         .executableTarget(
+            name: "bench",
+            dependencies: ["CajonCore"],
+            path: "Bench",
+            swiftSettings: strict + [.defaultIsolation(MainActor.self)]
+        ),
+        .executableTarget(
             name: "window-tests",
             dependencies: ["CajonCore", "CajonMac"],
             path: "Tests/WindowTests",
