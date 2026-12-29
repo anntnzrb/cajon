@@ -18,7 +18,10 @@ package struct SettingsText: Codable, Equatable {
     package func applied(to settings: Settings) -> Settings {
         Settings(
             initialWorkspace: settings.initialWorkspace,
-            rules: rules.compactMapValues { Workspace($0) },
+            rules: rules.reduce(into: [:]) { rules, entry in
+                guard let app = AppID(entry.key) else { return }
+                rules[app.name] = Workspace(entry.value)
+            },
             shortcuts: shortcuts.reduce(into: [:]) { shortcuts, entry in
                 guard let shortcut = Shortcut(entry.key),
                     case .command(let command) = try? Request(entry.value)
