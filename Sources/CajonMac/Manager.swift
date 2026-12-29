@@ -1,5 +1,6 @@
 import AppKit
 import CajonCore
+import CajonProtocol
 
 /// Performs in macOS what the core decides, and tells the core what macOS reports.
 ///
@@ -690,7 +691,7 @@ final class Manager {
             guard let window = state.windows[id], let pid = tracked[id]?.pid else { return nil }
             return SavedState.SavedWindow(
                 id: id.rawValue, pid: pid, workspace: window.workspace.name,
-                frame: returnFrames[id].map(SavedState.SavedFrame.init))
+                frame: returnFrames[id].map(WindowFrame.init))
         }
         write(
             SavedState(
@@ -721,7 +722,7 @@ final class Manager {
                 title: call("title", app, window: id) { try item.element.title() } ?? "",
                 pid: item.pid, workspace: window.workspace.name, focused: state.focused == id,
                 parked: returnFrames[id] != nil, setAside: window.isSetAside,
-                frame: frame.map(SavedState.SavedFrame.init))
+                frame: frame.map(WindowFrame.init))
         }
         return StateReport(
             active: state.active.name, previous: state.previous?.name,

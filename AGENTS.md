@@ -26,18 +26,18 @@ nix flake check                                             # what CI runs, exce
 
 ## Architecture
 
-One program is both the server and the client. `cajon run` manages the windows. Every other command sends one line to its Unix socket and prints the JSON reply.
+One program is both the server and the client. `cajon run` is the server, in `CajonMac`. Every other command goes through `CajonClient`, which sends one line to the Unix socket and prints the JSON reply. They share only `CajonProtocol`, and `CajonClient` stays free of `CajonMac`.
 
 A change goes through these steps, all on the main thread:
 
-1. A shortcut, a client, or a report from macOS reaches `Manager` in `CajonMac`.
+1. A shortcut, a client, or a report from macOS reaches `Manager`.
 2. `State` in `CajonCore` turns it into a new state and a list of actions, such as `park` and `restore`. It only decides, and Nix refuses any import in that target.
 3. `Manager` carries out the actions through the Accessibility API, saves the state, and records the change in the journal.
 4. `Runner` updates the menu bar and sends the journal entry to the clients that follow `events`.
 
 Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
-A new command touches `Request` and `State` in the core, `Runner.answer`, the usage text in `CommandLineTool`, and `docs/cli.md`.
+A new command touches `State` in the core, `Request` in the protocol, the usage text in `Sources/cajon/Main.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
 
 ## Rules
 
@@ -57,4 +57,4 @@ A new command touches `Request` and `State` in the core, `Runner.answer`, the us
 
 ## Commits
 
-Use Conventional Commits with the area as the scope: `core`, `mac`, `cli`, `nix`, or `bench`. For example, `fix(mac): keep the manager alive in release builds`. Mark a change that breaks the commands or their JSON with `!`.
+Use Conventional Commits with the area as the scope: `core`, `mac`, `protocol`, `cli`, `nix`, or `bench`. For example, `fix(mac): keep the manager alive in release builds`. Mark a change that breaks the commands or their JSON with `!`.

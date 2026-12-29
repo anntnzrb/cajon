@@ -1,6 +1,6 @@
-import Testing
-
 @testable import CajonCore
+import CajonProtocol
+import Testing
 
 struct RequestTests {
     private static let web = Workspace(known: "web")

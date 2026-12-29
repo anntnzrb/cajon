@@ -1,31 +1,5 @@
-import CajonCore
+import CajonProtocol
 import Foundation
-
-/// One call to macOS.
-struct CallRecord: Codable, Equatable {
-    let call: String
-    let window: UInt32?
-    let pid: Int32
-    let result: String
-    let ms: Double
-}
-
-/// One thing the manager did, and why. It holds no window titles.
-struct Entry: Codable {
-    let seq: Int
-    let time: Date
-    /// `shortcut`, `client`, `macos`, `menu`, or `manager`.
-    let cause: String
-    let trigger: String
-    let result: String
-    let ms: Double
-    let active: String
-    let previous: String?
-    let focused: UInt32?
-    let actions: [String]
-    /// Present only for a client that asked for `--debug`, and in the file.
-    var calls: [CallRecord]?
-}
 
 /// The last entries, in memory and in a file with a size limit.
 final class Journal {
@@ -76,35 +50,5 @@ final class Journal {
         try handle.seekToEnd()
         try handle.write(contentsOf: line)
         size += line.count
-    }
-}
-
-/// The one JSON format of the replies, the journal, and the saved state.
-enum JSON {
-    static let decoder: JSONDecoder = {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return decoder
-    }()
-
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return encoder
-    }()
-
-    /// The value on one line, with its line break.
-    static func line(_ value: some Encodable) throws -> Data {
-        try encoder.encode(value) + Data("\n".utf8)
-    }
-}
-
-/// Messages for people, on standard error. `launchd` keeps them.
-enum Log {
-    static func error(_ message: String) {
-        FileHandle.standardError.write(Data("cajon: \(message)\n".utf8))
     }
 }

@@ -1,4 +1,4 @@
-import CajonCore
+import CajonProtocol
 import Foundation
 
 /// What survives a restart or a crash.
@@ -8,20 +8,7 @@ struct SavedState: Codable, Equatable {
         let pid: Int32
         let workspace: String
         /// Where a parked window returns to.
-        let frame: SavedFrame?
-    }
-
-    struct SavedFrame: Codable, Equatable {
-        let x: Double
-        let y: Double
-        let width: Double
-        let height: Double
-
-        init(_ frame: Frame) {
-            (x, y, width, height) = (frame.x, frame.y, frame.width, frame.height)
-        }
-
-        var frame: Frame { Frame(x: x, y: y, width: width, height: height) }
+        let frame: WindowFrame?
     }
 
     /// When the Mac started. Window numbers mean nothing after a reboot.
@@ -39,10 +26,10 @@ struct Storage {
     let directory: URL
 
     static var standard: Storage {
-        Storage(directory: .applicationSupportDirectory.appending(path: "Cajon"))
+        Storage(directory: LocalSocket.standardDirectory)
     }
 
-    var socket: String { directory.appending(path: "control.sock").path(percentEncoded: false) }
+    var socket: String { LocalSocket.path(in: directory) }
     var journal: URL { directory.appending(path: "journal.jsonl") }
     private var state: URL { directory.appending(path: "state.json") }
 

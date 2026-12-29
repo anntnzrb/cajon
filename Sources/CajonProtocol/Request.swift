@@ -1,5 +1,7 @@
+package import CajonCore
+
 /// One line that a client sends to the running manager.
-public enum Request: Equatable, Sendable {
+package enum Request: Equatable, Sendable {
     case state
     case doctor
     /// Follow changes, after the last ones from the journal.
@@ -7,7 +9,7 @@ public enum Request: Equatable, Sendable {
     case command(Command)
 
     /// Reads a line such as `send web --window 6011`.
-    public init(_ line: String) throws(RequestError) {
+    package init(_ line: String) throws(RequestError) {
         let words = line.split(separator: " ").map(String.init)
         switch (words.first, words.dropFirst()) {
         case ("state", []): self = .state
@@ -59,7 +61,7 @@ public enum Request: Equatable, Sendable {
 }
 
 /// Why a line could not be read.
-public enum RequestError: String, Error, Equatable, Sendable {
+package enum RequestError: String, Error, Equatable, Sendable {
     case badCommand = "bad_command"
     case invalidWorkspace = "invalid_workspace"
 }

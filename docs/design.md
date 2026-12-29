@@ -5,19 +5,23 @@ This page describes how Cajón works now. The reasons are in [decisions/](decisi
 ## Parts
 
 ```text
-shortcut, client, or report from macOS
-        |
-   CajonCore: old state -> new state + actions
-        |
-   CajonMac: calls macOS, saves the state, updates the menu bar, reports to clients
+CajonClient ---- CajonProtocol ---- CajonMac ---- macOS
+ the commands     requests and       the server
+                  replies                |
+                                     CajonCore
+                                     old state -> new state + actions
 ```
+
+The server is `cajon run`. It owns the windows. Every other command is a client: it sends one line, and prints the reply. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says.
 
 | Target | Contents |
 | --- | --- |
 | `CajonCore` | Workspaces, windows, rules, commands, and geometry. It imports nothing, so its tests need no display |
-| `CajonMac` | The manager, Accessibility, shortcuts, menu bar, socket, files, and command line |
+| `CajonProtocol` | What both sides share: requests, replies, events, JSON, the version, and the address of the socket |
+| `CajonClient` | Sends a request, prints the reply, and gives the exit status |
+| `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, and files |
 | `MacPrivate` | The declaration of the only private call, `_AXUIElementGetWindow`, which gives a window its number |
-| `cajon` | The entry point |
+| `cajon` | The entry point. It starts the server or the client |
 | `window-tests` | Moves real windows of its own. Not installed |
 | `bench` | Measures any window manager. Not installed |
 

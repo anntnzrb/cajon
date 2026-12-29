@@ -1,4 +1,5 @@
 import CajonCore
+import CajonProtocol
 import Foundation
 import Testing
 
@@ -110,7 +111,7 @@ final class FilesTests {
     /// Asks from another thread, because the server answers on this one.
     @concurrent
     private nonisolated func ask(_ line: String, at path: String) async throws -> Data {
-        let descriptor = try await LocalSocket.connect(to: path)
+        let descriptor = try LocalSocket.connect(to: path)
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         try handle.write(contentsOf: Data(line.utf8))
         return try handle.readToEnd() ?? Data()

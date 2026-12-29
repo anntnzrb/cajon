@@ -20,18 +20,33 @@ let package = Package(
         .target(name: "CajonCore", swiftSettings: strict),
         .target(name: "MacPrivate"),
         .target(
+            name: "CajonProtocol",
+            dependencies: ["CajonCore"],
+            swiftSettings: strict
+        ),
+        .target(
+            name: "CajonClient",
+            dependencies: ["CajonProtocol"],
+            swiftSettings: strict
+        ),
+        .target(
             name: "CajonMac",
-            dependencies: ["CajonCore", "MacPrivate"],
+            dependencies: ["CajonCore", "CajonProtocol", "MacPrivate"],
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
         .executableTarget(
             name: "cajon",
-            dependencies: ["CajonMac"],
+            dependencies: ["CajonClient", "CajonMac", "CajonProtocol"],
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "CajonCoreTests",
             dependencies: ["CajonCore"],
+            swiftSettings: strict
+        ),
+        .testTarget(
+            name: "CajonProtocolTests",
+            dependencies: ["CajonCore", "CajonProtocol"],
             swiftSettings: strict
         ),
         .executableTarget(
@@ -42,13 +57,13 @@ let package = Package(
         ),
         .executableTarget(
             name: "window-tests",
-            dependencies: ["CajonCore", "CajonMac"],
+            dependencies: ["CajonCore", "CajonMac", "CajonProtocol"],
             path: "Tests/WindowTests",
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "CajonMacTests",
-            dependencies: ["CajonCore", "CajonMac"],
+            dependencies: ["CajonCore", "CajonMac", "CajonProtocol"],
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
     ]

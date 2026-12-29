@@ -10,7 +10,7 @@
 }:
 
 let
-  versionFile = lib.fileContents ../Sources/CajonMac/Version.swift;
+  versionFile = lib.fileContents ../Sources/CajonProtocol/Version.swift;
 in
 swiftPackages.stdenv.mkDerivation (finalAttrs: {
   pname = "cajon";

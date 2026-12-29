@@ -9,6 +9,7 @@
     import AppKit
     import Carbon
     import CajonCore
+    import CajonProtocol
 
     @testable import CajonMac
 

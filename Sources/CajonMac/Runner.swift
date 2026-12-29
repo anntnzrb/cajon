@@ -1,10 +1,11 @@
 import AppKit
 import CajonCore
+import CajonProtocol
 
 /// The running program: the manager, its menu, its socket, and what macOS reports.
-final class Runner {
+package final class Runner {
     /// A global, because an optimized build frees a local one before its event loop ends.
-    static let shared = Runner()
+    package static let shared = Runner()
 
     private let storage: Storage
     private let manager: Manager
@@ -20,7 +21,7 @@ final class Runner {
     }
 
     /// Runs until it is told to quit.
-    func run() -> Never {
+    package func run() -> Never {
         do {
             try storage.prepare()
             server = try ControlServer(path: storage.socket) { [weak self] line, client in
