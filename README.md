@@ -67,7 +67,7 @@ See [docs/cli.md](docs/cli.md).
 nix develop -c swift build
 nix develop -c swift test --disable-xctest
 swift run window-tests        # opens real windows for a minute
-nix flake check               # what CI runs
+nix flake check               # all checks except the window tests
 ```
 
 - [docs/design.md](docs/design.md) explains how it works.

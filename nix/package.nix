@@ -48,7 +48,8 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     swift-format lint --strict --recursive Bench Sources Tests Package.swift
   '';
 
-  doCheck = true;
+  # The tests need a second build, so checks.tests in the flake turns them on.
+  doCheck = false;
   # SwiftPM can succeed without running a test.
   preCheck = ''
     swiftpmFlagsArray+=(--xunit-output "$NIX_BUILD_TOP/tests.xml")

@@ -32,7 +32,7 @@
       formatter.${system} = pkgs.nixfmt-tree;
 
       checks.${system} = {
-        package = self.packages.${system}.default;
+        tests = self.packages.${system}.default.overrideAttrs { doCheck = true; };
         inherit (self.packages.${system}) install;
         lint = pkgs.callPackage ./nix/lint.nix { };
       };

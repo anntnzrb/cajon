@@ -20,7 +20,7 @@ swift run window-tests --part 2/4                           # one of four parts,
 CFFIXED_USER_HOME=/tmp/cajon-demo swift run window-tests serve  # a manager with three windows of its own
 swift-format format --in-place --recursive Bench Sources Tests Package.swift
 nix fmt                                                     # Nix files
-nix flake check                                             # what CI runs, except the window tests
+nix flake check                                             # all checks except the window tests
 ```
 
 - Run `git add` on new files before any `nix` command, because a flake sees only tracked files.

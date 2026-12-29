@@ -28,11 +28,28 @@ jobs:
 
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
 
-      - name: Build, test, and lint
-        run: nix flake check --print-build-logs
+      # The tests job runs the unit tests, so this leaves out the tests check.
+      - name: Build and lint
+        run: |
+          nix build --no-link --print-build-logs .#install .#checks.aarch64-darwin.lint
+          nix flake check --no-build
 
       - name: Run the program
         run: nix run . -- --version
+
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only an optimized build catches some errors. SwiftPM can succeed without running a test.
+      - name: Run the unit tests
+        run: |
+          swift test --configuration release -Xswiftc -enable-testing --disable-xctest --xunit-output "$RUNNER_TEMP/tests.xml"
+          grep -qs '<testcase ' "$RUNNER_TEMP"/tests*.xml
 
   windows:
     # Displays belong to the whole Mac, so their tests are split over two of them.
