@@ -15,4 +15,4 @@ A workspace manager for macOS in Swift. The repository is public.
 - `nix flake check` runs what CI runs: format, core imports, tests, build, and scripts. Nix ignores untracked files, so run `git add` on new ones first.
 - `swift run window-tests` moves real windows of its own for about a minute. Run it after changing `CajonMac`. It needs a desktop session, and no permission.
 - Control of other apps needs the permission of the user. Never change that permission. Say what you could not run.
-- Only `nix run .#install` or a nix-darwin rebuild may touch the running copy, and only when the user asks.
+- Only `nix run .#install` or a rebuild of nix-darwin or Home Manager may touch the running copy, and only when the user asks.

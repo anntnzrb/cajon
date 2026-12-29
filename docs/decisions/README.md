@@ -8,4 +8,4 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Control it with one line in and JSON out](0004-one-line-in-json-out.md)
 - [Keep the settings in the source](0005-settings-in-the-source.md)
 - [Build with nixpkgs alone](0006-build-with-nixpkgs.md)
-- [Offer a nix-darwin module](0007-nix-darwin-module.md)
+- [Offer modules for nix-darwin and Home Manager](0007-nix-modules.md)

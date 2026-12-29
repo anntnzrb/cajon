@@ -17,9 +17,9 @@ Two window managers fight over the same windows. Cajón waits while it sees anot
 
 ## 3. Install and start
 
-Use one of the two ways. Both keep a signed copy in `~/Applications/Cajon.app`, start it at login, and start it again after a crash. macOS can ask for your password to use the certificate.
+Use one of the three ways, not two together. Each keeps a signed copy in `~/Applications/Cajon.app`, starts it at login, and starts it again after a crash. macOS can ask for your password to use the certificate.
 
-### With nix-darwin
+### With nix-darwin or Home Manager
 
 Add the flake to your inputs:
 
@@ -27,7 +27,7 @@ Add the flake to your inputs:
 inputs.cajon.url = "github:anntnzrb/cajon";
 ```
 
-Then import the module and enable the service:
+With nix-darwin, import this module and enable the service. Cajón runs for `system.primaryUser`:
 
 ```nix
 { inputs, ... }:
@@ -37,14 +37,26 @@ Then import the module and enable the service:
 }
 ```
 
-The module runs Cajón for `system.primaryUser` and adds the `cajon` command. It has two more options:
+With Home Manager, alone or inside nix-darwin, do the same in the configuration of the user:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [ inputs.cajon.homeModules.default ];
+  services.cajon.enable = true;
+}
+```
+
+`inputs` must be in the `specialArgs` of nix-darwin or in the `extraSpecialArgs` of Home Manager.
+
+If you enable both, the build stops. Both add the `cajon` command and have the same options:
 
 | Option | Default | Use |
 | --- | --- | --- |
 | `services.cajon.package` | The package of this flake | Run a fork with your own shortcuts and rules |
 | `services.cajon.signingIdentity` | `"cajon"` | Use another certificate |
 
-### Without nix-darwin
+### Without a module
 
 ```bash
 nix run github:anntnzrb/cajon#install
@@ -66,7 +78,7 @@ From macOS 27.3 you can allow only some apps. Cajón leaves the others alone, an
 
 `"ok": true` means that it is ready. The menu bar shows the active workspace.
 
-Without nix-darwin, link the program into a folder of your `PATH` to type only `cajon`:
+Without a module, link the program into a folder of your `PATH` to type only `cajon`:
 
 ```bash
 ln -s ~/Applications/Cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
@@ -74,18 +86,19 @@ ln -s ~/Applications/Cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
 
 ## Update
 
-With nix-darwin, update the input and rebuild the system. Otherwise, run the install command again. The windows keep their workspaces. After a macOS update, run `cajon doctor`.
+With a module, update the input and rebuild. Otherwise, run the install command again. The windows keep their workspaces. After a macOS update, run `cajon doctor`.
 
 ## Stop or remove
 
 This stops it until the next login, and returns every window to the screen:
 
 ```bash
-launchctl bootout gui/$(id -u)/io.github.anntnzrb.cajon  # installed with nix run
-launchctl bootout gui/$(id -u)/org.nixos.cajon           # installed with nix-darwin
+launchctl bootout gui/$(id -u)/org.nixos.cajon                   # nix-darwin
+launchctl bootout gui/$(id -u)/org.nix-community.home.cajon      # Home Manager
+launchctl bootout gui/$(id -u)/io.github.anntnzrb.cajon          # nix run
 ```
 
-To remove it, first run that command and delete `~/Library/LaunchAgents/io.github.anntnzrb.cajon.plist`. With nix-darwin, disable the service and rebuild instead. Then delete:
+To remove it with a module, disable the service and rebuild. Without a module, run the last command and delete `~/Library/LaunchAgents/io.github.anntnzrb.cajon.plist`. Then delete:
 
 - `~/Applications/Cajon.app`
 - `~/Library/Application Support/Cajon`

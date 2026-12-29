@@ -20,7 +20,7 @@ fi
 
 cp -R "$app" "$copy"
 chmod -R u+w "$copy"
-# The agent of the nix-darwin module compares this with the build that it wants.
+# agent.sh compares this with the build that it wants.
 mkdir -p "$copy/Contents/Resources"
 echo "$app $identity" >"$copy/Contents/Resources/source"
 /usr/bin/codesign --force --options runtime --timestamp=none --sign "$identity" "$copy"

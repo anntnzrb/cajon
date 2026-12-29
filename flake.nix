@@ -20,6 +20,11 @@
         services.cajon.package = nixpkgs.lib.mkDefault self.packages.${system}.default;
       };
 
+      homeModules.default = {
+        imports = [ ./nix/home-module.nix ];
+        services.cajon.package = nixpkgs.lib.mkDefault self.packages.${system}.default;
+      };
+
       devShells.${system}.default = pkgs.mkShell.override { inherit (pkgs.swiftPackages) stdenv; } {
         inputsFrom = [ self.packages.${system}.default ];
       };

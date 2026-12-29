@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Signs the app outside Nix and starts it at login, for a Mac without nix-darwin.
+# Signs the app outside Nix and starts it at login, for a Mac without nix-darwin or Home Manager.
 #
 # usage: install.sh [--no-start]
 #

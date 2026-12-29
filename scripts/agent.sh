@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the app for launchd, after signing it again if the build or the identity changed.
-# The nix-darwin module runs it. It signs here because the keychain is open in this session.
+# The nix-darwin and Home Manager modules run it. It signs here because the keychain is open in this session.
 #
 # usage: agent.sh <built Cajon.app> <identity>
 set -euo pipefail
