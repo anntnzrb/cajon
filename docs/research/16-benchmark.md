@@ -1,6 +1,6 @@
 # Benchmark plan and first evidence
 
-**Status:** the language test is done. The comparison of managers is a plan, because Cajón does not exist yet.
+**Status:** the language test is done. The comparison of managers is a plan, because cajon does not exist yet.
 
 ## Does Blood use fewer resources than Swift?
 **No.** The same idle skeleton in four languages: one Accessibility observer, one shortcut, one timer and one run loop. Medians of five interleaved runs on macOS 27.2.1, Apple M4, sampled about 1.5 s after launch with `footprint`.
@@ -54,7 +54,7 @@ Hyperfine measures until the command returns. If one manager replies before the 
 **Fairness**
 - Same Mac, same test windows, one manager at a time, random order, several rounds.
 - Tiling and animations off where possible. List what each manager does beyond switching, because more features cost more.
-- Publish versions, settings, raw data and the script, including the results that Cajón loses.
+- Publish versions, settings, raw data and the script, including the results that cajon loses.
 - Real windows are needed, so the user's Mac runs it with their permission, or a GitHub Mac if that proves possible. GitHub machines vary, so CI checks only for large regressions.
 
 **Test ourselves:** AeroSpace first, since it is installed. Then yabai, FlashSpace and Tatami, each only with the user's OK, because they need installation and Accessibility permission.

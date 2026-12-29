@@ -21,8 +21,8 @@ It opens 20 windows of its own, puts half of them in each of two workspaces, and
 - Use the same Mac, the same number of windows, and the same version of macOS.
 - Turn off animations and tiling. Write down what the other manager does besides switching.
 - Run several rounds in a random order.
-- Publish the versions, the settings, and the results that Cajón loses.
+- Publish the versions, the settings, and the results that cajon loses.
 
 ## Results
 
-None yet. The first comparison needs a Mac where Cajón has permission to control other apps. Measurements of the language alone are in [research/16-benchmark.md](research/16-benchmark.md).
+None yet. The first comparison needs a Mac where cajon has permission to control other apps. Measurements of the language alone are in [research/16-benchmark.md](research/16-benchmark.md).

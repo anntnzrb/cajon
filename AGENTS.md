@@ -2,7 +2,7 @@
 
 This file provides guidance to coding agents when working with code in this repository.
 
-Cajón is a workspace manager for macOS in Swift. It shows and hides windows, and leaves their size and layout alone. The repository is public.
+cajon is a workspace manager for macOS in Swift. It shows and hides windows, and leaves their size and layout alone. The repository is public.
 
 ## Commands
 

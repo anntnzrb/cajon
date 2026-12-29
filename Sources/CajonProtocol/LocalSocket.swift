@@ -23,7 +23,7 @@ package struct SocketError: Error, CustomStringConvertible {
 /// The few socket calls that both sides share.
 package enum LocalSocket {
     package static var standardDirectory: URL {
-        .applicationSupportDirectory.appending(path: "Cajon")
+        .applicationSupportDirectory.appending(path: "cajon")
     }
 
     package static func path(in directory: URL) -> String {

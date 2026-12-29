@@ -14,7 +14,7 @@ final class MenuBar: NSObject {
         menu.addItem(status)
         menu.addItem(.separator())
         let quitItem = NSMenuItem(
-            title: "Quit Cajón", action: #selector(quitChosen), keyEquivalent: "")
+            title: "Quit cajon", action: #selector(quitChosen), keyEquivalent: "")
         quitItem.target = self
         menu.addItem(quitItem)
         item.menu = menu
@@ -26,7 +26,7 @@ final class MenuBar: NSObject {
         // Drawing the same title again would wake the display server for nothing.
         if item.button?.title != title { item.button?.title = title }
         status.title = problem ?? "Workspace \(workspace ?? "–")"
-        item.button?.setAccessibilityLabel("Cajón, \(status.title)")
+        item.button?.setAccessibilityLabel("cajon, \(status.title)")
     }
 
     @objc private func quitChosen() {

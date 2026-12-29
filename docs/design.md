@@ -1,6 +1,6 @@
 # Design
 
-This page describes how Cajón works now. The reasons are in [decisions/](decisions/).
+This page describes how cajon works now. The reasons are in [decisions/](decisions/).
 
 ## Parts
 
@@ -38,7 +38,7 @@ Everything runs on the main thread, one piece of work at a time.
 | **Set aside** | Minimized, in native fullscreen, a tab behind another one, or in a hidden app. The manager leaves it alone |
 | **Stranded** | Off screen without a record of where it was |
 
-A Space, with a capital S, is the native feature of macOS. Cajón does not use it.
+A Space, with a capital S, is the native feature of macOS. cajon does not use it.
 
 ## A switch
 

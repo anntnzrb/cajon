@@ -14,7 +14,7 @@ Split the messages into `CajonProtocol` and the client into `CajonClient`. The c
 
 `state` and `doctor` now include the version of the running manager, because an old one can keep running after an update.
 
-HTTP and a generic `api` command were left out. OpenCode has 216 operations and needs a generic way to call them. Cajón has six, and each one is already a command.
+HTTP and a generic `api` command were left out. OpenCode has 216 operations and needs a generic way to call them. cajon has six, and each one is already a command.
 
 ## Consequences
 

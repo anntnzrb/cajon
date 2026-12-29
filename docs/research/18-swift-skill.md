@@ -1,6 +1,6 @@
 # Swift practices and skill
 
-**Status:** researched on 2026-12-29. A draft skill is in [skills/swift/](../../.agents/skills/swift/SKILL.md). It is not installed, and the user's agent repository was not changed. Nothing of Cajón was built.
+**Status:** researched on 2026-12-29. A draft skill is in [skills/swift/](../../.agents/skills/swift/SKILL.md). It is not installed, and the user's agent repository was not changed. Nothing of cajon was built.
 
 ## What exists
 Install counts come from the skills.sh search on 2026-12-29. They measure popularity, not quality.
@@ -11,7 +11,7 @@ Install counts come from the skills.sh search on 2026-12-29. They measure popula
 | [AvdLee `swift-concurrency`](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) | 19,057 | MIT | Good table from error message to fix |
 | [twostraws `swift-concurrency-pro`](https://github.com/twostraws/swift-concurrency-agent-skill) | 15,207 | MIT | Good list of mistakes that agents make |
 | [twostraws `swift-testing-pro`](https://github.com/twostraws/swift-testing-agent-skill) | 12,175 | MIT | Good, with one rule that Apple contradicts |
-| [tenequm `swift-dev`](https://github.com/tenequm/skills) | Not found in the results | MIT | **Closest to Cajón.** Covers Accessibility, SwiftPM and macOS 27.3, and says how it checked its claims |
+| [tenequm `swift-dev`](https://github.com/tenequm/skills) | Not found in the results | MIT | **Closest to cajon.** Covers Accessibility, SwiftPM and macOS 27.3, and says how it checked its claims |
 | [dpearson2699 `swift-ios-skills`](https://github.com/dpearson2699/swift-ios-skills) | About 5,000 each | PolyForm Perimeter | Not used: not an open source license, so it cannot be ported under AGPL |
 | Apple's skills in Xcode 27 | - | No license found | SwiftUI, UIKit, tests and security settings. No general Swift skill. Read through an [unofficial copy](https://github.com/superagents-lab/xcode27-skills). Not copied |
 
@@ -37,18 +37,18 @@ Swift 6.4.4 with the Command Line Tools. Xcode is not installed.
 - `.strictMemorySafety()` marks every unsafe call to macOS. AeroSpace uses it too (`Package.swift:9`).
 - The draft's package template passes the formatter and a release build, and its program ran. Swift Testing works, including exit tests. The linker prints warnings about missing folders of the Command Line Tools. They do not stop the build.
 
-## Important for Cajón: macOS 27.3
+## Important for cajon: macOS 27.3
 Apple documents this in three places: the [release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes), a [support article](https://support.apple.com/en-us/149699), and the header `AXUIElement.h`. The user is on 27.2.1, so it applies after the next update.
 
-- For apps like Cajón, the permission is called **System & App Protection Override**.
+- For apps like cajon, the permission is called **System & App Protection Override**.
 - The user can allow control of only some apps, or ask every time.
 - `AXIsProcessTrusted()` can return true when only one app is allowed. The answer must not be cached.
 - macOS shows an indicator while an app controls another.
 - Permissions granted before 27.3 stay in effect.
 
-**Design changes:** `doctor` must report which apps Cajón cannot control. A window of an app that is not allowed must be left alone, never treated as an error of the whole manager.
+**Design changes:** `doctor` must report which apps cajon cannot control. A window of an app that is not allowed must be left alone, never treated as an error of the whole manager.
 
-## Practices to use in Cajón
+## Practices to use in cajon
 1. Two targets: logic without imports, and a thin macOS part on the main actor.
 2. Warnings as errors, and strict memory safety.
 3. Every macOS status goes through one function that throws.

@@ -4,7 +4,7 @@ Accepted on 2026-12-29.
 
 ## Context
 
-A Mac managed with Nix should start Cajón from its configuration. Some people use nix-darwin, and others use only Home Manager. AeroSpace has a module in each. Cajón runs only on macOS, so a NixOS module has no use.
+A Mac managed with Nix should start cajon from its configuration. Some people use nix-darwin, and others use only Home Manager. AeroSpace has a module in each. cajon runs only on macOS, so a NixOS module has no use.
 
 The app cannot start from the Nix store. Each build there has another signature, and macOS would drop the permission to control windows.
 

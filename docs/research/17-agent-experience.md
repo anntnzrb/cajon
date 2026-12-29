@@ -3,7 +3,7 @@
 **Status:** measured on 2026-12-29, macOS 27.2.1, Apple M4. **Recommendation: Swift.** The user settled on Swift the same day.
 
 ## What was built
-The same throwaway slice of Cajón in Swift 6.4.4, Blood 0.0.26 and Rust 1.100.1: the workspace logic, text commands, JSON replies, and the macOS calls for an observer, a shortcut and moving a window. All three gave identical results on 28 written commands and 20,050 generated ones (null fields removed before comparing).
+The same throwaway slice of cajon in Swift 6.4.4, Blood 0.0.26 and Rust 1.100.1: the workspace logic, text commands, JSON replies, and the macOS calls for an observer, a shortcut and moving a window. All three gave identical results on 28 written commands and 20,050 generated ones (null fields removed before comparing).
 
 Code, scripts and logs: `evidence/slice-comparison/`.
 

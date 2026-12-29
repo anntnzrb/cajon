@@ -1,8 +1,8 @@
 # Research
 
-These notes were written before the first line of code. They are history: they are not updated, and some early ideas were replaced. [Decisions](../decisions/) and the [design](../design.md) say what is true now.
+Most of these notes were written before the first line of code. They are history: they are not updated, and some early ideas were replaced. [Decisions](../decisions/) and the [design](../design.md) say what is true now.
 
-"The user" is the author of Cajón. Links to `work/` point to local copies of the repositories in [sources/sources.md](sources/sources.md).
+"The user" is the author of cajon. Links to `work/` point to local copies of the repositories in [sources/sources.md](sources/sources.md).
 
 Started 2026-12-29 on macOS 27.2.1 (26B131), Apple M4, SIP enabled.
 

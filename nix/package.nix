@@ -66,7 +66,7 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
   # This breaks the signature. The fixup phase of nixpkgs signs the program again.
   installPhase = ''
     runHook preInstall
-    contents="$out/Applications/Cajon.app/Contents"
+    contents="$out/Applications/cajon.app/Contents"
     mkdir -p "$contents/MacOS" "$out/bin"
     ${lib.getExe' cctools "vtool"} \
       -set-build-version macos 27.0 ${lib.versions.majorMinor apple-sdk_27.version} -replace \

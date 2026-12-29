@@ -11,12 +11,12 @@ let
 in
 {
   options.services.cajon = {
-    enable = lib.mkEnableOption "Cajón, a workspace manager";
+    enable = lib.mkEnableOption "cajon, a workspace manager";
 
     package = lib.mkOption {
       type = lib.types.package;
-      defaultText = lib.literalMD "the package of the Cajón flake";
-      description = "The Cajón package to use.";
+      defaultText = lib.literalMD "the package of the cajon flake";
+      description = "The cajon package to use.";
     };
 
     signingIdentity = lib.mkOption {
@@ -32,7 +32,7 @@ in
       type = lib.types.package;
       internal = true;
       readOnly = true;
-      description = "Only the command: a second Cajon.app would have another signature.";
+      description = "Only the command: a second cajon.app would have another signature.";
     };
 
     launchdConfig = lib.mkOption {
@@ -57,7 +57,7 @@ in
     '';
     arguments = [
       "${../scripts}/agent.sh"
-      "${cfg.package}/Applications/Cajon.app"
+      "${cfg.package}/Applications/cajon.app"
       cfg.signingIdentity
     ];
     launchdConfig = {

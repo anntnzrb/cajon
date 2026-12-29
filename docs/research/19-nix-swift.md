@@ -1,6 +1,6 @@
 # Swift with Nix flakes
 
-**Status:** researched and tested in a temporary folder on 2026-12-29. Nothing of Cajón was created. This replaces the Blood parts of [14-stack-nix-ci.md](14-stack-nix-ci.md).
+**Status:** researched and tested in a temporary folder on 2026-12-29. Nothing of cajon was created. This replaces the Blood parts of [14-stack-nix-ci.md](14-stack-nix-ci.md).
 
 ## Recommendation
 Use **nixpkgs itself**, with no community input. `nixpkgs-unstable` at `dc6ea02` (2026-12-26) has Swift, SwiftPM and `swift-format` 6.4.2, and the macOS 27.0 SDK. There is no `buildSwiftPackage` function. Adding `swiftpm` to a normal derivation supplies the build, test and install steps ([manual](https://github.com/NixOS/nixpkgs/blob/nixpkgs-unstable/doc/languages-frameworks/swift.section.md)).
@@ -10,7 +10,7 @@ Use **nixpkgs itself**, with no community input. `nixpkgs-unstable` at `dc6ea02`
 | **nixpkgs** | 6.4.2 | **Recommended.** Everything needed came from the official cache |
 | [swiftix](https://github.com/stillwind-ai/swiftix) | 6.3.3 | Older. 3 stars. Its table stops before 6.4 |
 | [swift-overlay](https://github.com/Comamoca/swift-overlay) | 6.3.3 in the part read | Older. 2 stars |
-| [swiftpm-nix](https://github.com/nhooey/swiftpm-nix) | Uses nixpkgs | Fetches Swift packages without a hash. Cajón has no packages, so it is not needed |
+| [swiftpm-nix](https://github.com/nhooey/swiftpm-nix) | Uses nixpkgs | Fetches Swift packages without a hash. cajon has no packages, so it is not needed |
 | Apple's tools outside Nix | 6.4.4 on this Mac | Has the 27.3 SDK, but the version depends on each Mac. Useful as a second check |
 
 ## Projects read

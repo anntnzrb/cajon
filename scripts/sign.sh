@@ -4,7 +4,7 @@
 # macOS ties the permission to control windows to the signature and the path. The same identity
 # and the same path keep the permission after an update.
 #
-# usage: sign.sh <built Cajon.app> <new Cajon.app> <identity>
+# usage: sign.sh <built cajon.app> <new cajon.app> <identity>
 set -euo pipefail
 
 app="$1"

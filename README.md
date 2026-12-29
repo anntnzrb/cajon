@@ -1,6 +1,8 @@
-# Cajón
+# cajon
 
-Workspaces for macOS, in the style of dwm and i3, without tiling. *Cajón* is Spanish for "drawer": each window lives in one, and you open one at a time.
+Workspaces for macOS, in the style of dwm and i3, without tiling. Each window lives in a drawer, and you open one drawer at a time.
+
+**cajon** is pronounced /ˈka.xon/, roughly "KAH-hon". It comes from the Spanish *cajón*, "drawer", without the accent, so the stress moves to the first syllable.
 
 - Press Option + 1 to go to workspace 1, and Option + Shift + 1 to send a window there.
 - Send apps to their workspace when they open.

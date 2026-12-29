@@ -88,7 +88,7 @@ None of these is a Homebrew formula or cask as of 2026-12-29. GitHub was searche
 | **tansu** | Japanese chest of drawers | `AmadeusITGroup/tansu`, 101 stars |
 
 ## Settled on 2026-12-29
-- Name: **Cajón**, with `cajon` for the command and the repository.
+- Name: **cajon**, with `cajon` for the command and the repository.
 - Public repository, with the research included. See [15-control-and-recovery.md](15-control-and-recovery.md).
 
 ## Needed from the user

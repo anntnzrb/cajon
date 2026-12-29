@@ -5,7 +5,7 @@
 **Platform:** macOS 27.2.1 or later on Apple silicon only. See [01-needs.md](01-needs.md).
 **Words:** see [11-vocabulary.md](11-vocabulary.md).
 
-The name is **Cajón**, and the command is `cajon`. Older files say `wm`. Live control, debugging and recovery are in [15-control-and-recovery.md](15-control-and-recovery.md). `[?!]` means reasoned but not tested.
+The name is **cajon**, and the command is `cajon`. Older files say `wm`. Live control, debugging and recovery are in [15-control-and-recovery.md](15-control-and-recovery.md). `[?!]` means reasoned but not tested.
 
 ## Decisions
 

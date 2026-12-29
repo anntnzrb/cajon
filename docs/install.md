@@ -1,4 +1,4 @@
-# Install Cajón
+# Install cajon
 
 You need macOS 27.2 or later on Apple silicon, and Nix with flakes.
 
@@ -13,11 +13,11 @@ macOS ties the permission to control windows to the signature of the app. Your o
 
 ## 2. Quit other window managers
 
-Two window managers fight over the same windows. Cajón waits while it sees another one, such as AeroSpace or yabai. Stop the other one from starting at login too.
+Two window managers fight over the same windows. cajon waits while it sees another one, such as AeroSpace or yabai. Stop the other one from starting at login too.
 
 ## 3. Install and start
 
-Use one of the three ways, not two together. Each keeps a signed copy in `~/Applications/Cajon.app`, starts it at login, and starts it again after a crash. macOS can ask for your password to use the certificate.
+Use one of the three ways, not two together. Each keeps a signed copy in `~/Applications/cajon.app`, starts it at login, and starts it again after a crash. macOS can ask for your password to use the certificate.
 
 ### With nix-darwin or Home Manager
 
@@ -27,7 +27,7 @@ Add the flake to your inputs:
 inputs.cajon.url = "github:anntnzrb/cajon";
 ```
 
-With nix-darwin, import this module and enable the service. Cajón runs for `system.primaryUser`:
+With nix-darwin, import this module and enable the service. cajon runs for `system.primaryUser`:
 
 ```nix
 { inputs, ... }:
@@ -66,14 +66,14 @@ From a checkout, run `nix run .#install`. To use another certificate, set `CAJON
 
 ## 4. Allow it to control windows
 
-Open **System Settings > Privacy & Security**, then open **Accessibility**. From macOS 27.3, the setting is called **System & App Protection Override**. Turn on **Cajon**.
+Open **System Settings > Privacy & Security**, then open **Accessibility**. From macOS 27.3, the setting is called **System & App Protection Override**. Turn on **cajon**.
 
-From macOS 27.3 you can allow only some apps. Cajón leaves the others alone, and `cajon doctor` lists the ones that refused.
+From macOS 27.3 you can allow only some apps. cajon leaves the others alone, and `cajon doctor` lists the ones that refused.
 
 ## 5. Check it
 
 ```bash
-~/Applications/Cajon.app/Contents/MacOS/cajon doctor
+~/Applications/cajon.app/Contents/MacOS/cajon doctor
 ```
 
 `"ok": true` means that it is ready. The menu bar shows the active workspace.
@@ -81,7 +81,7 @@ From macOS 27.3 you can allow only some apps. Cajón leaves the others alone, an
 Without a module, link the program into a folder of your `PATH` to type only `cajon`:
 
 ```bash
-ln -s ~/Applications/Cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
+ln -s ~/Applications/cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
 ```
 
 ## Update
@@ -100,6 +100,6 @@ launchctl bootout gui/$(id -u)/io.github.anntnzrb.cajon          # nix run
 
 To remove it with a module, disable the service and rebuild. Without a module, run the last command and delete `~/Library/LaunchAgents/io.github.anntnzrb.cajon.plist`. Then delete:
 
-- `~/Applications/Cajon.app`
-- `~/Library/Application Support/Cajon`
+- `~/Applications/cajon.app`
+- `~/Library/Application Support/cajon`
 - `~/Library/Logs/cajon.log`

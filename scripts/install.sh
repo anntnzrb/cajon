@@ -3,14 +3,14 @@
 #
 # usage: install.sh [--no-start]
 #
-# CAJON_APP            the built Cajon.app (the flake sets it)
+# CAJON_APP            the built cajon.app (the flake sets it)
 # CAJON_SIGN_IDENTITY  the certificate in the keychain (default: cajon)
 set -euo pipefail
 
-app="${CAJON_APP:?CAJON_APP must be the path of a built Cajon.app}"
+app="${CAJON_APP:?CAJON_APP must be the path of a built cajon.app}"
 identity="${CAJON_SIGN_IDENTITY:-cajon}"
 label="io.github.anntnzrb.cajon"
-target="$HOME/Applications/Cajon.app"
+target="$HOME/Applications/cajon.app"
 program="$target/Contents/MacOS/cajon"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 start=true
@@ -26,7 +26,7 @@ esac
 
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
-"$(dirname "$0")/sign.sh" "$app" "$staging/Cajon.app" "$identity"
+"$(dirname "$0")/sign.sh" "$app" "$staging/cajon.app" "$identity"
 
 # Quitting returns every window to the screen.
 if $start; then
@@ -35,7 +35,7 @@ fi
 
 mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 rm -rf "$target"
-mv "$staging/Cajon.app" "$target"
+mv "$staging/cajon.app" "$target"
 
 cat >"$agent" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
