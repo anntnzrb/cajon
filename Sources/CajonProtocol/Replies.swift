@@ -113,7 +113,7 @@ package struct Refusal: Encodable {
             case "no_focused_window": "No managed window has the keyboard."
             case "no_previous_workspace": "No other workspace has been active yet."
             case "standby": "cajon is not managing windows. Run `cajon doctor`."
-            case "not_running": "cajon is not running."
+            case "not_running": "cajon is not running. Open cajon.app, or run `open -a cajon`."
             default: "The request failed."
             }
     }
@@ -218,5 +218,6 @@ extension Diagnosis.Problem {
     }
 
     package static let notRunning = Self(
-        code: "not_running", message: "cajon is not running.", fix: "Run `cajon run`.")
+        code: "not_running", message: "cajon is not running.",
+        fix: "Open cajon.app, or run `open -a cajon`.")
 }
