@@ -182,6 +182,31 @@ final class FilesTests {
         #expect(try permissions("settings.json") == 0o600)
     }
 
+    @Test func aReadOnlySettingsFileStaysAsItIs() throws {
+        let store = directory.appending(path: "store")
+        let file = store.appending(path: "settings.json")
+        let link = directory.appending(path: "settings.json")
+        let files = FileManager.default
+        try files.createDirectory(at: store, withIntermediateDirectories: true)
+        try JSON.line(SettingsText(.standard)).write(to: file)
+        try files.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path)
+        try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: store.path)
+        defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: store.path) }
+        try files.createSymbolicLink(at: link, withDestinationURL: file)
+        let manager = Manager(
+            environment: .init(
+                storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
+                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
+        manager.start()
+        let app = try #require(AppID("test.app"))
+        #expect(throws: ChangeError.notSaved) {
+            try manager.change(.rule(app, Workspace("web")), trigger: "test")
+        }
+        #expect(manager.settings.rules["test.app"] == nil)
+        #expect(try files.destinationOfSymbolicLink(atPath: link.path) == file.path)
+        #expect(storage.loadSettings() == SettingsText(.standard))
+    }
+
     private func permissions(_ name: String) throws -> Int? {
         let path = name.isEmpty ? directory : directory.appending(path: name)
         let attributes = try FileManager.default.attributesOfItem(atPath: path.path)

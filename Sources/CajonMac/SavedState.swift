@@ -85,7 +85,8 @@ struct Storage {
     func loadSettings() -> SettingsText? { read("settings") }
 
     private func write(_ value: some Encodable, to name: String) throws {
-        let file = directory.appending(path: "\(name).json")
+        // An atomic write would replace a link, for example one from Home Manager.
+        let file = directory.appending(path: "\(name).json").resolvingSymlinksInPath()
         try JSON.line(value).write(to: file, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
