@@ -96,8 +96,9 @@ extension Shortcut {
         var key: EventHotKeyRef?
         let id = EventHotKeyID(signature: Self.signature, id: UInt32(index))
         let status = unsafe RegisterEventHotKey(
-            UInt32(code), UInt32(shortcut.carbonModifiers), id, GetApplicationEventTarget(), 0,
-            &key)
+            UInt32(code), UInt32(shortcut.carbonModifiers), id, GetApplicationEventTarget(),
+            // Otherwise macOS accepts a shortcut of another app, and then both of them act.
+            OptionBits(kEventHotKeyExclusive), &key)
         guard status == noErr, let key = unsafe key else {
             failed.append(shortcut)
             return
