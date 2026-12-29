@@ -117,6 +117,7 @@ The commands use HTTP over a Unix socket, `~/Library/Application Support/Cajon/c
 | `send` | `POST /send` | `{"workspace": "web", "window": 6011}`. Without `window`, the focused one |
 | `focus` | `POST /focus` | `{"window": 6011}` |
 | `events` | `GET /events` | `last=20`, `debug=true` |
+| `doctor` | `GET /doctor` | |
 ```
 
 Another program can use any HTTP client that supports Unix sockets:

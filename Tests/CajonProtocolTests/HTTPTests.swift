@@ -56,3 +56,53 @@ struct HTTPTests {
         #expect(throws: RequestError.badRequest) { try HTTPRequest.read(Data(text.utf8)) }
     }
 }
+
+struct OpenAPITests {
+    private static func object(_ data: Data) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    @Test func describesEveryOperation() throws {
+        let document = try Self.object(Data(OpenAPI.document.utf8))
+        let paths = try #require(document["paths"] as? [String: [String: [String: Any]]])
+        let described = Set(
+            paths.flatMap { path, methods in
+                methods.map { "\($1["operationId"] ?? "") \($0.uppercased()) \(path)" }
+            })
+        #expect(
+            described == Set(Operation.allCases.map { "\($0.rawValue) \($0.method) \($0.path)" }))
+    }
+
+    @Test func describesEveryField() throws {
+        let frame = WindowFrame(Frame(x: 0, y: 0, width: 1, height: 1))
+        let window = StateReport.WindowReport(
+            id: 1, appId: "a", app: "a", title: "a", pid: 1, workspace: "1", focused: true,
+            parked: false, setAside: false, frame: frame)
+        let call = CallRecord(call: "a", window: 1, pid: 1, result: "ok", ms: 1)
+        try expect("Frame", frame)
+        try expect("Window", window)
+        try expect("Call", call)
+        try expect(
+            "State",
+            StateReport(
+                active: "1", previous: "2", focused: 1, workspaces: ["1"], windows: [window]))
+        try expect(
+            "Event",
+            Entry(
+                seq: 1, time: .now, cause: "client", trigger: "a", result: "ok", ms: 1,
+                active: "1", previous: "2", focused: 1, actions: [], calls: [call]))
+        try expect("Problem", Diagnosis.Problem.notRunning)
+        try expect(
+            "Diagnosis",
+            Diagnosis(ok: true, status: "managing", problems: [], windows: 0, lastCrash: .now))
+        try expect("Refusal", Refusal("standby"))
+    }
+
+    private func expect(_ name: String, _ value: some Encodable) throws {
+        let document = try Self.object(Data(OpenAPI.document.utf8))
+        let components = document["components"] as? [String: [String: [String: Any]]]
+        let schema = try #require(components?["schemas"]?[name])
+        let described = try #require(schema["properties"] as? [String: Any])
+        #expect(Set(described.keys) == Set(try Self.object(JSON.line(value)).keys), "\(name)")
+    }
+}

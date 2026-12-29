@@ -37,7 +37,7 @@ A change goes through these steps, all on the main thread:
 
 Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
-A new command touches `State` in the core, `Request` in the protocol, the usage text in `Sources/cajon/Main.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
+A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
 
 ## Rules
 

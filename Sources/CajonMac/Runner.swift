@@ -166,6 +166,8 @@ package final class Runner {
             return
         }
         switch request {
+        case .openapi:
+            client.finish(Data(OpenAPI.document.utf8))
         case .doctor:
             client.finish(encoded(manager.diagnose()))
         case .events(let last, let debug):
