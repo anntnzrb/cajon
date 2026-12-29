@@ -1,0 +1,7 @@
+# Synced to GitHub by the Settings app (https://github.com/apps/settings).
+# Inherits the shared baseline from anntnzrb/.github; override keys here.
+_extends: .github
+
+repository:
+  description: Workspaces for macOS in the style of dwm and i3, without tiling. Controlled from the command line, with JSON replies and events.
+  topics: macos, window-manager, workspaces, swift, accessibility-api, cli, menu-bar, nix, nix-darwin, home-manager
