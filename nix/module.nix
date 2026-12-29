@@ -28,6 +28,39 @@ in
       '';
     };
 
+    rules = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        "org.mozilla.firefox" = "web";
+      };
+      description = ''
+        The workspace for the new windows of each app, by bundle ID. `cajon state` shows the IDs.
+        With a rule or a shortcut here, `cajon rule` and `cajon bind` last until the next restart.
+      '';
+    };
+
+    shortcuts = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.nullOr lib.types.str);
+      default = { };
+      example = {
+        "option+b" = "workspace web";
+        "option+shift+b" = "send web";
+        "option+tab" = null;
+      };
+      description = ''
+        What each shortcut does, in addition to the standard ones. `null` removes a standard one.
+        `cajon guide` lists the keys.
+      '';
+    };
+
+    settingsFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      internal = true;
+      readOnly = true;
+      description = "The checked rules and shortcuts, or null when there are none.";
+    };
+
     commandPackage = lib.mkOption {
       type = lib.types.package;
       internal = true;
@@ -55,11 +88,25 @@ in
       mkdir -p "$out/bin"
       ln -s ${lib.getExe cfg.package} "$out/bin/cajon"
     '';
+    settingsFile =
+      if cfg.rules == { } && cfg.shortcuts == { } then
+        null
+      else
+        pkgs.runCommand "cajon-settings.json"
+          {
+            settings = builtins.toJSON { inherit (cfg) rules shortcuts; };
+            passAsFile = [ "settings" ];
+          }
+          ''
+            ${lib.getExe cfg.package} check-settings "$settingsPath"
+            cp "$settingsPath" "$out"
+          '';
     arguments = [
       "${../scripts}/agent.sh"
       "${cfg.package}/Applications/cajon.app"
       cfg.signingIdentity
-    ];
+    ]
+    ++ lib.optional (cfg.settingsFile != null) "${cfg.settingsFile}";
     launchdConfig = {
       RunAtLoad = true;
       # It exits with success when it is told to quit.

@@ -85,6 +85,33 @@ struct SettingsTextTests {
     }
 }
 
+struct DeclaredSettingsTests {
+    private func read(_ text: String) throws -> Settings {
+        try DeclaredSettings.read(Data(text.utf8))
+    }
+
+    @Test func addsToTheStandardSettings() throws {
+        let settings = try read(
+            #"{"rules":{"Test.App":"web"},"shortcuts":{"option+b":"workspace web","option+1":null}}"#
+        )
+        #expect(settings.rules.mapValues(\.name) == ["test.app": "web"])
+        #expect(settings.shortcuts[try #require(Shortcut("option+b"))] != nil)
+        #expect(settings.shortcuts[try #require(Shortcut("option+1"))] == nil)
+        #expect(settings.shortcuts[try #require(Shortcut("option+2"))] != nil)
+    }
+
+    @Test(arguments: [
+        #"{"rules":{"test.app":"Web"},"shortcuts":{}}"#,
+        #"{"rules":{"a b":"web"},"shortcuts":{}}"#,
+        #"{"rules":{},"shortcuts":{"b":"workspace web"}}"#,
+        #"{"rules":{},"shortcuts":{"option+b":"state"}}"#,
+        #"{"rules":{},"shortcuts":{"option+b workspace":"web"}}"#,
+    ])
+    func refusesAMistake(_ text: String) {
+        #expect(throws: DeclaredSettings.InvalidEntry.self) { try read(text) }
+    }
+}
+
 struct OpenAPITests {
     private static func object(_ data: Data) throws -> [String: Any] {
         try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -127,7 +154,7 @@ struct OpenAPITests {
         try expect(
             "Diagnosis",
             Diagnosis(ok: true, status: "managing", problems: [], windows: 0, lastCrash: .now))
-        try expect("Settings", SettingsReport(.standard))
+        try expect("Settings", SettingsReport(.standard, persistent: true))
         try expect("Refusal", Refusal("standby"))
     }
 

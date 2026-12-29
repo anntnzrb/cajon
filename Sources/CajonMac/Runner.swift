@@ -1,5 +1,5 @@
 import AppKit
-import CajonCore
+package import CajonCore
 import CajonProtocol
 
 /// The running program: the manager, its menu, its socket, and what macOS reports.
@@ -34,8 +34,11 @@ package final class Runner {
         return true
     }
 
-    /// Runs until it is told to quit.
-    package func run() -> Never { run(watchingOtherApps: true) }
+    /// Runs until it is told to quit. Declared settings replace the saved ones.
+    package func run(declared: Settings? = nil) -> Never {
+        if let declared { manager.declare(declared) }
+        run(watchingOtherApps: true)
+    }
 
     func run(watchingOtherApps: Bool) -> Never {
         do {
@@ -207,11 +210,13 @@ package final class Runner {
         case .doctor:
             client.finish(encoded(manager.diagnose()))
         case .settings:
-            client.finish(encoded(SettingsReport(manager.settings)))
+            client.finish(
+                encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
         case .change(let change):
             do {
                 try manager.change(change, trigger: request.line)
-                client.finish(encoded(SettingsReport(manager.settings)))
+                client.finish(
+                    encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
             } catch {
                 refuse(error.rawValue, client)
             }

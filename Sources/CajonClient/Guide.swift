@@ -61,7 +61,8 @@ package enum Guide {
           `0` to `9`, `f1` to `f20`, `tab`, `space`, `return`, `escape`, `delete`, `left`, `right`,
           `up`, `down`, `home`, `end`, `pageup`, `pagedown`, `minus`, `equal`, `leftbracket`,
           `rightbracket`, `semicolon`, `quote`, `comma`, `period`, `slash`, `backslash`, and `grave`.
-        - Changes apply at once and stay after a restart.
+        - Changes apply at once. With `persistent: true` in `settings`, they stay after a restart.
+          Otherwise a Nix module owns the settings, so change them there to keep them.
 
         ## Read the replies
 

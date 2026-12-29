@@ -405,7 +405,7 @@ package enum OpenAPI {
               },
               "Settings": {
                 "type": "object",
-                "required": ["ok", "rules", "shortcuts", "version"],
+                "required": ["ok", "persistent", "rules", "shortcuts", "version"],
                 "properties": {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
@@ -418,6 +418,10 @@ package enum OpenAPI {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
                     "description": "The command of each shortcut"
+                  },
+                  "persistent": {
+                    "type": "boolean",
+                    "description": "Whether a change stays after a restart"
                   }
                 }
               },

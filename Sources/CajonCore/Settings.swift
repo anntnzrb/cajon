@@ -7,20 +7,11 @@ public struct Settings: Equatable, Sendable {
     /// What each shortcut does.
     public var shortcuts: [Shortcut: Command]
 
-    /// The settings of the program until a client changes one.
+    /// The settings of the program until someone changes one.
     public static let standard = Settings(
         initialWorkspace: Workspace(known: "1"),
-        rules: [
-            "org.mozilla.firefox": Workspace(known: "1"),
-            "com.brave.browser": Workspace(known: "1"),
-            "org.alacritty": Workspace(known: "2"),
-            "com.mitchellh.ghostty": Workspace(known: "2"),
-            "com.raphaelamorim.rio": Workspace(known: "2"),
-            "so.stencil.tern": Workspace(known: "2"),
-            "com.superlogical.rex": Workspace(known: "2"),
-            "dev.herdr.app": Workspace(known: "2"),
-            "net.whatsapp.whatsapp": Workspace(known: "4"),
-        ],
+        // Which app goes where is up to the person.
+        rules: [:],
         shortcuts: (0...9).reduce(
             into: [Shortcut(modifiers: [.option], key: "tab"): Command.previous]
         ) { shortcuts, number in

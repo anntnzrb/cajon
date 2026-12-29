@@ -35,6 +35,24 @@
       checks.${system} = {
         package = self.packages.${system}.default;
         inherit (self.packages.${system}) install uninstall;
+        # The rest of the modules needs nix-darwin or Home Manager.
+        settings =
+          (nixpkgs.lib.evalModules {
+            specialArgs = { inherit pkgs; };
+            modules = [
+              ./nix/module.nix
+              {
+                services.cajon = {
+                  package = self.packages.${system}.default;
+                  rules."org.mozilla.firefox" = "web";
+                  shortcuts = {
+                    "option+b" = "workspace web";
+                    "option+tab" = null;
+                  };
+                };
+              }
+            ];
+          }).config.services.cajon.settingsFile;
         lint = pkgs.callPackage ./nix/lint.nix { };
       };
     };

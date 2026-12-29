@@ -31,8 +31,20 @@ jobs:
       - name: Build, test, and lint
         run: nix flake check --print-build-logs
 
-      - name: Run the program
-        run: nix run . -- --version
+      # Without the permission, it still answers about its settings.
+      - name: Start it like the Nix modules
+        run: |
+          nix build . --out-link built
+          settings="$(nix build .#checks.aarch64-darwin.settings --no-link --print-out-paths)"
+          scripts/agent.sh "$PWD/built/Applications/cajon.app" - "$settings" &
+          for _ in $(seq 30); do built/bin/cajon settings > /dev/null && break; sleep 1; done
+          built/bin/cajon rule test.app 7
+          built/bin/cajon settings | jq --exit-status '
+            .persistent == false and .rules == {"org.mozilla.firefox": "web", "test.app": "7"}
+            and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
+          pkill -x cajon
+          wait
+          test ! -e ~/Library/"Application Support"/cajon/settings.json
 
   windows:
     # Displays belong to the whole Mac, so their tests are split over two of them.

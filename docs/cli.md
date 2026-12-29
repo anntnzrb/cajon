@@ -1,10 +1,12 @@
 # Command line
 
-`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run`, `guide`, and `unregister` prints JSON, one object per line.
+`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run`, `check-settings`, `guide`, and `unregister` prints JSON, one object per line.
 
 | Command | Effect |
 | --- | --- |
 | `cajon run` | Manages windows until told to quit |
+| `cajon run --settings <file>` | The same, with the rules and the shortcuts of a [file](#settings) |
+| `cajon check-settings <file>` | Checks such a file |
 | `cajon state` | Shows the workspaces and windows |
 | `cajon workspace <name>` | Switches to a workspace |
 | `cajon workspace previous` | Returns to the workspace that was active before |
@@ -107,12 +109,26 @@ A refused command changes nothing.
 {
   "ok": true,
   "version": "0.1.0",
+  "persistent": true,
   "rules": { "org.mozilla.firefox": "1" },
   "shortcuts": { "option+1": "workspace 1", "option+tab": "workspace previous" }
 }
 ```
 
-A change applies at once, also in standby, and stays after a restart. A rule applies to new windows only. A shortcut needs Control, Option, or Command, unless it uses a function key.
+There are no rules at first. The standard shortcuts are Option + 0 to 9, Option + Shift + 0 to 9, and Option + Tab.
+
+A change applies at once, also in standby, and stays after a restart if `persistent` is `true`. A rule applies to new windows only. A shortcut needs Control, Option, or Command, unless it uses a function key.
+
+The Nix modules write their options to a file, and pass it to `cajon run --settings`:
+
+```json
+{
+  "rules": { "org.mozilla.firefox": "web" },
+  "shortcuts": { "option+b": "workspace web", "option+tab": null }
+}
+```
+
+It adds to the standard settings, and `null` removes a standard shortcut. cajon refuses a file with a mistake. While it uses a file, it ignores `settings.json` and saves no change, so `persistent` is `false`.
 
 ## Events
 

@@ -182,6 +182,21 @@ final class FilesTests {
         #expect(try permissions("settings.json") == 0o600)
     }
 
+    @Test func aChangeOfDeclaredSettingsIsNotSaved() throws {
+        try storage.save(SettingsText(.standard))
+        let manager = Manager(
+            environment: .init(
+                storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
+                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
+        manager.start()
+        let app = try #require(AppID("test.app"))
+        manager.declare(.standard)
+        try manager.change(.rule(app, Workspace("web")), trigger: "test")
+        #expect(manager.settings.rules["test.app"]?.name == "web")
+        #expect(storage.loadSettings() == SettingsText(.standard))
+    }
+
+    /// Home Manager can link a file from the Nix store, where nothing can be written.
     @Test func aReadOnlySettingsFileStaysAsItIs() throws {
         let store = directory.appending(path: "store")
         let file = store.appending(path: "settings.json")

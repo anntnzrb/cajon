@@ -61,6 +61,29 @@ If you enable both, the build stops. Both add the `cajon` command and have the s
 | --- | --- | --- |
 | `services.cajon.package` | The package of this flake | Run your own build |
 | `services.cajon.signingIdentity` | `"cajon"` | Use another certificate |
+| `services.cajon.rules` | `{ }` | Choose the workspace for the new windows of an app |
+| `services.cajon.shortcuts` | `{ }` | Add, change, or remove shortcuts |
+
+#### Rules and shortcuts
+
+```nix
+services.cajon = {
+  enable = true;
+  rules = {
+    "org.mozilla.firefox" = "web";
+    "com.apple.mail" = "mail";
+  };
+  shortcuts = {
+    "option+b" = "workspace web";
+    "option+shift+b" = "send web";
+    "option+tab" = null;
+  };
+};
+```
+
+They add to the standard shortcuts, and `null` removes one. A mistake stops the build. `cajon state` shows the ID of each app, and `cajon guide` lists the keys.
+
+When you set one of them, Nix owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart, so you can try something before you write it down.
 
 The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login. macOS can ask for your password to use the certificate.
 

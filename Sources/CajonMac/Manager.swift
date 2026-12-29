@@ -95,6 +95,8 @@ final class Manager {
     private var needsRecovery = true
     /// While it reads which windows exist, it moves none.
     private var isReading = false
+    /// `false` when the settings belong to someone else, such as a Nix module.
+    private(set) var savesSettings = true
     /// The last save failed, for example because the disk is full.
     private(set) var cannotSave = false
     private var calls: [CallRecord] = []
@@ -118,6 +120,12 @@ final class Manager {
         } catch {
             Log.error("cannot limit the calls to apps: \(error.name)")
         }
+    }
+
+    /// Uses settings that belong to someone else. A change of a client then ends with this run.
+    func declare(_ settings: Settings) {
+        self.settings = settings
+        savesSettings = false
     }
 
     // MARK: - Starting and stopping
@@ -297,7 +305,7 @@ final class Manager {
         if let failure { throw failure }
     }
 
-    /// Changes a rule or a shortcut, now and for the next runs. This also works in standby.
+    /// Changes a rule or a shortcut, now and for the next runs unless the settings are declared. This also works in standby.
     func change(_ change: Change, trigger: String) throws(ChangeError) {
         var failure: ChangeError?
         work(cause: "client", trigger: trigger, isCommand: true) {
@@ -317,6 +325,7 @@ final class Manager {
             listen()
             if shortcuts?.failed.contains(shortcut) == true { return .shortcutRefused }
         }
+        guard savesSettings else { return nil }
         do {
             try environment.storage.save(SettingsText(settings))
             return nil

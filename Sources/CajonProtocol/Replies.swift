@@ -76,9 +76,12 @@ package struct SettingsReport: Encodable {
     package let version = CajonProtocol.version
     package let rules: [String: String]
     package let shortcuts: [String: String]
+    /// Whether a change stays after a restart.
+    package let persistent: Bool
 
-    package init(_ settings: Settings) {
+    package init(_ settings: Settings, persistent: Bool) {
         let text = SettingsText(settings)
+        self.persistent = persistent
         rules = text.rules
         shortcuts = text.shortcuts
     }

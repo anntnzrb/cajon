@@ -36,7 +36,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "cajon",
-            dependencies: ["CajonClient", "CajonMac", "CajonProtocol"],
+            dependencies: ["CajonClient", "CajonCore", "CajonMac", "CajonProtocol"],
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(

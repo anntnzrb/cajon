@@ -40,14 +40,14 @@ With Nix, enable the module for [nix-darwin or Home Manager](docs/install.md#nix
 
 A workspace is a name, not a slot, so there is no fixed number of them. The ones without a shortcut are reachable from the command line.
 
-Change a shortcut or the workspace of an app while it runs. The change stays after a restart:
+Change a shortcut or the workspace of an app while it runs. The change stays after a restart, unless [a Nix module](docs/install.md#rules-and-shortcuts) sets them:
 
 ```bash
 cajon bind option+b workspace web
 cajon rule org.mozilla.firefox web
 ```
 
-The first shortcuts and rules are in [Settings.swift](Sources/CajonCore/Settings.swift).
+There are no rules until you add one.
 
 ## Command line
 
