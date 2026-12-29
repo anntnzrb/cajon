@@ -1,6 +1,6 @@
 # Separate the client from the server
 
-Accepted on 2026-12-29.
+Accepted on 2026-12-29. [0009](0009-serve-http-on-the-socket.md) adds the HTTP API that this one left out.
 
 ## Context
 

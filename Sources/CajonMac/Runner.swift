@@ -24,8 +24,8 @@ package final class Runner {
     package func run() -> Never {
         do {
             try storage.prepare()
-            server = try ControlServer(path: storage.socket) { [weak self] line, client in
-                self?.answer(line, client)
+            server = try ControlServer(path: storage.socket) { [weak self] request, client in
+                self?.answer(request, client)
             }
         } catch let error as SocketError where error.code == EADDRINUSE {
             // Success, so that `launchd` does not start it again and again.
@@ -157,18 +157,19 @@ package final class Runner {
         return encoded(entry)
     }
 
-    private func answer(_ line: String, _ client: ControlClient) {
+    private func answer(_ received: Result<Request, RequestError>, _ client: ControlClient) {
         let request: Request
-        do {
-            request = try Request(line)
-        } catch {
-            client.finish(encoded(Refusal(error.rawValue)))
+        switch received {
+        case .success(let value): request = value
+        case .failure(let error):
+            refuse(error.rawValue, client)
             return
         }
         switch request {
         case .doctor:
             client.finish(encoded(manager.diagnose()))
         case .events(let last, let debug):
+            client.startStream()
             client.send(encoded(manager.report()))
             for entry in manager.journal.entries.suffix(last) {
                 client.send(self.line(entry, debug: debug))
@@ -176,19 +177,24 @@ package final class Runner {
             client.follow(debug: debug)
         case .state, .command:
             guard manager.standby == nil else {
-                client.finish(encoded(Refusal("standby")))
+                refuse("standby", client)
                 return
             }
             if case .command(let command) = request {
                 do {
-                    try manager.perform(command, cause: "client", trigger: line)
+                    try manager.perform(command, cause: "client", trigger: request.line)
                 } catch {
-                    client.finish(encoded(Refusal(error.rawValue)))
+                    refuse(error.rawValue, client)
                     return
                 }
             }
             client.finish(encoded(manager.report()))
         }
+    }
+
+    private func refuse(_ error: String, _ client: ControlClient) {
+        let refusal = Refusal(error)
+        client.finish(encoded(refusal), status: refusal.status)
     }
 
     private func encoded(_ value: some Encodable) -> Data {

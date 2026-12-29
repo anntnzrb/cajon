@@ -1,14 +1,16 @@
 package import CajonCore
 
-/// One line that a client sends to the running manager.
+/// What a client asks of the running manager.
 package enum Request: Equatable, Sendable {
     case state
     case doctor
     /// Follow changes, after the last ones from the journal.
     case events(last: Int, debug: Bool)
     case command(Command)
+    /// The description of the HTTP operations.
+    case openapi
 
-    /// Reads a line such as `send web --window 6011`.
+    /// Reads the words of a command such as `send web --window 6011`.
     package init(_ line: String) throws(RequestError) {
         let words = line.split(separator: " ").map(String.init)
         switch (words.first, words.dropFirst()) {
@@ -26,6 +28,21 @@ package enum Request: Equatable, Sendable {
         case ("focus", let rest) where rest.count == 1:
             self = .command(.focus(try Request.window(rest.first)))
         default: throw .badCommand
+        }
+    }
+
+    /// The words of the command. The journal records them.
+    package var line: String {
+        switch self {
+        case .state: "state"
+        case .doctor: "doctor"
+        case .openapi: "api openapi"
+        case .events(let last, let debug): "events --last \(last)" + (debug ? " --debug" : "")
+        case .command(.previous): "workspace previous"
+        case .command(.workspace(let workspace)): "workspace \(workspace.name)"
+        case .command(.send(let workspace, let window)):
+            "send \(workspace.name)" + (window.map { " --window \($0.rawValue)" } ?? "")
+        case .command(.focus(let window)): "focus \(window.rawValue)"
         }
     }
 
@@ -60,8 +77,10 @@ package enum Request: Equatable, Sendable {
     }
 }
 
-/// Why a line could not be read.
+/// Why a request could not be read.
 package enum RequestError: String, Error, Equatable, Sendable {
     case badCommand = "bad_command"
+    case badRequest = "bad_request"
+    case unknownOperation = "unknown_operation"
     case invalidWorkspace = "invalid_workspace"
 }

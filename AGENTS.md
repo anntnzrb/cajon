@@ -26,7 +26,7 @@ nix flake check                                             # what CI runs, exce
 
 ## Architecture
 
-One program is both the server and the client. `cajon run` is the server, in `CajonMac`. Every other command goes through `CajonClient`, which sends one line to the Unix socket and prints the JSON reply. They share only `CajonProtocol`, and `CajonClient` stays free of `CajonMac`.
+One program is both the server and the client. `cajon run` is the server, in `CajonMac`. Every other command goes through `CajonClient`, which sends an HTTP request to the Unix socket and prints the JSON reply. They share only `CajonProtocol`, and `CajonClient` stays free of `CajonMac`.
 
 A change goes through these steps, all on the main thread:
 

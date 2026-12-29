@@ -1,6 +1,6 @@
 # Control it with one line in and JSON out
 
-Accepted on 2026-12-29.
+Accepted on 2026-12-29. [0009](0009-serve-http-on-the-socket.md) replaces the line of text with HTTP.
 
 ## Context
 

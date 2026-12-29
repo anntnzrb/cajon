@@ -1,16 +1,17 @@
 import CajonProtocol
 import Foundation
 
-/// Accepts clients of the same user, and reads one line from each.
+/// Accepts clients of the same user, and reads one HTTP request from each.
 final class ControlServer {
     private let path: String
     private let descriptor: Int32
     private let source: any DispatchSourceRead
     private var clients: [Int32: ControlClient] = [:]
-    private let answer: (String, ControlClient) -> Void
+    typealias Answer = (Result<Request, RequestError>, ControlClient) -> Void
+    private let answer: Answer
 
     /// Fails when another manager already answers at this path.
-    init(path: String, answer: @escaping (String, ControlClient) -> Void) throws(SocketError) {
+    init(path: String, answer: @escaping Answer) throws(SocketError) {
         if let other = try? LocalSocket.connect(to: path) {
             close(other)
             throw SocketError("bind", code: EADDRINUSE)
@@ -51,8 +52,8 @@ final class ControlServer {
             return
         }
         _ = fcntl(client, F_SETFL, O_NONBLOCK)
-        clients[client] = ControlClient(descriptor: client) { [weak self] line, client in
-            self?.answer(line, client)
+        clients[client] = ControlClient(descriptor: client) { [weak self] request, client in
+            self?.answer(request, client)
         } closed: { [weak self] in
             self?.clients[client] = nil
         }
@@ -63,7 +64,7 @@ final class ControlServer {
 final class ControlClient {
     /// A client that falls this far behind is disconnected, so it cannot use up memory.
     private static let outputLimit = 4_000_000
-    private static let inputLimit = 4_096
+    private static let inputLimit = 16_384
 
     private let descriptor: Int32
     private let reader: any DispatchSourceRead
@@ -75,13 +76,13 @@ final class ControlClient {
     private var isFinished = false
     private var isClosed = false
     private var hasAsked = false
-    private let received: (String, ControlClient) -> Void
+    private let received: ControlServer.Answer
     private let closed: () -> Void
     /// Set for a client that follows the events. The value says whether it wants the calls.
     private(set) var followsWithDebug: Bool?
 
     init(
-        descriptor: Int32, received: @escaping (String, ControlClient) -> Void,
+        descriptor: Int32, received: @escaping ControlServer.Answer,
         closed: @escaping () -> Void
     ) {
         self.descriptor = descriptor
@@ -94,10 +95,15 @@ final class ControlClient {
         reader.activate()
     }
 
-    /// Sends the last line, and closes when it has left.
-    func finish(_ data: Data) {
+    /// Sends the whole response, and closes when it has left.
+    func finish(_ body: Data, status: Int = 200) {
         isFinished = true
-        send(data)
+        send(HTTPResponse.head(status: status, length: body.count) + body)
+    }
+
+    /// Starts a response that lasts until one side closes.
+    func startStream() {
+        send(HTTPResponse.head(status: 200, length: nil))
     }
 
     func follow(debug: Bool) {
@@ -136,12 +142,18 @@ final class ControlClient {
         }
         guard !hasAsked else { return }
         input.append(contentsOf: buffer.prefix(count))
-        guard let end = input.firstIndex(of: UInt8(ascii: "\n")) else {
-            if input.count >= Self.inputLimit { close() }
-            return
+        let request: Result<Request, RequestError>
+        do {
+            guard let http = try HTTPRequest.read(input) else {
+                if input.count >= Self.inputLimit { close() }
+                return
+            }
+            request = .success(try Request(http))
+        } catch {
+            request = .failure(error)
         }
         hasAsked = true
-        received(String(decoding: input[..<end], as: UTF8.self), self)
+        received(request, self)
     }
 
     private func flush() {

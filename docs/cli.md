@@ -1,6 +1,6 @@
 # Command line
 
-`cajon` talks to the running manager through a Unix socket. Every command except `run` prints JSON, one object per line.
+`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run` prints JSON, one object per line.
 
 | Command | Effect |
 | --- | --- |
@@ -70,6 +70,8 @@ A workspace name has 1 to 32 lowercase letters, digits, or hyphens. `previous` i
 | `error` | Meaning |
 | --- | --- |
 | `bad_command` | The command is not valid |
+| `bad_request` | The HTTP request is not valid |
+| `unknown_operation` | The HTTP operation does not exist |
 | `invalid_workspace` | The name is not valid |
 | `window_not_found` | No managed window has that number |
 | `no_focused_window` | No managed window has the keyboard |
@@ -104,6 +106,23 @@ The first line is the state. Then each line is one thing that the manager did:
 - `--last 20` prints the last 20 entries first. The manager keeps the last 1,000 in a file, without window titles.
 - A client that stops reading is disconnected.
 
-## Without the command line
+## HTTP API
 
-Connect to `~/Library/Application Support/Cajon/control.sock`, send one line such as `workspace 4`, and read the reply. Only programs of the same user can connect. Any of them can control the windows.
+The commands use HTTP over a Unix socket, `~/Library/Application Support/Cajon/control.sock`. It is not on the network. Only programs of the same user can connect, and any of them can control the windows.
+
+| Operation | Request | Body or query |
+| --- | --- | --- |
+| `state` | `GET /state` | |
+| `workspace` | `POST /workspace` | `{"workspace": "web"}`, or `previous` as the name |
+| `send` | `POST /send` | `{"workspace": "web", "window": 6011}`. Without `window`, the focused one |
+| `focus` | `POST /focus` | `{"window": 6011}` |
+| `events` | `GET /events` | `last=20`, `debug=true` |
+```
+
+Another program can use any HTTP client that supports Unix sockets:
+
+```bash
+curl --unix-socket ~/Library/Application\ Support/Cajon/control.sock http://cajon/state
+```
+
+A refusal has the status 400 when the request is not valid, 404 when the operation or the window does not exist, 409 when there is no focused window or previous workspace, and 503 in standby. `doctor` answers 200 even when it finds a problem. The connection closes after each response.

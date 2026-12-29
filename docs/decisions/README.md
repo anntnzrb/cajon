@@ -10,3 +10,4 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Build with nixpkgs alone](0006-build-with-nixpkgs.md)
 - [Offer modules for nix-darwin and Home Manager](0007-nix-modules.md)
 - [Separate the client from the server](0008-separate-client-and-server.md)
+- [Serve HTTP on the socket](0009-serve-http-on-the-socket.md)

@@ -63,12 +63,12 @@ final class FilesTests {
 
     @Test func aClientGetsAReplyLargerThanTheSocketBuffer() async throws {
         let reply = Data(repeating: UInt8(ascii: "x"), count: 300_000) + Data("\n".utf8)
-        let server = try ControlServer(path: storage.socket) { line, client in
-            client.finish(line == "state" ? reply : Data())
+        let server = try ControlServer(path: storage.socket) { request, client in
+            client.finish(request == .success(.state) ? reply : Data())
         }
         defer { server.stop() }
         #expect(try permissions("control.sock") == 0o600)
-        #expect(try await ask("state\n", at: storage.socket) == reply)
+        #expect(try await ask(Request.state.http.data, at: storage.socket) == reply)
     }
 
     @Test func aSecondServerIsRefused() throws {
@@ -87,7 +87,17 @@ final class FilesTests {
             client.finish(Data("ok\n".utf8))
         }
         defer { server.stop() }
-        #expect(try await ask("state\n", at: storage.socket) == Data("ok\n".utf8))
+        #expect(
+            try await ask(Request.state.http.data, at: storage.socket) == Data("ok\n".utf8))
+    }
+
+    @Test func textThatIsNotHTTPIsRefusedAtOnce() async throws {
+        let server = try ControlServer(path: storage.socket) { request, client in
+            client.finish(request == .failure(.badRequest) ? Data("refused\n".utf8) : Data())
+        }
+        defer { server.stop() }
+        let reply = try await ask(Data("workspace 4\n".utf8), at: storage.socket)
+        #expect(reply == Data("refused\n".utf8))
     }
 
     @Test func theShortcutTableHasNoRepeats() {
@@ -110,10 +120,10 @@ final class FilesTests {
 
     /// Asks from another thread, because the server answers on this one.
     @concurrent
-    private nonisolated func ask(_ line: String, at path: String) async throws -> Data {
+    private nonisolated func ask(_ request: Data, at path: String) async throws -> Data {
         let descriptor = try LocalSocket.connect(to: path)
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        try handle.write(contentsOf: Data(line.utf8))
-        return try handle.readToEnd() ?? Data()
+        try handle.write(contentsOf: request)
+        return HTTPResponse.split(try handle.readToEnd() ?? Data())?.body ?? Data()
     }
 }

@@ -66,6 +66,8 @@ package struct Refusal: Encodable {
         message =
             switch error {
             case "bad_command": "The command is not valid. Run `cajon --help`."
+            case "bad_request": "The request is not valid. Run `cajon api openapi`."
+            case "unknown_operation": "There is no such operation. Run `cajon api openapi`."
             case "invalid_workspace":
                 "A workspace name has 1 to 32 lowercase letters, digits, or hyphens."
             case "window_not_found": "No managed window has that number. Run `cajon state`."
@@ -75,6 +77,17 @@ package struct Refusal: Encodable {
             case "not_running": "Cajón is not running."
             default: "The request failed."
             }
+    }
+
+    /// The HTTP status.
+    package var status: Int {
+        switch error {
+        case "bad_command", "bad_request", "invalid_workspace": 400
+        case "unknown_operation", "window_not_found": 404
+        case "no_focused_window", "no_previous_workspace": 409
+        case "standby": 503
+        default: 500
+        }
     }
 }
 
