@@ -1,0 +1,5 @@
+Package {
+    name: "ipcproto"
+    entry: "ipcproto.main"
+    ffi: Ffi {}
+}

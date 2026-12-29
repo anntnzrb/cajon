@@ -1,0 +1,74 @@
+namespace langbench
+
+@derive(Copy) @repr(C)
+pub struct Vec2 { pub x: f64, pub y: f64 }
+
+@derive(Copy) @repr(C)
+pub struct HotKeyId { pub sig: u32, pub id: u32 }
+
+@derive(Copy) @repr(C)
+pub struct TimerCtx { pub version: i64, pub info: u64, pub retain: u64, pub release: u64, pub describe: u64 }
+
+pub struct State { pub ticks: u64 }
+
+priv extern service Mac {
+    fn trusted() -> u8 = "AXIsProcessTrusted"
+    fn ax_app(pid: i32) -> u64 = "AXUIElementCreateApplication"
+    fn ax_timeout(el: u64, secs: f32) -> i32 = "AXUIElementSetMessagingTimeout"
+    fn ax_copy(el: u64, name: u64, mut out: u64) -> i32 = "AXUIElementCopyAttributeValue"
+    fn ax_point(v: u64, kind: u32, mut out: Vec2) -> u8 = "AXValueGetValue"
+    fn ax_window_id(el: u64, mut out: u32) -> i32 = "_AXUIElementGetWindow"
+    fn ax_observer(pid: i32, cb: std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>, mut out: u64) -> i32 = "AXObserverCreate"
+    fn ax_observe(obs: u64, el: u64, name: u64, refcon: u64) -> i32 = "AXObserverAddNotification"
+    fn ax_source(obs: u64) -> u64 = "AXObserverGetRunLoopSource"
+    fn cfstr(alloc: u64, s: std.ffi.CStr, enc: u32) -> u64 = "CFStringCreateWithCString"
+    fn loop_main() -> u64 = "CFRunLoopGetMain"
+    fn loop_add_source(rl: u64, src: u64, mode: u64) = "CFRunLoopAddSource"
+    fn loop_add_timer(rl: u64, t: u64, mode: u64) = "CFRunLoopAddTimer"
+    fn timer(alloc: u64, at: f64, every: f64, flags: u64, order: i64, cb: std.ffi.CFn<fn(u64, u64) -> ()>, ctx: TimerCtx) -> u64 = "CFRunLoopTimerCreate"
+    fn now() -> f64 = "CFAbsoluteTimeGetCurrent"
+    fn loop_run(mode: u64, secs: f64, once: u8) -> i32 = "CFRunLoopRunInMode"
+    fn hotkey(code: u32, mods: u32, move id: HotKeyId, target: u64, opts: u32, mut out: u64) -> i32 = "RegisterEventHotKey"
+    fn unhotkey(r: u64) -> i32 = "UnregisterEventHotKey"
+    fn target() -> u64 = "GetApplicationEventTarget"
+    fn dlopen(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    fn dlsym(h: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    fn cls(name: std.ffi.CStr) -> u64 = "objc_getClass"
+    fn sel(name: std.ffi.CStr) -> u64 = "sel_registerName"
+    fn send(obj: u64, s: u64) -> u64 = "objc_msgSend"
+    fn ns(clock: i32) -> u64 = "clock_gettime_nsec_np"
+    @c_symbol("wmprobe_tick") fn tick_cb() -> std.ffi.CFn<fn(u64, u64) -> ()>
+    @c_symbol("wmprobe_ax") fn ax_cb() -> std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>
+    fn sendi(obj: u64, s: u64, v: i64) -> u8 = "objc_msgSend"
+    @indirect fn call0(fp: u64) -> i32
+    @indirect fn call1(fp: u64, a: i32) -> u64
+}
+
+@c_fn("wmprobe_tick")
+pub fn tick(_t: u64, info: u64) {
+    let _ = std.hot.try_with_box_mut<State, ()>(info, |mut s: State| { s.ticks += 1 })
+}
+
+@c_fn("wmprobe_ax")
+pub fn on_ax(_o: u64, _e: u64, _n: u64, _r: u64) {}
+
+priv fn cf(s: std.ffi.CStr) -> u64 needs { Mac } { Mac.cfstr(0, s, 0x0800_0100) }
+
+pub fn main() -> u8 {
+    provide { std.Unsafe } { provide { Mac } {
+        let app = Mac.send(Mac.cls(c"NSApplication"), Mac.sel(c"sharedApplication"))
+        let _ = Mac.sendi(app, Mac.sel(c"setActivationPolicy:"), 1)
+        let mode = cf(c"kCFRunLoopDefaultMode")
+        let obs: u64 = 0
+        let _ = Mac.ax_observer(1, Mac.ax_cb(), mut obs)
+        Mac.loop_add_source(Mac.loop_main(), Mac.ax_source(obs), mode)
+        let hk: u64 = 0
+        let _ = Mac.hotkey(80, 0x1B00, HotKeyId { sig: 0x776D7072, id: 1 }, Mac.target(), 0, mut hk)
+        let st = std.hot.box_new<State>(State { ticks: 0 })
+        let ctx = TimerCtx { version: 0, info: st, retain: 0, release: 0, describe: 0 }
+        let tm = Mac.timer(0, Mac.now() + 3600.0, 3600.0, 0, 0, Mac.tick_cb(), ctx)
+        Mac.loop_add_timer(Mac.loop_main(), tm, mode)
+        let _ = Mac.loop_run(mode, 40.0, 0)
+        0
+    } }
+}

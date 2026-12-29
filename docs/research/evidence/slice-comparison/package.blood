@@ -1,0 +1,8 @@
+Package {
+    name: "cajon"
+    entry: "cajon.main"
+    ffi: Ffi {
+        symbols: ["AX*", "CF*", "RegisterEventHotKey", "InstallEventHandler", "GetApplicationEventTarget", "objc_getClass", "sel_registerName", "objc_msgSend", "getpid", "cajon_on_event", "cajon_on_shortcut"]
+        macos: Link { frameworks: ["ApplicationServices", "Carbon", "AppKit"] }
+    }
+}

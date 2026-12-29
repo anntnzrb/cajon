@@ -1,0 +1,308 @@
+namespace cajon
+
+// core
+
+@derive(Copy, Eq, Hash, Ord, std.Json)
+@std.Json(transparent)
+pub struct WindowId { pub raw: u32 }
+
+pub struct Window { pub id: WindowId, pub app_id: str, pub title: str, pub workspace: str }
+
+@derive(Copy, Eq)
+pub enum Error {
+    BadCommand
+    InvalidWorkspace
+    WindowNotFound
+    NoFocusedWindow
+    NoPreviousWorkspace
+}
+
+pub fn Error.code(e: Error) -> str {
+    match e {
+        .BadCommand => "bad_command"
+        .InvalidWorkspace => "invalid_workspace"
+        .WindowNotFound => "window_not_found"
+        .NoFocusedWindow => "no_focused_window"
+        .NoPreviousWorkspace => "no_previous_workspace"
+    }
+}
+
+pub enum Command {
+    Open { id: WindowId, app_id: str, title: str }
+    Close { id: WindowId }
+    Focused { id: WindowId }
+    Workspace { name: str }
+    Previous
+    Send { name: str, window: Option<WindowId> }
+    Focus { id: WindowId }
+    State
+}
+
+@derive(std.Json)
+pub struct Action { pub r#do: str, pub window: WindowId }
+
+priv fn restore(id: WindowId) -> Action { Action { r#do: "restore", window: id } }
+priv fn focus(id: WindowId) -> Action { Action { r#do: "focus", window: id } }
+priv fn park(id: WindowId) -> Action { Action { r#do: "park", window: id } }
+
+priv fn rule(app_id: str) -> Option<str> {
+    match app_id {
+        "org.mozilla.firefox" => .Some("1")
+        "com.brave.Browser" => .Some("1")
+        "so.stencil.tern" => .Some("2")
+        "net.whatsapp.WhatsApp" => .Some("4")
+        _ => .None
+    }
+}
+
+priv fn workspace_name(text: str) -> str fails { Error } {
+    if text.is_empty() || text.len() > 32 || text == "previous" { fail .InvalidWorkspace }
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') { fail .InvalidWorkspace }
+    }
+    text.clone()
+}
+
+priv fn window_id(text: str) -> WindowId fails { Error } {
+    WindowId { raw: std.num.parse_u32(text) catch { _ => fail .BadCommand } }
+}
+
+pub fn parse(line: str) -> Command fails { Error } {
+    let words = std.text.splitn(line, " ", 4)
+    match (words[0], words.len()) {
+        ("open", 4) => .Open { id: window_id(words[1])?, app_id: words[2].clone(), title: words[3].clone() }
+        ("close", 2) => .Close { id: window_id(words[1])? }
+        ("focused", 2) => .Focused { id: window_id(words[1])? }
+        ("workspace", 2) => if words[1] == "previous" { .Previous } else { .Workspace { name: workspace_name(words[1])? } }
+        ("send", 2) => .Send { name: workspace_name(words[1])?, window: .None }
+        ("send", 4) if words[2] == "--window" => .Send { name: workspace_name(words[1])?, window: .Some(window_id(words[3])?) }
+        ("focus", 2) => .Focus { id: window_id(words[1])? }
+        ("state", 1) => .State
+        _ => fail .BadCommand
+    }
+}
+
+pub struct State {
+    pub windows: Map<WindowId, Window>
+    pub active: str
+    pub previous: Option<str>
+    /// Most recently focused first.
+    pub recent: Vec<WindowId>
+    pub focused: Option<WindowId>
+}
+
+pub fn State.new() -> State { State { windows: Map.new(), active: "1", previous: .None, recent: [], focused: .None } }
+
+priv fn State.workspace_of(s: State, id: WindowId) -> str fails { Error } {
+    match s.windows.get_view(id) {
+        .Some(w) => w.workspace.clone()
+        .None => fail .WindowNotFound
+    }
+}
+
+priv fn State.touch(mut s: State, id: WindowId) {
+    s.recent.retain { x => x != id }
+    s.recent.insert(0, id) ?? ()
+    s.focused = .Some(id)
+}
+
+priv fn State.focus_next(mut s: State) -> Vec<Action> {
+    s.focused = .None
+    for id in s.recent.clone() {
+        if (try s.workspace_of(id)).ok() == .Some(s.active.clone()) {
+            s.focused = .Some(id)
+            return [focus(id)]
+        }
+    }
+    []
+}
+
+priv fn State.ids_in(s: State, workspace: str) -> Vec<WindowId> {
+    let ids = [w.id for w in s.windows.values_view() if w.workspace == workspace]
+    ids.sort()
+    ids
+}
+
+/// Arriving windows come back and take focus before leaving ones are parked.
+priv fn State.switch_to(mut s: State, name: str) -> Vec<Action> {
+    if name == s.active { return [] }
+    let leaving = s.ids_in(s.active)
+    let actions = [restore(id) for id in s.ids_in(name)]
+    s.previous = .Some(std.mem.replace(mut s.active, name.clone()))
+    actions.append_move(s.focus_next())
+    for id in leaving { actions.push(park(id)) }
+    actions
+}
+
+pub fn State.apply(mut s: State, move command: Command) -> Vec<Action> fails { Error } {
+    match move command {
+        .State => []
+        .Open { id, app_id, title } => {
+            let workspace = rule(app_id) ?? s.active.clone()
+            let visible = workspace == s.active
+            s.windows.insert(id, Window { id, app_id, title, workspace })
+            if !visible { return [park(id)] }
+            s.touch(id)
+            []
+        }
+        .Focused { id } => {
+            let _ = s.workspace_of(id)?
+            s.touch(id)
+            []
+        }
+        .Close { id } => {
+            if s.windows.remove(id) is .None { fail .WindowNotFound }
+            s.recent.retain { x => x != id }
+            if s.focused == .Some(id) { s.focus_next() } else { [] }
+        }
+        .Workspace { name } => s.switch_to(name)
+        .Previous => {
+            let .Some(name) = s.previous.clone() else { fail .NoPreviousWorkspace }
+            s.switch_to(name)
+        }
+        .Focus { id } => {
+            let workspace = s.workspace_of(id)?
+            s.touch(id)
+            if workspace == s.active { [focus(id)] } else { s.switch_to(workspace) }
+        }
+        .Send { name, window } => {
+            let .Some(id) = (if window is .Some(_) { window } else { s.focused }) else { fail .NoFocusedWindow }
+            let from = s.workspace_of(id)?
+            if from == name { return [] }
+            let arrives = name == s.active
+            let _ = s.windows.modify(id) { mut w => w.workspace = name.clone() }
+            if arrives { return [restore(id)] }
+            if from != s.active { return [] }
+            let actions = if s.focused == .Some(id) { s.focus_next() } else { [] }
+            actions.push(park(id))
+            actions
+        }
+    }
+}
+
+// JSON
+
+@derive(std.Json)
+pub struct WindowView { pub id: WindowId, pub app_id: str, pub title: str, pub workspace: str, pub parked: bool, pub focused: bool }
+
+@derive(std.Json)
+pub struct StateView { pub active: str, pub previous: Option<str>, pub focused: Option<WindowId>, pub workspaces: Vec<str>, pub windows: Vec<WindowView> }
+
+@derive(std.Json)
+pub struct Reply { pub ok: bool, pub error: Option<str> = .None, pub actions: Option<Vec<Action>> = .None, pub state: Option<StateView> = .None }
+
+pub fn State.view_of(s: State) -> StateView {
+    let windows = [
+        WindowView { id: w.id, app_id: w.app_id.clone(), title: w.title.clone(), workspace: w.workspace.clone(), parked: w.workspace != s.active, focused: s.focused == .Some(w.id) }
+        for w in s.windows.values_view()
+    ]
+    windows.sort_by { a, b => a.id.cmp(b.id) }
+    let workspaces = [w.workspace.clone() for w in windows]
+    workspaces.push(s.active.clone())
+    workspaces.sort()
+    workspaces.dedup()
+    StateView { active: s.active.clone(), previous: s.previous.clone(), focused: s.focused, workspaces, windows }
+}
+
+pub fn reply(line: str, mut s: State) -> Reply {
+    try {
+        let actions = s.apply(parse(line)?)?
+        Reply { ok: true, actions: .Some(actions), state: .Some(s.view_of()) }
+    } catch {
+        e => Reply { ok: false, error: .Some(e.code()) }
+    }
+}
+
+// macOS
+
+@derive(Copy) @repr(C)
+pub struct Point { pub x: f64, pub y: f64 }
+
+@derive(Copy) @repr(C)
+pub struct HotKeyId { pub signature: u32, pub id: u32 }
+
+@derive(Copy) @repr(C)
+pub struct EventType { pub class: u32, pub kind: u32 }
+
+priv extern service Mac {
+    fn getpid() -> i32 = "getpid"
+    fn ax_app(pid: i32) -> u64 = "AXUIElementCreateApplication"
+    fn ax_timeout(element: u64, seconds: f32) -> i32 = "AXUIElementSetMessagingTimeout"
+    fn ax_set(element: u64, name: u64, value: u64) -> i32 = "AXUIElementSetAttributeValue"
+    fn ax_value(kind: u32, value: Point) -> u64 = "AXValueCreate"
+    fn ax_observer(pid: i32, callback: std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>, mut out: u64) -> i32 = "AXObserverCreate"
+    fn ax_observe(observer: u64, element: u64, name: u64, context: u64) -> i32 = "AXObserverAddNotification"
+    fn ax_source(observer: u64) -> u64 = "AXObserverGetRunLoopSource"
+    fn cf_string(allocator: u64, text: std.ffi.CStr, encoding: u32) -> u64 = "CFStringCreateWithCString"
+    fn cf_release(object: u64) = "CFRelease"
+    fn loop_main() -> u64 = "CFRunLoopGetMain"
+    fn loop_add(run_loop: u64, source: u64, mode: u64) = "CFRunLoopAddSource"
+    fn loop_run(mode: u64, seconds: f64, once: u8) -> i32 = "CFRunLoopRunInMode"
+    fn hotkey(code: u32, modifiers: u32, move id: HotKeyId, target: u64, options: u32, mut out: u64) -> i32 = "RegisterEventHotKey"
+    fn on_event(target: u64, handler: std.ffi.CFn<fn(u64, u64, u64) -> i32>, count: u64, kind: EventType, context: u64, out: u64) -> i32 = "InstallEventHandler"
+    fn event_target() -> u64 = "GetApplicationEventTarget"
+    fn class(name: std.ffi.CStr) -> u64 = "objc_getClass"
+    fn selector(name: std.ffi.CStr) -> u64 = "sel_registerName"
+    fn send(object: u64, selector: u64) -> u64 = "objc_msgSend"
+    fn send_int(object: u64, selector: u64, value: i64) -> u8 = "objc_msgSend"
+    @c_symbol("cajon_on_event") fn event_callback() -> std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>
+    @c_symbol("cajon_on_shortcut") fn shortcut_callback() -> std.ffi.CFn<fn(u64, u64, u64) -> i32>
+}
+
+@c_fn("cajon_on_event")
+pub fn on_event(_observer: u64, _element: u64, _name: u64, _context: u64) {}
+
+@c_fn("cajon_on_shortcut")
+pub fn on_shortcut(_call: u64, _event: u64, _context: u64) -> i32 { 0 }
+
+priv fn cf(text: std.ffi.CStr) -> u64 needs { Mac } { Mac.cf_string(0, text, 0x0800_0100) }
+
+priv fn move_window(window: u64, to: Point) -> i32 needs { Mac } {
+    let value = Mac.ax_value(1, to)
+    let name = cf(c"AXPosition")
+    defer Mac.cf_release(name)
+    defer Mac.cf_release(value)
+    Mac.ax_set(window, name, value)
+}
+
+/// Wires one app observer, one shortcut and the menu bar text, then runs for `seconds`.
+priv fn run_shell(seconds: f64) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
+    let ns_app = Mac.send(Mac.class(c"NSApplication"), Mac.selector(c"sharedApplication"))
+    let _ = Mac.send_int(ns_app, Mac.selector(c"setActivationPolicy:"), 1)
+    let app = Mac.ax_app(Mac.getpid())
+    let _ = Mac.ax_timeout(app, 0.25)
+    let mode = cf(c"kCFRunLoopDefaultMode")
+    let observer: u64 = 0
+    let created = Mac.ax_observer(Mac.getpid(), Mac.event_callback(), mut observer)
+    if created == 0 {
+        let _ = Mac.ax_observe(observer, app, cf(c"AXFocusedWindowChanged"), 0)
+        Mac.loop_add(Mac.loop_main(), Mac.ax_source(observer), mode)
+    }
+    let _ = Mac.on_event(Mac.event_target(), Mac.shortcut_callback(), 1, EventType { class: 0x6B65_7962, kind: 5 }, 0, 0)
+    let key: u64 = 0
+    let registered = Mac.hotkey(80, 0x1B00, HotKeyId { signature: 0x636A_6F6E, id: 1 }, Mac.event_target(), 0, mut key)
+    std.sys.Stdio.write_out("observer $created shortcut $registered move ${move_window(app, Point { x: 0.0, y: 0.0 })}\n")?
+    let _ = Mac.loop_run(mode, seconds, 0)
+}
+
+priv fn run_lines() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let state = State.new()
+    for line in std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?.lines() {
+        std.sys.Stdio.write_out("${std.json.encode(reply(line, mut state))}\n")?
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let args = std.os.args()
+    try {
+        if args.len() == 2 && args[0] == "--shell" {
+            let seconds = std.num.parse_f64(args[1])?
+            provide { std.Unsafe } { provide { Mac } { run_shell(seconds)? } }
+        } else { run_lines()? }
+        0
+    } catch {
+        std.sys.IoError { .. } => 1
+        std.Malformed { .. } => 2
+    }
+}

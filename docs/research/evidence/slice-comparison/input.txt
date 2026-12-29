@@ -1,0 +1,28 @@
+state
+open 1 org.mozilla.firefox Hyprland docs
+open 2 so.stencil.tern shell one
+open 3 com.apple.Notes Notes "quoted" ñ
+focused 1
+workspace 2
+workspace previous
+send web --window 3
+workspace web
+send 2
+workspace 2
+focus 1
+close 1
+focus 3
+send 2
+workspace previous
+send previous
+workspace Bad_Name
+focus 99
+close 99
+dance
+open x y z
+send 7 --window 99
+workspace 7
+workspace 2
+workspace 2
+send 7
+state

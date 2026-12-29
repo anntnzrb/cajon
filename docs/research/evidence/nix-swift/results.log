@@ -1,0 +1,61 @@
+rc 0 in 28s :: nix build . -L --no-link --cores 4
+OUT /nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/bin
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/bin/example
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app/Contents
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app/Contents/MacOS
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app/Contents/MacOS/example
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app/Contents/Info.plist
+trusted: false
+accessibility error -25208
+run rc 0
+Executable=/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/Applications/Example.app/Contents/MacOS/example
+Identifier=example
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=616 flags=0x20002(adhoc,linker-signed) hashes=16+0 location=embedded
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform 1
+    minos 27.0
+      sdk 14.4
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0/bin/example:
+warning: Git tree 'work/flaketest' has uncommitted changes
+/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0	  65.6 KiB
+warning: Git tree 'work/flaketest' has uncommitted changes
+example-0.1.0
+65152
+== devshell
+rc 0 in 20s :: nix develop -c swift build --scratch-path work/flaketest/.sb -j 4
+work/flaketest/Package.swift: example-product: clang: warning: overriding '-mmacos-version-min=14.0' option with '--target=arm64-apple-macos27.0' [-Woverriding-option]
+[136 / 138] example-product
+[137 / 138] example-product
+Build complete! (11,86 secs)
+rc 1 in 4s :: nix develop -c swift test --scratch-path work/flaketest/.sb -j 4
+work/flaketest/Package.swift: ExampleCoreTests-product: clang: warning: overriding '-mmacos-version-min=14.0' option with '--target=arm64-apple-macos27.0' [-Woverriding-option]
+[25 / 29] ExampleCoreTests-product
+Build complete! (1,00 secs)
+error: XCTest not available; download and install Xcode to use XCTest on this platform
+rc 0 in 2s :: nix develop -c swift format lint --strict --recursive Sources Tests Package.swift
+warning: Git tree 'work/flaketest' has uncommitted changes
+rc 0 in 1s :: nix develop -c swift --version
+warning: Git tree 'work/flaketest' has uncommitted changes
+Swift version 6.4.2 (swift-6.4.2-RELEASE)
+Target: arm64-apple-macosx27.2.0
+== flake check
+rc 0 in 1s :: nix flake check -L
+✅ devShells.aarch64-darwin.default (build skipped)
+✅ checks.aarch64-darwin.default (previously built)
+running 0 flake checks...
+== sandboxed rebuild
+rc 1 in 24s :: nix build . -L --no-link --rebuild --option sandbox true --cores 4
+example> patching script interpreter paths in /nix/store/57gfj0c8lfc2jhr37f97m9kspplvsdys-example-0.1.0
+example> stripping (with command strip and flags -S) in /nix/store/57gfj0c8lfc2jhr37f97m9kspplvsdys-example-0.1.0/bin /nix/store/57gfj0c8lfc2jhr37f97m9kspplvsdys-example-0.1.0/Applications
+example> making symlink relative: /nix/store/57gfj0c8lfc2jhr37f97m9kspplvsdys-example-0.1.0/bin/example
+❌ git+file://work/flaketest#
+error: derivation '/nix/store/hnm1jzb0l15wv0km8fz26icsg42md8ff-example-0.1.0.drv' may not be deterministic: output "/nix/store/bbwnnhb5gd19ks3mj0442askvm4z4053-example-0.1.0" differs

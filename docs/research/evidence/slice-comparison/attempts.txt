@@ -1,0 +1,3 @@
+blood 1: derive(Clone) refused
+blood 2: extend(Vec) needs append_move (hint given); Option.or missing (no hint)
+blood 3: Map.get_view_mut does not exist (no hint)

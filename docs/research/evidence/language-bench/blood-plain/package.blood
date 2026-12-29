@@ -1,0 +1,8 @@
+Package {
+    name: "langbench"
+    entry: "langbench.main"
+    ffi: Ffi {
+        symbols: ["AX*", "_AXUIElementGetWindow", "CF*", "RegisterEventHotKey", "UnregisterEventHotKey", "GetApplicationEventTarget", "dlopen", "dlsym", "objc_getClass", "sel_registerName", "objc_msgSend", "wmprobe_tick", "wmprobe_ax", "clock_gettime_nsec_np", "@indirect"]
+        macos: Link { frameworks: ["ApplicationServices", "Carbon", "AppKit"] }
+    }
+}

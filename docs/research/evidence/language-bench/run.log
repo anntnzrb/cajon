@@ -1,0 +1,85 @@
+stat: cannot read file system information for '%N %z': No such file or directory
+  File: "blood-0"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "blood-1"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "rust"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "rust-ui"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "cpp"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "cpp-ui"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "swift"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+  File: "swift-ui"
+    ID: 100000f0000001a Namelen: ?       Type: apfs
+Block size: 4096       Fundamental block size: 4096
+Blocks: Total: 59840624   Free: 19286433   Available: 19286433
+Inodes: Total: 773335640  Free: 771457320
+1 blood-0 rss= 10112 cpu=  0:00.01 blood-0 [59807]: 64-bit    Footprint: 2960 KB (16384 bytes per page)
+1 rust rss= 10176 cpu=  0:00.01 rust [59832]: 64-bit    Footprint: 3040 KB (16384 bytes per page)
+1 cpp rss= 10048 cpu=  0:00.01 cpp [59856]: 64-bit    Footprint: 2992 KB (16384 bytes per page)
+1 swift rss=  9440 cpu=  0:00.02 swift [59863]: 64-bit    Footprint: 2992 KB (16384 bytes per page)
+1 blood-1 rss= 28864 cpu=  0:00.02 blood-1 [59870]: 64-bit    Footprint: 5617 KB (16384 bytes per page)
+1 rust-ui rss= 28832 cpu=  0:00.02 rust-ui [59878]: 64-bit    Footprint: 5585 KB (16384 bytes per page)
+1 cpp-ui rss= 28672 cpu=  0:00.02 cpp-ui [59885]: 64-bit    Footprint: 5537 KB (16384 bytes per page)
+1 swift-ui rss= 28832 cpu=  0:00.03 swift-ui [59892]: 64-bit    Footprint: 5697 KB (16384 bytes per page)
+2 blood-0 rss= 10128 cpu=  0:00.01 blood-0 [59899]: 64-bit    Footprint: 2976 KB (16384 bytes per page)
+2 rust rss= 10176 cpu=  0:00.01 rust [59906]: 64-bit    Footprint: 3040 KB (16384 bytes per page)
+2 cpp rss= 10048 cpu=  0:00.01 cpp [59913]: 64-bit    Footprint: 2992 KB (16384 bytes per page)
+2 swift rss=  9392 cpu=  0:00.01 swift [59921]: 64-bit    Footprint: 2944 KB (16384 bytes per page)
+2 blood-1 rss= 28848 cpu=  0:00.02 blood-1 [59928]: 64-bit    Footprint: 5601 KB (16384 bytes per page)
+2 rust-ui rss= 28848 cpu=  0:00.02 rust-ui [59961]: 64-bit    Footprint: 5601 KB (16384 bytes per page)
+2 cpp-ui rss= 28672 cpu=  0:00.02 cpp-ui [60007]: 64-bit    Footprint: 5537 KB (16384 bytes per page)
+2 swift-ui rss= 28800 cpu=  0:00.02 swift-ui [60077]: 64-bit    Footprint: 5665 KB (16384 bytes per page)
+3 blood-0 rss= 10112 cpu=  0:00.01 blood-0 [60084]: 64-bit    Footprint: 2960 KB (16384 bytes per page)
+3 rust rss= 10176 cpu=  0:00.01 rust [60091]: 64-bit    Footprint: 3040 KB (16384 bytes per page)
+3 cpp rss= 10048 cpu=  0:00.01 cpp [60099]: 64-bit    Footprint: 2992 KB (16384 bytes per page)
+3 swift rss=  9392 cpu=  0:00.01 swift [60106]: 64-bit    Footprint: 2944 KB (16384 bytes per page)
+3 blood-1 rss= 28832 cpu=  0:00.02 blood-1 [60113]: 64-bit    Footprint: 5569 KB (16384 bytes per page)
+3 rust-ui rss= 28848 cpu=  0:00.02 rust-ui [60120]: 64-bit    Footprint: 5601 KB (16384 bytes per page)
+3 cpp-ui rss= 28768 cpu=  0:00.03 cpp-ui [60339]: 64-bit    Footprint: 5633 KB (16384 bytes per page)
+3 swift-ui rss= 28784 cpu=  0:00.02 swift-ui [60514]: 64-bit    Footprint: 5649 KB (16384 bytes per page)
+4 blood-0 rss= 10128 cpu=  0:00.01 blood-0 [60534]: 64-bit    Footprint: 2976 KB (16384 bytes per page)
+4 rust rss= 10176 cpu=  0:00.01 rust [60730]: 64-bit    Footprint: 3040 KB (16384 bytes per page)
+4 cpp rss= 10080 cpu=  0:00.01 cpp [60745]: 64-bit    Footprint: 3024 KB (16384 bytes per page)
+4 swift rss=  9392 cpu=  0:00.01 swift [60758]: 64-bit    Footprint: 2944 KB (16384 bytes per page)
+4 blood-1 rss= 28864 cpu=  0:00.02 blood-1 [60767]: 64-bit    Footprint: 5617 KB (16384 bytes per page)
+4 rust-ui rss= 28880 cpu=  0:00.02 rust-ui [60807]: 64-bit    Footprint: 5633 KB (16384 bytes per page)
+4 cpp-ui rss= 28736 cpu=  0:00.02 cpp-ui [60835]: 64-bit    Footprint: 5601 KB (16384 bytes per page)
+4 swift-ui rss= 28784 cpu=  0:00.02 swift-ui [60878]: 64-bit    Footprint: 5649 KB (16384 bytes per page)
+5 blood-0 rss= 10128 cpu=  0:00.01 blood-0 [60913]: 64-bit    Footprint: 2976 KB (16384 bytes per page)
+5 rust rss= 10176 cpu=  0:00.01 rust [60927]: 64-bit    Footprint: 3040 KB (16384 bytes per page)
+5 cpp rss= 10048 cpu=  0:00.01 cpp [60998]: 64-bit    Footprint: 2992 KB (16384 bytes per page)
+5 swift rss=  9392 cpu=  0:00.01 swift [61043]: 64-bit    Footprint: 2944 KB (16384 bytes per page)
+5 blood-1 rss= 28912 cpu=  0:00.02 blood-1 [61073]: 64-bit    Footprint: 5665 KB (16384 bytes per page)
+5 rust-ui rss= 28832 cpu=  0:00.02 rust-ui [61085]: 64-bit    Footprint: 5585 KB (16384 bytes per page)
+5 cpp-ui rss= 28672 cpu=  0:00.01 cpp-ui [61268]: 64-bit    Footprint: 5537 KB (16384 bytes per page)
+5 swift-ui rss= 28784 cpu=  0:00.01 swift-ui [61277]: 64-bit    Footprint: 5649 KB (16384 bytes per page)
+AeroSpace [47116]: 64-bit    Footprint: 23 MB (16384 bytes per page)
+1408 KB        0 B          0 B         11    Owned physical footprint (unmapped)
+ 448 KB        0 B        10 MB         16    Owned physical footprint (unmapped) (graphics)
+END

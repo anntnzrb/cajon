@@ -1,0 +1,291 @@
+BASE swift 0 0 2.7s
+
+BASE rust 0 0 12.2s
+
+BASE blood 0 0 0.2s
+
+## unhandled new command | swift | ERROR | 0.3s | 361 chars
+main.swift:78:9: error: switch must be exhaustive
+ 76 |
+ 77 |     mutating func apply(_ command: Command) throws(Failure) -> [Action] {
+ 78 |         switch command {
+    |         |- error: switch must be exhaustive
+    |         `- note: add missing case: '.pause'
+ 79 |         case .state: return []
+ 80 |         case .open(let id, let appID, let title):
+
+## unhandled new command | rust | ERROR | 0.2s | 756 chars
+error[E0004]: non-exhaustive patterns: `Command::Pause` not covered
+   --> src/main.rs:123:18
+    |
+123 |         Ok(match command {
+    |                  ^^^^^^^ pattern `Command::Pause` not covered
+    |
+note: `Command` defined here
+   --> src/main.rs:34:6
+    |
+ 34 | enum Command {
+    |      ^^^^^^^
+...
+ 43 |     Pause,
+    |     ----- not covered
+    = note: the matched value is of type `Command`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+    |
+172 ~             },
+173 +             Command::Pause => todo!()
+    |
+
+For more information about this error, try `rustc --explain E0004`.
+error: could not compile `cajon` (bin "cajon") due to 1 previous error
+
+## unhandled new command | blood | ERROR | 0.3s | 304 chars
+[check] rejected non_exhaustive_match: no arm matches `Pause`; add an arm for each, or a `_ =>` arm (cajon.State.apply) at main.blood:140:5 (expr 0)
+   --> main.blood:140:5
+    |
+140 |     match move command {
+141 |         .State => []
+    ...
+181 |         }
+182 |     }
+error: 1 definition(s) refused
+
+## process ID passed as window ID | swift | ERROR | 0.2s | 404 chars
+main.swift:87:19: error: cannot convert value of type 'pid_t' (aka 'Int32') to expected argument type 'WindowID'
+ 85 |         case .focused(let id):
+ 86 |             _ = try find(id)
+ 87 |             touch(getpid())
+    |                   `- error: cannot convert value of type 'pid_t' (aka 'Int32') to expected argument type 'WindowID'
+ 88 |             return []
+ 89 |         case .close(let id):
+
+## process ID passed as window ID | rust | ERROR | 0.2s | 769 chars
+error[E0308]: mismatched types
+   --> src/main.rs:135:28
+    |
+135 |                 self.touch(std::process::id());
+    |                      ----- ^^^^^^^^^^^^^^^^^^ expected `WindowId`, found `u32`
+    |                      |
+    |                      arguments to this method are incorrect
+    |
+note: method defined here
+   --> src/main.rs:178:8
+    |
+178 |     fn touch(&mut self, id: WindowId) {
+    |        ^^^^^            ------------
+help: try wrapping the expression in `WindowId`
+    |
+135 |                 self.touch(WindowId(std::process::id()));
+    |                            +++++++++                  +
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `cajon` (bin "cajon") due to 1 previous error
+
+## process ID passed as window ID | blood | ERROR | 0.0s | 211 chars
+[check] rejected type_mismatch: expected another type, found `u32` (cajon.State.apply) at main.blood:152:21 (expr 48)
+   --> main.blood:152:21
+    |
+152 |             s.touch(pid)
+error: 1 definition(s) refused
+
+## failure silently ignored | swift | ERROR | 0.2s | 868 chars
+main.swift:86:13: warning: result of call to 'find' is unused [#NoUsage]
+ 84 |             return []
+ 85 |         case .focused(let id):
+ 86 |             find(id)
+    |             `- warning: result of call to 'find' is unused [#NoUsage]
+ 87 |             touch(id)
+ 88 |             return []
+
+main.swift:86:13: error: call can throw but is not marked with 'try'
+ 84 |             return []
+ 85 |         case .focused(let id):
+ 86 |             find(id)
+    |             |- error: call can throw but is not marked with 'try'
+    |             |- note: did you mean to use 'try'?
+    |             |- note: did you mean to handle error as optional value?
+    |             `- note: did you mean to disable error propagation?
+ 87 |             touch(id)
+ 88 |             return []
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+
+## failure silently ignored | rust | WARN | 0.2s | 459 chars
+warning: unused `std::result::Result` that must be used
+   --> src/main.rs:134:17
+    |
+134 |                 self.find(id);
+    |                 ^^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+134 |                 let _ = self.find(id);
+    |                 +++++++
+
+
+## failure silently ignored | blood | ERROR | 0.0s | 591 chars
+[check] rejected unhandled_failure: `cajon.State.workspace_of` raises `cajon.Error`, which is not handled here — write `try ...`, or handle them with `catch` (cajon.State.apply) at main.blood:150:13 (expr 39)
+   --> main.blood:150:13
+    |
+150 |             s.workspace_of(id)
+  hint: propagate it with `expr?` (adding `fails { cajon.Error }` to the signature), or handle it here: `try { expr? } catch { e => ... }` (or `expr ?? fallback` for a default). Inside a `test "..." { ... }` block no `fails` row is needed: a `?` there fails the test with that error
+error: 1 definition(s) refused
+
+## macOS error code ignored | swift | silent | 0.2s | 0 chars
+
+## macOS error code ignored | rust | silent | 0.2s | 0 chars
+
+## macOS error code ignored | blood | silent | 0.2s | 0 chars
+
+## missing window used as present | swift | ERROR | 0.2s | 853 chars
+main.swift:104:34: error: value of optional type 'Window?' must be unwrapped to refer to member 'workspace' of wrapped base type 'Window'
+102 |         case .send(let name, let explicit):
+103 |             guard let id = explicit ?? focused else { throw .noFocusedWindow }
+104 |             let from = windows[id].workspace
+    |                                  |- error: value of optional type 'Window?' must be unwrapped to refer to member 'workspace' of wrapped base type 'Window'
+    |                                  |- note: chain the optional using '?' to access member 'workspace' only for non-'nil' base values
+    |                                  `- note: force-unwrap using '!' to abort execution if the optional value contains 'nil'
+105 |             guard from != name else { return [] }
+106 |             windows[id]?.workspace = name
+
+## missing window used as present | rust | ERROR | 0.2s | 645 chars
+error[E0609]: no field `workspace` on type `std::option::Option<&Window>`
+   --> src/main.rs:149:55
+    |
+149 |                 let workspace = self.windows.get(&id).workspace.clone();
+    |                                                       ^^^^^^^^^ unknown field
+    |
+help: one of the expressions' fields has a field of the same name
+    |
+149 |                 let workspace = self.windows.get(&id).unwrap().workspace.clone();
+    |                                                       +++++++++
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `cajon` (bin "cajon") due to 1 previous error
+
+## missing window used as present | blood | ERROR | 0.0s | 318 chars
+[check] rejected unknown_field: no `workspace` field on this type: use one of the type's fields, and `show` the type to list them (cajon.State.apply) at main.blood:165:29 (expr 88)
+   --> main.blood:165:29
+    |
+165 |             let workspace = s.windows.get_view(id).workspace.clone()
+error: 1 definition(s) refused
+
+## I/O inside the pure core | swift | silent | 0.2s | 0 chars
+
+## I/O inside the pure core | rust | silent | 0.1s | 0 chars
+
+## I/O inside the pure core | blood | ERROR | 0.1s | 534 chars
+[check] rejected service_wiring: this call needs `std.sys.Fs`, which the enclosing definition does not hold — write `needs { std.sys.Fs }` on it, or provide it at the root (cajon.State.touch) at main.blood:107:5 (expr 16)
+   --> main.blood:107:5
+    |
+107 |     std.sys.write_text("/tmp/x", "x") ?? ()
+  hint: add `needs { std.sys.Fs }` after the return type (`fn f(...) -> R needs { std.sys.Fs }`), or at `main` or `test` provide a layer (`provide { MyLayer } { ... }`) or an `extern service` directly
+error: 1 definition(s) refused
+
+## wrong C call: an argument missing | swift | ERROR | 0.3s | 1976 chars
+main.swift:201:121: error: missing argument for parameter #6 in call
+199 |     var key: EventHotKeyRef?
+200 |     let registered = RegisterEventHotKey(UInt32(kVK_F19), UInt32(cmdKey | optionKey | controlKey | shiftKey),
+201 |                                          EventHotKeyID(signature: 0x636a_6f6e, id: 1), GetApplicationEventTarget(), &key)
+    |                                                                                                                         `- error: missing argument for parameter #6 in call
+202 |     print("observer \(created.rawValue) shortcut \(registered) move \(move(app, to: .zero).rawValue)")
+203 |     CFRunLoopRunInMode(.defaultMode, seconds, false)
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Carbon.framework/Frameworks/HIToolbox.framework/Headers/CarbonEvents.h:15484:1: note: 'RegisterEventHotKey' declared here
+15482
+## wrong C call: an argument missing | rust | silent | 0.2s | 0 chars
+
+## wrong C call: an argument missing | blood | silent | 0.4s | 0 chars
+
+## macOS object leaked | swift | n/a
+## macOS object leaked | rust | n/a
+## macOS object leaked | blood | silent | 0.4s | 0 chars
+
+## shared global changed in a callback | swift | ERROR | 0.3s | 828 chars
+main.swift:180:5: error: var 'presses' is not concurrency-safe because it is nonisolated global shared mutable state [#MutableGlobalVariable]
+178 | // MARK: macOS
+179 |
+180 | var presses = 0
+    |     |- error: var 'presses' is not concurrency-safe because it is nonisolated global shared mutable state [#MutableGlobalVariable]
+    |     |- note: convert 'presses' to a 'let' constant to make 'Sendable' shared state immutable
+    |     |- note: add '@MainActor' to make var 'presses' part of global actor 'MainActor'
+    |     `- note: disable concurrency-safety checks if accesses are protected by an external synchronization mechanism
+181 |
+182 | func move(_ window: AXUIElement, to point: CGPoint) -> AXError {
+
+[#MutableGlobalVariable]: <https://docs.swift.org/compiler/documentation/diagnostics/mutable-global-variable>
+
+## shared global changed in a callback | rust | ERROR | 0.1s | 441 chars
+error[E0133]: use of mutable static is unsafe and requires unsafe block
+   --> src/main.rs:298:5
+    |
+298 |     PRESSES += 1;
+    |     ^^^^^^^ use of mutable static
+    |
+    = note: mutable statics can be mutated by multiple threads: aliasing violations or data races will cause undefined behavior
+
+For more information about this error, try `rustc --explain E0133`.
+error: could not compile `cajon` (bin "cajon") due to 1 previous error
+
+## shared global changed in a callback | blood | ERROR | 0.1s | 174 chars
+[load] rejected syntax_error: a top-level value is a `const`: `const NAME: u64 = 1` (main.blood) at main.blood:219:1
+   --> main.blood:219:1
+    |
+219 | let presses: u32 = 0
+
+## unused variable | swift | WARN | 0.2s | 667 chars
+main.swift:135:13: warning: initialization of immutable value 'extra' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+133 |             windows.values.filter { $0.workspace == workspace }.map(\.id).sorted { $0.rawValue < $1.rawValue }
+134 |         }
+135 |         let extra = ids(in: name)
+    |             `- warning: initialization of immutable value 'extra' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+136 |         let leaving = ids(in: active), arriving = ids(in: name)
+137 |         previous = active
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+
+## unused variable | rust | WARN | 0.1s | 293 chars
+warning: unused variable: `extra`
+   --> src/main.rs:201:13
+    |
+201 |         let extra = self.ids_in(name);
+    |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_extra`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+
+## unused variable | blood | WARN | 0.2s | 480 chars
+LINT main.blood:130:5: warning lint[unused_local] (cajon.State.switch_to): local binding `extra` is never read | fix: remove the binding or prefix it with `_` (`_extra`) if intentionally discarded
+dead: none (0 definitions, 0 lines)
+total: 0 dead (0 lines), 0 only tests use it (0 lines)
+main.blood:130:5: warning lint[unused_local] (cajon.State.switch_to): local binding `extra` is never read | fix: remove the binding or prefix it with `_` (`_extra`) if intentionally discarded
+
+## dead function | swift | silent | 0.2s | 0 chars
+
+## dead function | rust | WARN | 0.2s | 222 chars
+warning: function `unused_helper` is never used
+   --> src/main.rs:210:4
+    |
+210 | fn unused_helper() -> u32 { 4 }
+    |    ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+## dead function | blood | silent | 0.2s | 0 chars
+
+## index out of range | swift | silent | 0.2s | 0 chars
+
+## index out of range | rust | silent | 0.2s | 0 chars
+
+## index out of range | blood | silent | 0.4s | 0 chars
+
+## inverted condition | swift | silent | 0.2s | 0 chars
+
+## inverted condition | rust | silent | 0.2s | 0 chars
+
+## inverted condition | blood | silent | 0.4s | 0 chars
+
+DONE

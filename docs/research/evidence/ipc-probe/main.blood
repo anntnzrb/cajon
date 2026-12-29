@@ -1,0 +1,57 @@
+namespace ipcproto
+
+@derive(std.Json)
+pub struct Frame { pub x: i64, pub y: i64, pub width: i64, pub height: i64 }
+
+@derive(std.Json)
+pub struct Window { pub id: u32, pub app_id: str, pub title: str, pub workspace: u8, pub focused: bool, pub frame: Frame }
+
+@derive(std.Json)
+pub struct Request { pub id: u64, pub method: str }
+
+@derive(std.Json)
+pub struct Reply { pub id: u64, pub ok: bool, pub windows: Vec<Window> }
+
+priv fn windows() -> Vec<Window> {
+    [
+        Window { id: 1159, app_id: "org.mozilla.firefox", title: "Hyprland", workspace: 0, focused: false, frame: Frame { x: 4, y: 37, width: 1462, height: 915 } },
+        Window { id: 6011, app_id: "net.whatsapp.WhatsApp", title: "WhatsApp", workspace: 4, focused: true, frame: Frame { x: 245, y: 37, width: 980, height: 915 } },
+    ]
+}
+
+priv fn serve(path: str, count: u64) needs { std.os.Libc, std.sys.Stdio } fails { std.os.Errno, std.json.Bad } {
+    let l = std.os.unix_listen_with_mode(path, 16, 0o600)?
+    defer std.os.close_quiet(move l)
+    let buf: [u8; 4096] = [0u8; 4096]
+    for i in 0..count {
+        let c = std.os.unix_accept(l)?
+        defer std.os.close_quiet(move c)
+        let peer = std.os.unix_peer(c)?
+        if i == 0 { std.sys.Stdio.eprintln("peer uid=${peer.uid()} pid=${peer.pid() ?? 0}") }
+        let n = c.read(mut buf)?
+        let r: Request = std.json.decode_bytes<Request>(buf[0..n])?
+        let out = std.json.encode(Reply { id: r.id, ok: r.method == "window.list", windows: windows() })
+        std.os.write_all(c, out)?
+        }
+}
+
+priv fn ask(path: str) needs { std.os.Libc, std.sys.Stdio } fails { std.os.Errno } {
+    let c = std.os.unix_connect(path)?
+    defer std.os.close_quiet(move c)
+    let q = std.json.encode(Request { id: 7, method: "window.list" })
+    std.os.write_all(c, q)?
+    let buf: [u8; 4096] = [0u8; 4096]
+    let n = c.read(mut buf)?
+    std.os.write_raw_all(1, buf[0..n])?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.os.Libc } {
+    let a = std.os.args()
+    try {
+        if a.len() > 1 && a[0] == "serve" { serve(a[1], 201)? } else { ask(a[0])? }
+        0
+    } catch {
+        std.os.Errno { code } => { std.sys.Stdio.eprintln("errno $code"); 1 },
+        std.json.Bad { .. } => { std.sys.Stdio.eprintln("bad json"); 2 },
+    }
+}

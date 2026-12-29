@@ -1,0 +1,23 @@
+== 20,050 commands with 50 windows, 5 interleaved runs
+swift instr/cmd 1619918 cpu 1.480s peak 3.42MB
+rust instr/cmd 375840 cpu 0.410s peak 2.72MB
+blood instr/cmd 119876 cpu 0.110s peak 3.26MB
+identical results on random workload: True 20050
+== startup + one command, ms, 40 interleaved
+swift median 8.4
+rust median 8.7
+blood median 8.1
+== idle shell with AppKit, observer, shortcut
+swift [('5569 KB', '0:00.02'), ('5553 KB', '0:00.01'), ('5537 KB', '0:00.02')]
+rust [('5489 KB', '0:00.02'), ('5473 KB', '0:00.02'), ('5489 KB', '0:00.02')]
+blood [('5553 KB', '0:00.02'), ('5569 KB', '0:00.02'), ('5553 KB', '0:00.02')]
+== leaks at exit, test script
+swift ['Process 68124: 1098 nodes malloced for 136 KB', 'Process 68124: 0 leaks for 0 total leaked bytes.']
+rust ['Process 68127: 1097 nodes malloced for 126 KB', 'Process 68127: 0 leaks for 0 total leaked bytes.']
+blood ['Process 68130: 988 nodes malloced for 101 KB', 'Process 68130: 0 leaks for 0 total leaked bytes.']
+== build seconds: full own code, release
+swift (1.6, 0)
+rust, dependencies cached (3.3, 0)
+blood after an edit (0.4, 0)
+sizes {'out-swift': 117416, 'out-rust': 354688, 'out-blood': 353398}
+END

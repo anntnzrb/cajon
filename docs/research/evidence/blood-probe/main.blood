@@ -1,0 +1,107 @@
+namespace wmprobe
+
+@derive(Copy) @repr(C)
+pub struct Vec2 { pub x: f64, pub y: f64 }
+
+@derive(Copy) @repr(C)
+pub struct HotKeyId { pub sig: u32, pub id: u32 }
+
+@derive(Copy) @repr(C)
+pub struct TimerCtx { pub version: i64, pub info: u64, pub retain: u64, pub release: u64, pub describe: u64 }
+
+pub struct State { pub ticks: u64 }
+
+priv extern service Mac {
+    fn trusted() -> u8 = "AXIsProcessTrusted"
+    fn ax_app(pid: i32) -> u64 = "AXUIElementCreateApplication"
+    fn ax_timeout(el: u64, secs: f32) -> i32 = "AXUIElementSetMessagingTimeout"
+    fn ax_copy(el: u64, name: u64, mut out: u64) -> i32 = "AXUIElementCopyAttributeValue"
+    fn ax_point(v: u64, kind: u32, mut out: Vec2) -> u8 = "AXValueGetValue"
+    fn ax_window_id(el: u64, mut out: u32) -> i32 = "_AXUIElementGetWindow"
+    fn ax_observer(pid: i32, cb: std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>, mut out: u64) -> i32 = "AXObserverCreate"
+    fn ax_observe(obs: u64, el: u64, name: u64, refcon: u64) -> i32 = "AXObserverAddNotification"
+    fn ax_source(obs: u64) -> u64 = "AXObserverGetRunLoopSource"
+    fn cfstr(alloc: u64, s: std.ffi.CStr, enc: u32) -> u64 = "CFStringCreateWithCString"
+    fn loop_main() -> u64 = "CFRunLoopGetMain"
+    fn loop_add_source(rl: u64, src: u64, mode: u64) = "CFRunLoopAddSource"
+    fn loop_add_timer(rl: u64, t: u64, mode: u64) = "CFRunLoopAddTimer"
+    fn timer(alloc: u64, at: f64, every: f64, flags: u64, order: i64, cb: std.ffi.CFn<fn(u64, u64) -> ()>, ctx: TimerCtx) -> u64 = "CFRunLoopTimerCreate"
+    fn now() -> f64 = "CFAbsoluteTimeGetCurrent"
+    fn loop_run(mode: u64, secs: f64, once: u8) -> i32 = "CFRunLoopRunInMode"
+    fn hotkey(code: u32, mods: u32, move id: HotKeyId, target: u64, opts: u32, mut out: u64) -> i32 = "RegisterEventHotKey"
+    fn unhotkey(r: u64) -> i32 = "UnregisterEventHotKey"
+    fn target() -> u64 = "GetApplicationEventTarget"
+    fn dlopen(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    fn dlsym(h: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    fn cls(name: std.ffi.CStr) -> u64 = "objc_getClass"
+    fn sel(name: std.ffi.CStr) -> u64 = "sel_registerName"
+    fn send(obj: u64, s: u64) -> u64 = "objc_msgSend"
+    fn ns(clock: i32) -> u64 = "clock_gettime_nsec_np"
+    @c_symbol("wmprobe_tick") fn tick_cb() -> std.ffi.CFn<fn(u64, u64) -> ()>
+    @c_symbol("wmprobe_ax") fn ax_cb() -> std.ffi.CFn<fn(u64, u64, u64, u64) -> ()>
+    @indirect fn call0(fp: u64) -> i32
+    @indirect fn call1(fp: u64, a: i32) -> u64
+}
+
+@c_fn("wmprobe_tick")
+pub fn tick(_t: u64, info: u64) {
+    let _ = std.hot.try_with_box_mut<State, ()>(info, |mut s: State| { s.ticks += 1 })
+}
+
+@c_fn("wmprobe_ax")
+pub fn on_ax(_o: u64, _e: u64, _n: u64, _r: u64) {}
+
+priv fn cf(s: std.ffi.CStr) -> u64 needs { Mac } { Mac.cfstr(0, s, 0x0800_0100) }
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { std.Unsafe } { provide { Mac } {
+        std.sys.Stdio.eprintln("AX trusted: ${Mac.trusted()}")
+        let ws = Mac.send(Mac.cls(c"NSWorkspace"), Mac.sel(c"sharedWorkspace"))
+        let app = Mac.send(ws, Mac.sel(c"frontmostApplication"))
+        let pid = Mac.send(app, Mac.sel(c"processIdentifier")).to_i32()
+        std.sys.Stdio.eprintln("frontmost pid: $pid")
+        let el = Mac.ax_app(pid)
+        let _ = Mac.ax_timeout(el, 0.25)
+        let win: u64 = 0
+        let t0 = Mac.ns(8)
+        let e1 = Mac.ax_copy(el, cf(c"AXFocusedWindow"), mut win)
+        let t1 = Mac.ns(8)
+        std.sys.Stdio.eprintln("focused window err=$e1 in ${(t1 - t0) / 1000} us")
+        if win != 0 {
+            let wid: u32 = 0
+            let e2 = Mac.ax_window_id(win, mut wid)
+            let v: u64 = 0
+            let e3 = Mac.ax_copy(win, cf(c"AXSize"), mut v)
+            let size = Vec2 { x: 0.0, y: 0.0 }
+            if v != 0 { let _ = Mac.ax_point(v, 2, mut size) }
+            std.sys.Stdio.eprintln("window id err=$e2 id=$wid size err=$e3 ${size.x} x ${size.y}")
+        }
+        let mode = cf(c"kCFRunLoopDefaultMode")
+        let obs: u64 = 0
+        let e4 = Mac.ax_observer(pid, Mac.ax_cb(), mut obs)
+        let e5 = Mac.ax_observe(obs, el, cf(c"AXFocusedWindowChanged"), 0)
+        Mac.loop_add_source(Mac.loop_main(), Mac.ax_source(obs), mode)
+        std.sys.Stdio.eprintln("observer create=$e4 subscribe=$e5")
+        let hk: u64 = 0
+        let e6 = Mac.hotkey(80, 0x1B00, HotKeyId { sig: 0x776D7072, id: 1 }, Mac.target(), 0, mut hk)
+        std.sys.Stdio.eprintln("hotkey register=$e6 unregister=${Mac.unhotkey(hk)}")
+        let st = std.hot.box_new<State>(State { ticks: 0 })
+        let ctx = TimerCtx { version: 0, info: st, retain: 0, release: 0, describe: 0 }
+        let tm = Mac.timer(0, Mac.now() + 0.05, 0.05, 0, 0, Mac.tick_cb(), ctx)
+        Mac.loop_add_timer(Mac.loop_main(), tm, mode)
+        let _ = Mac.loop_run(mode, 0.52, 0)
+        let n = std.hot.try_with_box<State, u64>(st, |s: State| -> u64 { s.ticks }) ?? 0
+        std.sys.Stdio.eprintln("run-loop callbacks into Blood: $n")
+        let sky = Mac.dlopen(c"/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", 6)
+        let f_cid = Mac.dlsym(sky, c"SLSMainConnectionID")
+        let f_space = Mac.dlsym(sky, c"SLSGetActiveSpace")
+        let f_front = Mac.dlsym(sky, c"_SLPSSetFrontProcessWithOptions")
+        let f_post = Mac.dlsym(sky, c"SLPSPostEventRecordTo")
+        std.sys.Stdio.eprintln("private symbols found: cid=${f_cid != 0} space=${f_space != 0} front=${f_front != 0} post=${f_post != 0}")
+        if f_cid != 0 && f_space != 0 {
+            let cid = Mac.call0(f_cid)
+            std.sys.Stdio.eprintln("SkyLight connection ok=${cid != 0} active space=${Mac.call1(f_space, cid)}")
+        }
+        0
+    } }
+}

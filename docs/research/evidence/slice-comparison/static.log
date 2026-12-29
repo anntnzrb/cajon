@@ -1,0 +1,14 @@
+swift all lines 186 nonspace chars 6244 tokens 2090
+swift core+json lines 151 nonspace chars 4705 tokens 1613
+swift macos+main lines 35 nonspace chars 1539 tokens 477
+rust all lines 301 nonspace chars 8518 tokens 2944
+rust core+json lines 232 nonspace chars 6029 tokens 2076
+rust macos+main lines 69 nonspace chars 2489 tokens 868
+blood all lines 264 nonspace chars 8979 tokens 3469
+blood core+json lines 185 nonspace chars 5418 tokens 2025
+blood macos+main lines 79 nonspace chars 3561 tokens 1444
+blood docs SKILL.md 5836
+blood docs references/language.md 12427
+blood docs references/traps.md 7113
+blood docs references/errors.md 3686
+blood docs std.sig 181201
