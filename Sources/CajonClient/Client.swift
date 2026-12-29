@@ -81,21 +81,28 @@ package enum Client {
             try handle.write(contentsOf: request.data)
             var received = Data()
             var status: Int?
+            var length: Int?
+            var printed = 0
             var firstLine = Data()
             var isFirstComplete = false
             while var data = try LocalSocket.receive(from: socket) {
                 if status == nil {
                     received += data
                     guard let response = HTTPResponse.split(received) else { continue }
-                    (status, data) = (response.status, response.body)
+                    (status, length, data) = response
                 }
                 try FileHandle.standardOutput.write(contentsOf: data)
+                printed += data.count
                 guard !isFirstComplete else { continue }
                 firstLine += data.prefix { $0 != UInt8(ascii: "\n") }
                 isFirstComplete = data.contains(UInt8(ascii: "\n"))
             }
-            guard let status, isFirstComplete else {
+            guard let status, printed > 0 || length == 0 else {
                 write(Refusal("no_reply"))
+                return 1
+            }
+            guard length ?? printed == printed else {
+                Log.error("the reply is not complete, because cajon stopped")
                 return 1
             }
             let outcome = try? JSON.decoder.decode(Outcome.self, from: firstLine)

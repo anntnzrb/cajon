@@ -81,20 +81,24 @@ package struct HTTPRequest: Equatable, Sendable {
 package enum HTTPResponse {
     /// Without a length, the body lasts until the connection closes. The words after the status
     /// are optional in HTTP.
-    package static func head(status: Int, length: Int?) -> Data {
-        let type = length == nil ? "application/x-ndjson" : "application/json"
+    package static func head(status: Int, length: Int?, isLines: Bool = false) -> Data {
+        let type = isLines ? "application/x-ndjson" : "application/json"
         let size = length.map { "Content-Length: \($0)\r\n" } ?? ""
         return Data(
             "HTTP/1.1 \(status) \r\nContent-Type: \(type)\r\n\(size)Connection: close\r\n\r\n"
                 .utf8)
     }
 
-    /// Splits the status from the start of the body, once the whole head has arrived.
-    package static func split(_ data: Data) -> (status: Int, body: Data)? {
+    /// Splits the head from the start of the body, once the whole head has arrived.
+    package static func split(_ data: Data) -> (status: Int, length: Int?, body: Data)? {
         guard let end = data.firstRange(of: Data("\r\n\r\n".utf8)) else { return nil }
         let line = String(decoding: data[..<end.lowerBound].prefix(64), as: UTF8.self)
         let words = line.split(separator: " ")
         guard words.count > 1, let status = Int(words[1]) else { return nil }
-        return (status, Data(data[end.upperBound...]))
+        let length = String(decoding: data[..<end.lowerBound], as: UTF8.self)
+            .split(separator: "\r\n").map { $0.lowercased() }
+            .first { $0.hasPrefix("content-length:") }
+            .flatMap { Int($0.dropFirst(15).trimmingCharacters(in: .whitespaces)) }
+        return (status, length, Data(data[end.upperBound...]))
     }
 }
