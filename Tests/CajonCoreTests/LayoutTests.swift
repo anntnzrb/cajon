@@ -92,4 +92,17 @@ struct LayoutTests {
         #expect(places.layouts.count == Places.limit)
         #expect(places.frame(of: id, in: layouts[0]) == nil)
     }
+
+    @Test func aWindowKeepsItsOnlyPlaceWhenOldLayoutsAreDropped() {
+        let hidden = WindowID(rawValue: 1)
+        let shown = WindowID(rawValue: 2)
+        let frame = Frame(x: 40, y: 40, width: 400, height: 300)
+        let layouts = (0...Places.limit).map { number in
+            Layout([Display(id: "\(number)", frame: Self.laptop.frame)])
+        }
+        var places = Places()
+        places.remember([hidden: frame], in: layouts[0])
+        for layout in layouts { places.remember([shown: frame], in: layout) }
+        #expect(places.destination(of: hidden, in: layouts[Places.limit]) == frame)
+    }
 }

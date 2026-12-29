@@ -97,7 +97,14 @@ public struct Places: Equatable, Sendable {
         let index = layouts.firstIndex { $0.layout == layout }
         let known = index.map { layouts.remove(at: $0).frames } ?? [:]
         layouts.insert((layout, known.merging(frames) { $1 }), at: 0)
-        layouts.removeLast(max(0, layouts.count - Self.limit))
+        while layouts.count > Self.limit {
+            let oldest = layouts.removeLast()
+            // A parked window can have its only place there, and without one it cannot return.
+            for (id, frame) in oldest.frames
+            where !layouts.contains(where: { $0.frames[id] != nil }) {
+                layouts[0].frames[id] = oldest.layout.translate(frame, to: layout)
+            }
+        }
     }
 
     /// Forgets a closed window.
