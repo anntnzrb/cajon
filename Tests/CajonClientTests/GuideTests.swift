@@ -35,4 +35,12 @@ struct GuideTests {
             #expect(Guide.text.contains("`\(key)`"), "\(key)")
         }
     }
+
+    @Test func oneArgumentDoesNotBecomeSeveralWords() throws {
+        #expect(throws: RequestError.badCommand) { try Client.read(["send", "web --window 6011"]) }
+        #expect(throws: RequestError.badCommand) { try Client.read(["rule", "a.b --remove", ""]) }
+        #expect(
+            try Client.read(["bind", "option+b", "workspace web"])
+                == Client.read(["bind", "option+b", "workspace", "web"]))
+    }
 }

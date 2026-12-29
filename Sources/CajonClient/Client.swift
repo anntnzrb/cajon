@@ -4,10 +4,10 @@ import Foundation
 /// Talks to the running manager.
 package enum Client {
     /// Runs a command such as `send web`, prints the reply, and returns the exit status.
-    package static func send(_ line: String) -> Int32 {
+    package static func send(_ arguments: [String]) -> Int32 {
         let request: Request
         do {
-            request = try Request(line)
+            request = try read(arguments)
         } catch {
             write(Refusal(error.rawValue))
             return 2
@@ -22,6 +22,16 @@ package enum Client {
                 write(Refusal("not_running"))
             }
         }
+    }
+
+    /// Reads the arguments of a command. One argument with spaces, such as a quoted variable, must
+    /// not become several words. Only the command of `bind` can be one.
+    package static func read(_ arguments: [String]) throws(RequestError) -> Request {
+        let words = arguments.first == "bind" ? arguments.prefix(2) : arguments[...]
+        guard words.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isWhitespace) }) else {
+            throw .badCommand
+        }
+        return try Request(arguments.joined(separator: " "))
     }
 
     /// Runs an operation by its name, or by its method and path.
