@@ -60,6 +60,9 @@ Windows arrive before others leave, so the screen is never empty on the way. Onl
 - Each native tab is a window with its own number, and macOS lists only the front one. A tab that appears exactly where another disappeared takes its workspace.
 - When you focus a parked window from the Dock or with Command + Tab, its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
 
+- If you send a window without naming it, one must have the keyboard. On the desktop, the command is refused.
+- While cajon starts, it reads every window before it moves one, and takes the focus from none.
+
 ## Displays
 
 All displays show the same active workspace, and each window stays on its display. Connecting or disconnecting a display never changes the workspace of a window.
@@ -100,7 +103,11 @@ macOS reports a display change several times and moves windows during it. cajon 
 | The program freezes for 10 seconds | An alarm ends it, and `launchd` starts it again |
 | Three crashes in a minute | Every window returns, and it stops managing until it is started again |
 | The file is damaged | A copy is kept, and stranded windows are centered |
-| Another window manager starts | Every window returns, and cajon waits until the other one quits |
+| The frames cannot be saved, for example because the disk is full | Leaving windows stay on screen, and `doctor` reports it |
+| Another window manager starts | Within about 5 seconds, every window returns. cajon waits until the other one quits |
+| The permission is taken away | Parked windows have to stay where they are. They return when the permission does |
+| It crashed, and cannot manage at the next start | It only returns the windows that were left parked, and then waits |
+| It is opened twice | The second one quits. A lock on `control.sock.lock` decides |
 
 Two problems have no repair in software, so `doctor` and the menu bar show them: the missing permission, and Secure Input, which blocks shortcuts that use only Option and Shift.
 

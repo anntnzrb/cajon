@@ -27,8 +27,8 @@ struct SavedState: Codable, Equatable {
         let places: [SavedPlace]
     }
 
-    /// When the Mac started. Window numbers mean nothing after a reboot.
-    var bootTime: Int
+    /// The run of macOS that gave the window numbers. They mean nothing after a reboot.
+    var bootSession: String
     var active: String
     var previous: String?
     /// Most recently focused first.
@@ -93,24 +93,37 @@ struct Storage {
     /// Reads a file. A damaged one is kept beside the new one.
     private func read<T: Decodable>(_ name: String) -> T? {
         let file = directory.appending(path: "\(name).json")
-        guard let data = try? Data(contentsOf: file) else { return nil }
         do {
-            return try JSON.decoder.decode(T.self, from: data)
+            return try JSON.decoder.decode(T.self, from: Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
         } catch {
             let copy = directory.appending(path: "\(name).damaged.json")
-            try? FileManager.default.removeItem(at: copy)
-            try? FileManager.default.moveItem(at: file, to: copy)
-            Log.error("\(name).json is damaged, and a copy is in \(copy.path): \(error)")
+            Log.error("cannot read \(name).json, so it moves to \(copy.path): \(error)")
+            do {
+                try Self.replace(copy, with: file)
+            } catch {
+                Log.error("cannot move \(name).json: \(error)")
+            }
             return nil
         }
     }
 
-    /// The start time of the Mac, in seconds.
-    static var bootTime: Int {
-        var time = timeval()
-        var size = MemoryLayout<timeval>.size
-        // The size matches the buffer.
-        guard unsafe sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0 else { return 0 }
-        return time.tv_sec
+    /// Moves a file over an older one. Unlike `FileManager`, it never deletes a directory.
+    static func replace(_ older: URL, with file: URL) throws {
+        guard unsafe rename(file.path, older.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
     }
+
+    /// Names this run of macOS. The start time does not, because it moves with the clock.
+    static let bootSession: String = {
+        var bytes = [UInt8](repeating: 0, count: 64)
+        var size = bytes.count
+        // The size matches the buffer.
+        guard unsafe sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 else {
+            return ""
+        }
+        return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+    }()
 }

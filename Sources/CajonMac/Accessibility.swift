@@ -42,9 +42,11 @@ struct Element {
         Element(raw: AXUIElementCreateApplication(pid))
     }
 
-    /// Limits how long macOS waits for the app on each later call.
-    func setTimeout(seconds: Float) throws(AccessibilityError) {
-        try check(AXUIElementSetMessagingTimeout(raw, seconds))
+    /// Limits how long macOS waits for an app on each later call.
+    ///
+    /// On another element it would apply to that element only, and not to the windows of an app.
+    static func setTimeout(seconds: Float) throws(AccessibilityError) {
+        try check(AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), seconds))
     }
 
     func windows() throws(AccessibilityError) -> [Element] {

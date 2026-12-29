@@ -67,15 +67,30 @@ enum System {
             "com.github.karinushka.paneru", "com.lgug2z.komorebi", "org.glidewm.glide",
             "com.saragordic.rooms",
         ]
+        // Some have no app bundle, so only the list of processes shows them.
         let names: Set = [
             "yabai", "yashiki", "yashiki-app", "rift", "tatami", "paneru", "komorebi",
             "spaceman-agent",
         ]
-        let app = NSWorkspace.shared.runningApplications.first { app in
-            known.contains(app.bundleIdentifier ?? "")
-                || names.contains(app.executableURL?.lastPathComponent ?? "")
+        let app = NSWorkspace.shared.runningApplications.first {
+            known.contains($0.bundleIdentifier ?? "")
         }
-        return app.map { $0.localizedName ?? $0.bundleIdentifier ?? "another window manager" }
+        if let app { return app.localizedName ?? app.bundleIdentifier }
+        return processNames().first(where: names.contains)
+    }
+
+    /// The names of the running programs, with or without an app bundle.
+    static func processNames() -> [String] {
+        // More room than there are processes, because some can start in between.
+        var ids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
+        let size = Int32(ids.count * MemoryLayout<pid_t>.stride)
+        let count = unsafe proc_listallpids(&ids, size)
+        guard count > 0 else { return [] }
+        return ids.prefix(Int(count)).compactMap { id in
+            var name = [UInt8](repeating: 0, count: 256)
+            let length = unsafe proc_name(id, &name, UInt32(name.count))
+            return length > 0 ? String(decoding: name.prefix(Int(length)), as: UTF8.self) : nil
+        }
     }
 }
 

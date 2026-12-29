@@ -4,21 +4,33 @@ import Foundation
 /// Accepts clients of the same user, and reads one HTTP request from each.
 final class ControlServer {
     private let path: String
+    /// Locked while this manager runs, so two that start together cannot both win.
+    private let lock: Int32
     private let descriptor: Int32
     private let source: any DispatchSourceRead
     private var clients: [Int32: ControlClient] = [:]
     typealias Answer = (Result<Request, RequestError>, ControlClient) -> Void
     private let answer: Answer
 
-    /// Fails when another manager already answers at this path.
+    /// Fails with `EADDRINUSE` when another manager owns this path.
     init(path: String, answer: @escaping Answer) throws(SocketError) {
-        if let other = try? LocalSocket.connect(to: path) {
-            close(other)
-            throw SocketError("bind", code: EADDRINUSE)
+        let lock = unsafe open(path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard lock >= 0 else { throw SocketError("open") }
+        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
+            let code = errno == EWOULDBLOCK ? EADDRINUSE : errno
+            close(lock)
+            throw SocketError("flock", code: code)
         }
+        do {
+            // The lock is free, so a socket that is still there belongs to nobody.
+            descriptor = try LocalSocket.listen(at: path)
+        } catch {
+            close(lock)
+            throw error
+        }
+        self.lock = lock
         self.path = path
         self.answer = answer
-        descriptor = try LocalSocket.listen(at: path)
         _ = fcntl(descriptor, F_SETFL, O_NONBLOCK)
         source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: .main)
         source.setEventHandler { [weak self] in
@@ -39,6 +51,7 @@ final class ControlServer {
         source.cancel()
         for client in clients.values { client.close() }
         unsafe unlink(path)
+        close(lock)
     }
 
     private func accept() {
@@ -96,14 +109,14 @@ final class ControlClient {
     }
 
     /// Sends the whole response, and closes when it has left.
-    func finish(_ body: Data, status: Int = 200) {
+    func finish(_ body: Data, status: Int = 200, isLines: Bool = false) {
         isFinished = true
-        send(HTTPResponse.head(status: status, length: body.count) + body)
+        send(HTTPResponse.head(status: status, length: body.count, isLines: isLines) + body)
     }
 
     /// Starts a response that lasts until one side closes.
     func startStream() {
-        send(HTTPResponse.head(status: 200, length: nil))
+        send(HTTPResponse.head(status: 200, length: nil, isLines: true))
     }
 
     func follow(debug: Bool) {
@@ -113,7 +126,7 @@ final class ControlClient {
     func send(_ data: Data) {
         guard !isClosed else { return }
         output.append(data)
-        guard output.count <= Self.outputLimit else {
+        guard isFinished || output.count <= Self.outputLimit else {
             close()
             return
         }
@@ -137,6 +150,11 @@ final class ControlClient {
         let count = unsafe Darwin.read(descriptor, &buffer, buffer.count)
         guard count > 0 else {
             if count < 0, errno == EAGAIN { return }
+            // It has nothing more to say, and still reads the reply.
+            if count == 0, isFinished {
+                reader.cancel()
+                return
+            }
             close()
             return
         }

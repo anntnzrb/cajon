@@ -6,21 +6,37 @@ final class Journal {
     private let file: URL
     private let limit: Int
     private(set) var entries: [Entry] = []
-    private var size: Int
+    private var size = 0
+    /// A crash cut the last line of the file short, so the next entry must not continue it.
+    private var isCut = false
+    private var older: URL { file.appendingPathExtension("old") }
 
     /// Continues the numbering of the file, so a client can detect a gap after a restart.
     init(file: URL, limit: Int = 1_000_000) {
         self.file = file
         self.limit = limit
-        let data = (try? Data(contentsOf: file)) ?? Data()
+        let newline = UInt8(ascii: "\n")
+        var data = Data()
+        do {
+            data = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
+            // The first start.
+        } catch {
+            Log.error("cannot read the journal, so it moves to \(older.path): \(error)")
+            try? Storage.replace(older, with: file)
+        }
         size = data.count
-        entries = data.split(separator: UInt8(ascii: "\n")).suffix(1_000).compactMap {
+        isCut = data.last.map { $0 != newline } ?? false
+        let before = (try? Data(contentsOf: older)) ?? Data()
+        let lines = before.split(separator: newline) + data.split(separator: newline)
+        entries = lines.suffix(1_000).compactMap {
             // A line cut short by a crash is skipped.
             try? JSON.decoder.decode(Entry.self, from: $0)
         }
     }
 
-    var nextNumber: Int { (entries.last?.seq ?? 0) + 1 }
+    // A damaged file can have any number, and it must not end the program.
+    var nextNumber: Int { (entries.last?.seq ?? 0) &+ 1 }
 
     func append(_ entry: Entry) {
         entries.append(entry)
@@ -33,12 +49,12 @@ final class Journal {
         }
     }
 
-    private func write(_ line: Data) throws {
-        if size + line.count > limit {
-            let older = file.appendingPathExtension("old")
-            try? FileManager.default.removeItem(at: older)
-            try FileManager.default.moveItem(at: file, to: older)
+    private func write(_ entry: Data) throws {
+        var line = isCut ? Data("\n".utf8) + entry : entry
+        if size > 0, size + line.count > limit {
+            try Storage.replace(older, with: file)
             size = 0
+            line = entry
         }
         if size == 0 {
             try Data().write(to: file)
@@ -50,5 +66,6 @@ final class Journal {
         try handle.seekToEnd()
         try handle.write(contentsOf: line)
         size += line.count
+        isCut = false
     }
 }

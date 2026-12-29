@@ -91,6 +91,12 @@ final class Manager {
     /// Windows that a rule sent away a moment ago. Their focus must not switch the workspace.
     private var sentByRule: [WindowID: ContinuousClock.Instant] = [:]
     private var ignoresParkedFocusUntil: ContinuousClock.Instant?
+    /// An earlier run may have left windows parked, and nothing has returned them yet.
+    private var needsRecovery = true
+    /// While it reads which windows exist, it moves none.
+    private var isReading = false
+    /// The last save failed, for example because the disk is full.
+    private(set) var cannotSave = false
     private var calls: [CallRecord] = []
     private var isWorking = false
 
@@ -107,6 +113,11 @@ final class Manager {
         self.settings = settings
         state = State(active: settings.initialWorkspace)
         journal = Journal(file: environment.storage.journal)
+        do {
+            try Element.setTimeout(seconds: Self.callTimeout)
+        } catch {
+            Log.error("cannot limit the calls to apps: \(error.name)")
+        }
     }
 
     // MARK: - Starting and stopping
@@ -117,19 +128,12 @@ final class Manager {
             now.timeIntervalSince($0) < 60
         }
         lastCrash = saved?.unfinishedStarts.last
-        let crashedRepeatedly = unfinishedStarts.count >= 3
+        if unfinishedStarts.count >= 3 { standby = .repeatedCrashes }
         unfinishedStarts.append(now)
-        if crashedRepeatedly {
-            work(cause: "manager", trigger: "start after repeated crashes") {
-                manage(from: saved)
-                restoreEverything()
-            }
-            standDown(.repeatedCrashes)
-        } else {
-            evaluate()
-        }
-        // Count this start, also when it is not managing yet.
-        if standby == nil { save() } else { updateSavedStarts(unfinishedStarts) }
+        // Count this start before any app can stop it.
+        updateSavedStarts(unfinishedStarts)
+        evaluate()
+        if standby == nil { save() }
         after(.seconds(60)) { manager in
             guard manager.standby != .repeatedCrashes else { return }
             manager.unfinishedStarts = [now]
@@ -139,20 +143,41 @@ final class Manager {
 
     /// Starts or stops managing when the permission or another manager changes.
     func evaluate() {
+        guard environment.isTrusted() else {
+            if standby != .repeatedCrashes { standDown(.noPermission) }
+            return
+        }
+        let other = environment.otherManager()
+        if standby != nil, standby == .repeatedCrashes || other != nil { recover() }
         guard standby != .repeatedCrashes else { return }
-        if let other = environment.otherManager() {
+        if let other {
             if standby == nil {
                 work(cause: "manager", trigger: "another manager started") { restoreEverything() }
             }
             standDown(.otherManager(other))
-        } else if !environment.isTrusted() {
-            standDown(.noPermission)
         } else if standby != nil {
             standby = nil
             work(cause: "manager", trigger: "start") {
                 manage(from: environment.storage.load())
             }
         }
+    }
+
+    /// Returns the windows that an earlier run left parked, without managing them.
+    private func recover() {
+        guard needsRecovery, canSeeWindows else { return }
+        needsRecovery = false
+        guard let saved = environment.storage.load(), saved.windows.contains(where: \.parked) else {
+            return
+        }
+        let reason = standby
+        work(cause: "manager", trigger: "recovery") {
+            readWindows(from: saved)
+            restoreEverything()
+            save()
+        }
+        standby = reason
+        letGo()
     }
 
     /// Restores every window. The caller ends the program.
@@ -179,15 +204,32 @@ final class Manager {
 
     /// Changes only the starts, so the frames stay for the next run.
     private func updateSavedStarts(_ starts: [Date]) {
-        guard var saved = environment.storage.load() else { return }
+        var saved =
+            environment.storage.load()
+            ?? SavedState(
+                bootSession: Storage.bootSession, active: state.active.name, previous: nil,
+                windows: [], places: [], unfinishedStarts: [])
         saved.unfinishedStarts = starts
-        write(saved)
+        _ = write(saved)
     }
 
     private func manage(from saved: SavedState?) {
+        needsRecovery = false
+        readWindows(from: saved)
+        // Show the workspace of the window in use before parking anything.
+        _ = focusChange(ignoringDelay: true)
+        settle()
+        checkSoon()
+        listen()
+    }
+
+    /// Finds every window and the workspace it had, and moves none.
+    private func readWindows(from saved: SavedState?) {
         standby = nil
+        isReading = true
+        defer { isReading = false }
         // Window numbers start again after a reboot.
-        let saved = saved?.bootTime == Storage.bootTime ? saved : nil
+        let saved = saved?.bootSession == Storage.bootSession ? saved : nil
         state = State(
             active: saved.flatMap { Workspace($0.active) } ?? settings.initialWorkspace,
             previous: saved?.previous.flatMap { Workspace($0) })
@@ -209,10 +251,6 @@ final class Manager {
             add(app)
         }
         sentByRule = [:]
-        // Show the workspace of the window in use before parking anything.
-        _ = focusChange(ignoringDelay: true)
-        settle()
-        listen()
     }
 
     /// Registers the shortcuts of the settings.
@@ -229,6 +267,8 @@ final class Manager {
 
     private func standDown(_ reason: Standby) {
         guard standby != reason else { return }
+        // Without the permission, the parked windows had to stay where they are.
+        if !parked.isEmpty { needsRecovery = true }
         standby = reason
         letGo()
         onChange()
@@ -245,6 +285,8 @@ final class Manager {
         var failure: CommandError?
         work(cause: cause, trigger: trigger, isCommand: true) {
             do throws(CommandError) {
+                // Otherwise it would take the last window, while the person is on the desktop.
+                if case .send(_, nil) = command, isKeyboardOnDesktop { throw .noFocusedWindow }
                 carryOut(try state.perform(command))
                 return "ok"
             } catch {
@@ -361,7 +403,6 @@ final class Manager {
         if apps[info.pid] == nil {
             let app = App(info: info)
             apps[info.pid] = app
-            try? app.element.setTimeout(seconds: Self.callTimeout)
         }
         carryOut(refresh(info.pid))
     }
@@ -381,6 +422,8 @@ final class Manager {
         let found = elements.compactMap { element in
             call("id", app) { try element.id() }.map { (id: $0, element: element) }
         }
+        // The app stopped answering on the way, so the list says nothing about the rest.
+        guard !isPaused(app) else { return [] }
         // The focused window goes last. When an app is hidden, the focus must not go to another
         // window of the same app, because that would show the app again.
         let listed =
@@ -462,7 +505,7 @@ final class Manager {
 
     /// A window that the app no longer lists is closed, or in another Space.
     private func checkMissing(_ id: WindowID, _ app: App) -> [Action] {
-        guard let element = tracked[id]?.element else { return [] }
+        guard let element = tracked[id]?.element, !isPaused(app) else { return [] }
         do {
             // This asks the app, so it fails when the window is gone.
             _ = try element.isMinimized()
@@ -476,6 +519,7 @@ final class Manager {
             return []
         } catch {
             // Forgetting a parked window would lose its frame, so any doubt keeps it.
+            if error.code == .cannotComplete { pause(app) }
             return []
         }
     }
@@ -512,6 +556,14 @@ final class Manager {
         return state.handle(.focused(id), rules: settings.rules)
     }
 
+    /// Whether the app in front has no window with the keyboard, such as Finder on the desktop.
+    private var isKeyboardOnDesktop: Bool {
+        guard let pid = environment.frontmost(), let app = apps[pid],
+            let window = call("focused window", app, { try app.element.focusedWindow() })
+        else { return false }
+        return window == nil
+    }
+
     private func delayParkedFocus() {
         ignoresParkedFocusUntil = clock.now + Self.focusDelay
     }
@@ -519,40 +571,51 @@ final class Manager {
     // MARK: - Acting on windows
 
     private func carryOut(_ actions: [Action]) {
-        guard !actions.isEmpty else { return }
+        guard !actions.isEmpty, !isReading else { return }
         var leaving: [WindowID] = []
+        var isKeyboardSafe = state.focused != nil
         for action in actions {
             switch action {
             case .restore(let id): restore(id)
-            case .focus(let id): focus(id)
-            case .park(let id): leaving.append(id)
+            case .focus(let id): isKeyboardSafe = focus(id)
+            case .park(let id):
+                // It can be minimized or in fullscreen by now.
+                if state.windows[id]?.isSetAside == false { leaving.append(id) }
             }
         }
-        if !leaving.isEmpty, state.focused == nil {
+        if !leaving.isEmpty, !isKeyboardSafe {
             // Otherwise the keyboard stays in a window that nobody can see.
             delayParkedFocus()
             environment.leaveFocus()
         }
         park(leaving)
-        // Apps can move a window back a moment later.
+        checkSoon()
+    }
+
+    /// Apps can move a window back a moment later.
+    private func checkSoon() {
         after(.milliseconds(300)) { manager in
             guard manager.standby == nil else { return }
             manager.work(cause: "macos", trigger: "check") { manager.settle() }
         }
     }
 
-    private func focus(_ id: WindowID) {
-        guard let window = tracked[id], let app = apps[window.pid] else { return }
+    /// Returns `false` when the keyboard may still be somewhere else.
+    private func focus(_ id: WindowID) -> Bool {
+        guard let window = tracked[id], let app = apps[window.pid] else { return false }
         delayParkedFocus()
         _ = call("main", app, window: id) { try window.element.makeMain() }
         _ = call("raise", app, window: id) { try window.element.raise() }
-        _ = call("frontmost", app, window: id) { try app.element.makeFrontmost() }
+        return call("frontmost", app, window: id) { try app.element.makeFrontmost() } != nil
     }
 
     private func restore(_ id: WindowID) {
         let layout = System.layout()
-        guard parked.contains(id), let target = places.destination(of: id, in: layout),
-            let window = tracked[id], let app = apps[window.pid]
+        guard parked.contains(id), let window = tracked[id], let app = apps[window.pid],
+            // Without a record, the nearest place on screen is better than none.
+            let target = places.destination(of: id, in: layout)
+                ?? call("frame", app, window: id, { try window.element.frame() })?
+                .reachable(on: layout.frames)
         else { return }
         // The second try is for an app that ignored the first.
         for _ in 0..<2 {
@@ -573,6 +636,7 @@ final class Manager {
         let layout = System.layout()
         // A display can be missing for a moment, for example during sleep.
         guard !ids.isEmpty, !layout.displays.isEmpty else { return }
+        var new: [WindowID] = []
         for id in ids where !parked.contains(id) {
             guard let window = tracked[id], let app = apps[window.pid] else { continue }
             // Right after a display change, the older place is better than where macOS put it.
@@ -582,9 +646,13 @@ final class Manager {
                 places.remember([id: frame.reachable(on: layout.frames)], in: layout)
             }
             parked.insert(id)
+            new.append(id)
         }
-        // After this, a crash cannot lose a window.
-        save()
+        // After this, a crash cannot lose a window. Without it, the windows stay on screen.
+        guard save() else {
+            parked.subtract(new)
+            return
+        }
         for id in ids {
             guard let window = tracked[id], let app = apps[window.pid],
                 let spot = parkingSpot(id, in: layout)
@@ -608,11 +676,6 @@ final class Manager {
                 !isPaused(app)
             else { continue }
             if state.isVisible(id) {
-                if places.destination(of: id, in: layout) == nil {
-                    guard let frame = call("frame", app, window: id, { try window.element.frame() })
-                    else { continue }
-                    places.remember([id: frame.reachable(on: layout.frames)], in: layout)
-                }
                 parked.insert(id)
                 restore(id)
             } else {
@@ -783,27 +846,35 @@ final class Manager {
         }
     }
 
-    private func save() {
-        guard standby == nil || standby == .repeatedCrashes else { return }
+    @discardableResult
+    private func save() -> Bool {
+        guard standby == nil else { return false }
         let windows = state.focusOrder.compactMap { id -> SavedState.SavedWindow? in
             guard let window = state.windows[id], let pid = tracked[id]?.pid else { return nil }
             return SavedState.SavedWindow(
                 id: id.rawValue, pid: pid, workspace: window.workspace.name,
                 parked: parked.contains(id))
         }
-        write(
+        return write(
             SavedState(
-                bootTime: Storage.bootTime, active: state.active.name,
+                bootSession: Storage.bootSession, active: state.active.name,
                 previous: state.previous?.name, windows: windows + remembered.values,
                 places: SavedState.layouts(of: places),
                 unfinishedStarts: unfinishedStarts))
     }
 
-    private func write(_ saved: SavedState) {
+    private func write(_ saved: SavedState) -> Bool {
         do {
             try environment.storage.save(saved)
+            // The windows that stayed on screen get new chances.
+            if cannotSave { for id in tracked.keys { tracked[id]?.corrections = 0 } }
+            cannotSave = false
+            return true
         } catch {
-            Log.error("cannot save the state: \(error)")
+            // One message, because this repeats with every change.
+            if !cannotSave { Log.error("cannot save the state: \(error)") }
+            cannotSave = true
+            return false
         }
     }
 
@@ -848,6 +919,7 @@ final class Manager {
         case nil: break
         }
         if let holder = System.secureInputHolder() { problems.append(.secureInput(holder)) }
+        if cannotSave { problems.append(.notSaved(environment.storage.directory.path)) }
         if System.hasStageManager() { problems.append(.stageManager) }
         if let failed = shortcuts?.failed, !failed.isEmpty {
             problems.append(.shortcutsRefused(failed.map(\.name)))

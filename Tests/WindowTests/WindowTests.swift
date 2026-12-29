@@ -302,6 +302,61 @@
             manager.stop()
         }
 
+        func aLostPermissionIsNotFatalWhileAnotherManagerStarts() async throws {
+            let before = frames()
+            var isTrusted = true
+            var other: String?
+            let manager = try await startedManager(
+                environment(otherManager: { other }, isTrusted: { isTrusted }))
+            try manager.run("send 2 --window \(id(0))")
+            try await settle()
+            isTrusted = false
+            other = "AeroSpace"
+            manager.evaluate()
+            expect(manager.standby == .noPermission)
+            expect(!isReachable(0))
+            // With the permission back, the window returns although cajon still waits.
+            isTrusted = true
+            manager.evaluate()
+            try await settle()
+            expect(manager.standby == .otherManager("AeroSpace"))
+            expect(frames() == before, "\(frames()), not \(before)")
+        }
+
+        func aCrashBeforeAnotherManagerStartsLosesNoWindow() async throws {
+            let before = frames()
+            do {
+                let killed = try await startedManager()
+                try killed.run("send 2 --window \(id(0))")
+                try await settle()
+            }
+            let next = Manager(environment: environment(otherManager: { "AeroSpace" }))
+            next.start()
+            try await settle()
+            expect(next.standby == .otherManager("AeroSpace"))
+            expect(frames() == before, "\(frames()), not \(before)")
+        }
+
+        func aWindowStaysOnScreenWhenItsPlaceCannotBeSaved() async throws {
+            let manager = try await startedManager()
+            let before = frames()
+            let file = directory.appending(path: "state.json")
+            try FileManager.default.removeItem(at: file)
+            // Nothing can replace a folder that has something in it.
+            try FileManager.default.createDirectory(
+                at: file.appending(path: "x"), withIntermediateDirectories: true)
+            try manager.run("send 2 --window \(id(0))")
+            try await settle()
+            expect(frames() == before)
+            expect(manager.diagnose().problems.map(\.code).contains("not_saved"))
+            try FileManager.default.removeItem(at: file)
+            try manager.run("send 2 --window \(id(1))")
+            try await settle()
+            expect(!isReachable(0))
+            expect(!isReachable(1))
+            manager.stop()
+        }
+
         // MARK: - Displays
         //
         // These add displays to the Mac, so `window-tests displays` runs them only when asked.
@@ -471,7 +526,8 @@
         private func environment(
             rules: [String: Workspace] = [:], frontmost: @escaping () -> pid_t? = { nil },
             otherManager: @escaping () -> String? = { nil },
-            isLocked: @escaping () -> Bool = { false }
+            isLocked: @escaping () -> Bool = { false },
+            isTrusted: @escaping () -> Bool = { true }
         ) -> Manager.Environment {
             let app = Manager.AppInfo(pid: getpid(), bundleID: "test", name: "Test")
             return Manager.Environment(
@@ -480,7 +536,7 @@
                     initialWorkspace: Settings.standard.initialWorkspace, rules: rules,
                     shortcuts: [:]),
                 applications: { [app] }, frontmost: frontmost,
-                isTrusted: { true }, otherManager: otherManager, isLocked: isLocked,
+                isTrusted: isTrusted, otherManager: otherManager, isLocked: isLocked,
                 leaveFocus: {})
         }
 
@@ -566,6 +622,18 @@
             (
                 "anotherManagerMakesItWaitWithEveryWindowBack",
                 WindowTests.anotherManagerMakesItWaitWithEveryWindowBack
+            ),
+            (
+                "aLostPermissionIsNotFatalWhileAnotherManagerStarts",
+                WindowTests.aLostPermissionIsNotFatalWhileAnotherManagerStarts
+            ),
+            (
+                "aCrashBeforeAnotherManagerStartsLosesNoWindow",
+                WindowTests.aCrashBeforeAnotherManagerStartsLosesNoWindow
+            ),
+            (
+                "aWindowStaysOnScreenWhenItsPlaceCannotBeSaved",
+                WindowTests.aWindowStaysOnScreenWhenItsPlaceCannotBeSaved
             ),
         ]
 

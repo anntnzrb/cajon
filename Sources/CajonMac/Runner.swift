@@ -24,6 +24,16 @@ package final class Runner {
         manager = Manager(environment: environment)
     }
 
+    /// Whether a manager answers, in this program or in another one.
+    package static var isRunning: Bool {
+        // No answer means that none is running.
+        guard let other = try? LocalSocket.connect(to: Storage.standard.socket) else {
+            return false
+        }
+        close(other)
+        return true
+    }
+
     /// Runs until it is told to quit.
     package func run() -> Never { run(watchingOtherApps: true) }
 
@@ -47,12 +57,14 @@ package final class Runner {
         manager.onEntry = { [weak self] entry in self?.publish(entry) }
         manager.onChange = { [weak self] in self?.updateMenu() }
         quitOnSignals()
+        // Homebrew, a logout, and `osascript` ask the app to quit, without a signal.
+        observe(.default, NSApplication.willTerminateNotification) { runner, _ in runner.quit() }
         if watchingOtherApps { observeWorkspace() }
         manager.start()
         if manager.standby == .noPermission { askForPermission() }
         updateMenu()
-        // Nothing reports a change of the permission or of Secure Input, or that the Mac was
-        // unlocked.
+        // Nothing reports a change of the permission or of Secure Input, that the Mac was
+        // unlocked, or that a window manager without a Dock icon started or quit.
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.checkStatus()
@@ -66,7 +78,7 @@ package final class Runner {
     }
 
     private func checkStatus() {
-        if manager.standby != nil { manager.evaluate() }
+        manager.evaluate()
         let isLocked = System.isLocked()
         if wasLocked, !isLocked { checkSoon("unlocked") }
         wasLocked = isLocked
@@ -208,7 +220,7 @@ package final class Runner {
                 client.finish(
                     manager.journal.entries.suffix(last).reduce(into: Data()) { lines, entry in
                         lines += line(entry, debug: debug)
-                    })
+                    }, isLines: true)
                 return
             }
             client.startStream()
@@ -253,7 +265,10 @@ extension Manager {
         case .noPermission: "Needs permission to control windows"
         case .otherManager(let name): "Waiting for \(name) to quit"
         case .repeatedCrashes: "Stopped after repeated crashes"
-        case nil: System.secureInputHolder().map { "\($0) blocks the shortcuts" }
+        case nil:
+            cannotSave
+                ? "Cannot write its files"
+                : System.secureInputHolder().map { "\($0) blocks the shortcuts" }
         }
     }
 }

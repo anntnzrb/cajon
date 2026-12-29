@@ -27,7 +27,7 @@ final class FilesTests {
         places.remember([WindowID(rawValue: 1): frame], in: first)
         places.remember([WindowID(rawValue: 1): frame], in: second)
         let saved = SavedState(
-            bootTime: 7, active: "web", previous: nil,
+            bootSession: "7D4BB369", active: "web", previous: nil,
             windows: [.init(id: 1, pid: 2, workspace: "4", parked: true)],
             places: SavedState.layouts(of: places),
             unfinishedStarts: [Date(timeIntervalSince1970: 1_000)])
@@ -36,6 +36,10 @@ final class FilesTests {
         #expect(storage.load()?.savedPlaces == places)
         #expect(try permissions("state.json") == 0o600)
         #expect(try permissions("") == 0o700)
+    }
+
+    @Test func theRunOfMacOSHasAName() {
+        #expect(UUID(uuidString: Storage.bootSession) != nil)
     }
 
     @Test func aDamagedStateIsKeptAside() throws {
@@ -54,7 +58,10 @@ final class FilesTests {
         try handle.seekToEnd()
         try handle.write(contentsOf: Data(#"{"seq":3,"#.utf8))
         try handle.close()
-        #expect(Journal(file: storage.journal).nextNumber == 3)
+        let next = Journal(file: storage.journal)
+        #expect(next.nextNumber == 3)
+        next.append(entry(next.nextNumber))
+        #expect(Journal(file: storage.journal).entries.map(\.seq) == [1, 2, 3])
         #expect(try permissions("journal.jsonl") == 0o600)
     }
 
@@ -66,6 +73,11 @@ final class FilesTests {
             #expect(data.count <= 2_000)
         }
         #expect(journal.nextNumber == 201)
+        // Both files count after a restart.
+        let read = Journal(file: storage.journal, limit: 2_000).entries.map(\.seq)
+        #expect(read.last == 200)
+        #expect(read.count > 5)
+        #expect(read == Array((201 - read.count)...200))
     }
 
     @Test func aClientGetsAReplyLargerThanTheSocketBuffer() async throws {
@@ -76,6 +88,51 @@ final class FilesTests {
         defer { server.stop() }
         #expect(try permissions("control.sock") == 0o600)
         #expect(try await ask(Request.state.http.data, at: storage.socket) == reply)
+    }
+
+    @Test func settingsThatCannotBeReadAreKeptAside() throws {
+        try storage.save(SettingsText(.standard))
+        let file = directory.appending(path: "settings.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        #expect(storage.loadSettings() == nil)
+        try storage.save(SettingsText(.standard))
+        let copy = directory.appending(path: "settings.damaged.json")
+        #expect(FileManager.default.fileExists(atPath: copy.path))
+    }
+
+    @Test func aFolderInTheWayIsNotDeleted() throws {
+        let folder = directory.appending(path: "state.damaged.json/notes")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{".utf8).write(to: directory.appending(path: "state.json"))
+        #expect(storage.load() == nil)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func aFileInPlaceOfTheSocketIsNotDeleted() throws {
+        try Data("notes".utf8).write(to: URL(filePath: storage.socket))
+        #expect(throws: SocketError.self) {
+            try ControlServer(path: self.storage.socket) { _, _ in }
+        }
+        #expect(try Data(contentsOf: URL(filePath: storage.socket)) == Data("notes".utf8))
+    }
+
+    @Test func aClientThatOnlyListensStillGetsAWholeLongReply() async throws {
+        let reply = Data(repeating: UInt8(ascii: "x"), count: 5_000_000)
+        let server = try ControlServer(path: storage.socket) { _, client in client.finish(reply) }
+        defer { server.stop() }
+        let received = try await ask(
+            Request.state.http.data, at: storage.socket, closesItsSide: true)
+        #expect(received.count == reply.count)
+    }
+
+    @Test func aSecondServerIsRefusedEvenWhenTheSocketDoesNotAnswer() throws {
+        let server = try ControlServer(path: storage.socket) { _, _ in }
+        defer { server.stop() }
+        #expect(unsafe chmod(storage.socket, 0) == 0)
+        let error = #expect(throws: SocketError.self) {
+            try ControlServer(path: self.storage.socket) { _, _ in }
+        }
+        #expect(error?.code == EADDRINUSE)
     }
 
     @Test func aSecondServerIsRefused() throws {
@@ -112,6 +169,12 @@ final class FilesTests {
         #expect(Set(Shortcut.keyCodes.values).count == Shortcut.keys.count)
     }
 
+    /// Some window managers, such as yabai, are not apps.
+    @Test func aProgramWithoutAnAppBundleIsFound() {
+        // The program that runs the tests has no bundle either.
+        #expect(System.processNames().contains(ProcessInfo.processInfo.processName))
+    }
+
     @Test func theSettingsAreReadBackAndPrivate() throws {
         #expect(storage.loadSettings() == nil)
         try storage.save(SettingsText(.standard))
@@ -133,10 +196,13 @@ final class FilesTests {
 
     /// Asks from another thread, because the server answers on this one.
     @concurrent
-    private nonisolated func ask(_ request: Data, at path: String) async throws -> Data {
+    private nonisolated func ask(
+        _ request: Data, at path: String, closesItsSide: Bool = false
+    ) async throws -> Data {
         let descriptor = try LocalSocket.connect(to: path)
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         try handle.write(contentsOf: request)
+        if closesItsSide { shutdown(descriptor, SHUT_WR) }
         return HTTPResponse.split(try handle.readToEnd() ?? Data())?.body ?? Data()
     }
 }
