@@ -22,6 +22,7 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
       ../.swift-format
       ../Bench
       ../Info.plist
+      ../LoginItem.plist
       ../Package.swift
       ../Sources
       ../Tests
@@ -67,12 +68,13 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
     contents="$out/Applications/cajon.app/Contents"
-    mkdir -p "$contents/MacOS" "$out/bin"
+    mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$out/bin"
     ${lib.getExe' cctools "vtool"} \
       -set-build-version macos 27.0 ${lib.versions.majorMinor apple-sdk_27.version} -replace \
       -output "$contents/MacOS/cajon" "$(swiftpmBinPath)/cajon"
     chmod 755 "$contents/MacOS/cajon"
     substitute Info.plist "$contents/Info.plist" --replace-fail '@VERSION@' '${finalAttrs.version}'
+    cp LoginItem.plist "$contents/Library/LaunchAgents/io.github.anntnzrb.cajon.plist"
     ln -s "$contents/MacOS/cajon" "$out/bin/cajon"
     runHook postInstall
   '';

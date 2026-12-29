@@ -28,30 +28,41 @@ struct Main {
           api <operation> [--data <json>] [--param <name>=<value>]
           api <method> <path> [--data <json>] [--param <name>=<value>]
                                        call the HTTP API. `api openapi` describes it
+          unregister                   remove the login item and the permission, before you delete
+                                       the app
 
           --help, --version
 
-        Every command except run and guide prints JSON. It exits with 0 when it worked, with 1 when it
-        was refused, and with 2 when it was not valid.
+        Every command except run, guide, and unregister prints JSON. It exits with 0 when it worked,
+        with 1 when it was refused, and with 2 when it was not valid.
         """
 
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
         switch arguments {
         case ["run"]:
+            if getppid() == 1 {
+                LoginItem.keepLog()
+                LoginItem.leaveToModule()
+            }
             Runner.shared.run()
         case [] where getppid() == 1:
             // `launchd` is the parent when the app is opened from Finder.
+            LoginItem.keepLog()
+            // A second copy has nothing to do, for example when the app is opened twice.
+            if Runner.isRunning || LoginItem.start() { exit(0) }
             Runner.shared.run()
-        case [], ["--help"]:
+        case [], ["--help"], ["-h"], ["help"]:
             print(usage)
+        case ["unregister"]:
+            exit(LoginItem.unregister() ? 0 : 1)
         case ["guide"]:
             print(Guide.text)
         case ["--version"]:
             print(version)
         default:
             if arguments.first == "api" { exit(Client.api(Array(arguments.dropFirst()))) }
-            exit(Client.send(arguments.joined(separator: " ")))
+            exit(Client.send(arguments))
         }
     }
 }

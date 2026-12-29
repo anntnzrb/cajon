@@ -121,6 +121,17 @@ All in `~/Library/Application Support/cajon`, readable only by the user:
 | `settings.json` | The rules and the shortcuts, from the first time that a client changes one. It then replaces the ones in the source |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
+| `control.sock.lock` | Shows that a manager is running. Only one can hold it |
+
+It writes problems to `~/Library/Logs/cajon.log`.
+
+## Starting and quitting
+
+The app contains its own login item, so nothing stays behind when you delete the app. Opening the app registers it with macOS. `launchd` then runs it at login, and again after a crash. After a normal quit it stays closed until the next login.
+
+With a Nix module, the module starts it, and the app removes its own login item.
+
+A quit from the menu, a signal, a logout, and Homebrew all return every window first. Only a kill or a crash cannot. The next start repairs that.
 
 ## Limits
 

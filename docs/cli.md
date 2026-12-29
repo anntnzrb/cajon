@@ -1,6 +1,6 @@
 # Command line
 
-`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run` and `guide` prints JSON, one object per line.
+`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run`, `guide`, and `unregister` prints JSON, one object per line.
 
 | Command | Effect |
 | --- | --- |
@@ -19,6 +19,7 @@
 | `cajon rule <app-id> <workspace>` | Chooses the workspace for the new windows of an app. `--remove` instead of the workspace removes the rule |
 | `cajon bind <shortcut> <command>` | Chooses what a shortcut does, such as `cajon bind option+b workspace web`. `--remove` instead of the command removes the shortcut |
 | `cajon api <operation>` | Calls the [HTTP API](#http-api) |
+| `cajon unregister` | Removes the login item and the permission. The uninstallers use it before they delete the app |
 
 A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. `previous` is not a name.
 
@@ -30,7 +31,7 @@ A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not
 | 1 | It was refused, the manager is not running, or `doctor` found a problem |
 | 2 | The command is not valid |
 
-`doctor` can print `last_crash`. It is the time when the run that crashed had started.
+`doctor` lists each problem with a `code`, a `message`, and a `fix`. It can also print `last_crash`. It is the time when the run that crashed had started.
 
 ## State
 
