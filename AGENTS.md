@@ -16,7 +16,7 @@ swift test --disable-xctest --filter 'StateTests/<test>'    # one test
 swift run window-tests                                      # real windows, about a minute
 swift run window-tests aMinimizedWindowIsLeftAlone          # one window test, by part of its name
 swift run window-tests displays                             # connects virtual displays, so prefer CI
-swift run window-tests --part 2/4                            # one of four parts, which can run at the same time
+swift run window-tests --part 2/4                           # one of four parts, which can run at the same time
 CFFIXED_USER_HOME=/tmp/cajon-demo swift run window-tests serve  # a manager with three windows of its own
 swift-format format --in-place --recursive Bench Sources Tests Package.swift
 nix fmt                                                     # Nix files
