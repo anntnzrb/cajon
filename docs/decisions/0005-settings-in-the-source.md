@@ -1,6 +1,6 @@
 # Keep the settings in the source
 
-Accepted on 2026-12-29.
+Accepted on 2026-12-29. [0010](0010-change-settings-with-commands.md) replaces it.
 
 ## Context
 

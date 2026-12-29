@@ -11,11 +11,15 @@
     import CajonCore
     import CajonProtocol
 
+    import VirtualDisplay
+
     @testable import CajonMac
 
     final class WindowTests {
         private let directory = URL.temporaryDirectory.appending(path: "cajon-\(UUID().uuidString)")
         private var windows: [NSWindow] = []
+        /// Each one is connected until it is released.
+        private var displays: [CGVirtualDisplay] = []
 
         init() throws {
             try storage.prepare()
@@ -27,6 +31,7 @@
 
         isolated deinit {
             for window in windows { window.close() }
+            autoreleasepool { displays = [] }
             try? FileManager.default.removeItem(at: directory)
         }
 
@@ -46,7 +51,7 @@
             expect(frames()[2] == before[2])
             manager.stop()
             try await settle()
-            expect(frames() == before)
+            expect(frames() == before, "\(frames()), not \(before)")
         }
 
         func switchingShowsOnlyTheActiveWorkspace() async throws {
@@ -59,6 +64,17 @@
             expect([isReachable(0), isReachable(1), isReachable(2)] == [true, false, false])
             expect(manager.state.focused?.rawValue == id(0))
             expect(manager.diagnose().problems.map(\.code).contains("windows_misplaced") == false)
+            manager.stop()
+        }
+
+        func aReplyHasTheNewFrameAtOnce() async throws {
+            let manager = try await startedManager()
+            let before = manager.report().windows.first { $0.id == id(0) }?.frame
+            try manager.run("send 2 --window \(id(0))")
+            try await settle()
+            try manager.run("send 1 --window \(id(0))")
+            let after = manager.report().windows.first { $0.id == id(0) }?.frame
+            expect(before != nil && after == before)
             manager.stop()
         }
 
@@ -78,7 +94,7 @@
             expect(next.state.windows[WindowID(rawValue: id(1))]?.workspace.name == "web")
             next.stop()
             try await settle()
-            expect(frames() == before)
+            expect(frames() == before, "\(frames()), not \(before)")
         }
 
         func aStrandedWindowWithoutARecordComesBack() async throws {
@@ -164,7 +180,8 @@
 
         func aShortcutRunsItsCommand() async throws {
             var pressed: [Command] = []
-            let table = ShortcutTable.standard
+            guard let shortcut = Shortcut("control+option+f20") else { throw Failure("not valid") }
+            let table = [(shortcut, Command.previous)]
             let listener = ShortcutListener(table: table) { _, command in pressed.append(command) }
             expect(listener.failed.isEmpty, "\(listener.failed.map(\.name))")
             // Carbon receives the same event that a key press causes.
@@ -179,6 +196,36 @@
             _ = unsafe SendEventToEventTarget(event, GetApplicationEventTarget())
             unsafe ReleaseEvent(event)
             expect(pressed == [.previous], "\(pressed)")
+        }
+
+        func aChangedRuleAppliesAtOnceAndAfterARestart() async throws {
+            guard let app = AppID("test"), let shortcut = Shortcut("control+option+f20") else {
+                throw Failure("not valid")
+            }
+            let manager = try await startedManager()
+            try manager.change(.rule(app, Workspace("web")), trigger: "test")
+            try manager.change(.shortcut(shortcut, .previous), trigger: "test")
+            // The same shortcut again, which macOS refuses while the first one is held.
+            try manager.change(.shortcut(shortcut, .previous), trigger: "test")
+            windows.append(makeWindow(x: 400, y: 300))
+            try await settle()
+            let opened = WindowID(rawValue: id(3))
+            expect(manager.state.windows[opened]?.workspace.name == "web")
+            manager.stop()
+            let next = try await startedManager()
+            expect(next.settings == manager.settings)
+            expect(next.settings.shortcuts == [shortcut: .previous])
+            try next.change(.shortcut(shortcut, nil), trigger: "test")
+            expect(next.settings.shortcuts.isEmpty)
+            next.stop()
+        }
+
+        /// Serves its own windows, to try the commands without the permission.
+        func serve() -> Never {
+            for (window, title) in zip(windows, ["Invoice.pdf", "Budget 2027", "Team chat"]) {
+                window.title = title
+            }
+            Runner(environment: environment()).run(watchingOtherApps: false)
         }
 
         func aNormalQuitIsNotACrash() async throws {
@@ -204,6 +251,25 @@
             manager.stop()
         }
 
+        func nothingIsForgottenBehindTheLockScreen() async throws {
+            var isLocked = false
+            let manager = try await startedManager(environment(isLocked: { isLocked }))
+            try manager.run("send web --window \(id(0))")
+            try await settle()
+            isLocked = true
+            let closed = WindowID(rawValue: id(2))
+            windows.removeLast().close()
+            manager.checkEverything(trigger: "wake")
+            try await settle()
+            expect(manager.state.windows.count == 3)
+            isLocked = false
+            manager.checkEverything(trigger: "unlocked")
+            try await settle()
+            expect(manager.state.windows[closed] == nil)
+            expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "web")
+            manager.stop()
+        }
+
         func repeatedCrashesReturnEveryWindowAndStop() async throws {
             let before = frames()
             for _ in 0..<3 {
@@ -214,7 +280,7 @@
             last.start()
             try await settle()
             expect(last.standby == .repeatedCrashes)
-            expect(frames() == before)
+            expect(frames() == before, "\(frames()), not \(before)")
         }
 
         func anotherManagerMakesItWaitWithEveryWindowBack() async throws {
@@ -228,12 +294,152 @@
             manager.evaluate()
             try await settle()
             expect(manager.standby == .otherManager("AeroSpace"))
-            expect(frames() == before)
+            expect(frames() == before, "\(frames()), not \(before)")
             other = nil
             manager.evaluate()
             expect(manager.standby == nil)
             expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "2")
             manager.stop()
+        }
+
+        // MARK: - Displays
+        //
+        // These add displays to the Mac, so `window-tests displays` runs them only when asked.
+
+        func aWindowParkedWithTwoDisplaysReturnsToEachLayout() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            place(0, x: 500, y: 150)
+            try await checkAgain(manager)
+            let docked = position(0)
+            try manager.run("send 2 --window \(id(0))")
+            try await disconnect(manager)
+            expect(!isReachable(0), "a parked window appeared")
+            try manager.run("workspace 2")
+            try await settle()
+            expect(isReachable(0), "the window stayed parked")
+            // macOS returns the window to the corner, where it was last with these displays.
+            try await connect()
+            try await checkAgain(manager)
+            expect(position(0) == docked, "\(position(0)), not \(docked)")
+            manager.stop()
+        }
+
+        func aWindowParkedWithoutTheDisplayReturnsToIt() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            place(0, x: 500, y: 150)
+            try await checkAgain(manager)
+            let docked = position(0)
+            try await disconnect(manager)
+            try manager.run("send 2 --window \(id(0))")
+            // macOS shows the window again, where it was last with these displays.
+            try await connect()
+            try await checkAgain(manager)
+            expect(!isReachable(0), "a parked window appeared")
+            try manager.run("workspace 2")
+            try await settle()
+            expect(position(0) == docked, "\(position(0)), not \(docked)")
+            manager.stop()
+        }
+
+        func aResolutionChangeLosesNoWindow() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            place(0, x: 1_400, y: 700)
+            place(1, x: 1_300, y: 600)
+            try await checkAgain(manager)
+            try manager.run("send 2 --window \(id(0))")
+            for (width, height) in [(1_280, 720), (1_920, 1_080), (1_280, 720)] {
+                resize(width: UInt32(width), height: UInt32(height))
+                try await settle(seconds: 2)
+                try await checkAgain(manager)
+                expect(!isReachable(0) && isReachable(1) && isReachable(2))
+            }
+            try manager.run("workspace 2")
+            try await settle()
+            expect(isReachable(0) && !isReachable(1) && !isReachable(2))
+            manager.stop()
+        }
+
+        func aKilledManagerRestoresWithoutTheDisplay() async throws {
+            try await connect()
+            do {
+                let killed = try await startedManager()
+                place(0, x: 500, y: 150)
+                try await checkAgain(killed)
+                try killed.run("send 2 --window \(id(0))")
+                try await settle()
+            }
+            autoreleasepool { displays = [] }
+            try await settle(seconds: 2)
+            let next = try await startedManager()
+            next.stop()
+            try await settle()
+            expect((0..<3).allSatisfy(isReachable))
+        }
+
+        private func connect() async throws {
+            let before = System.layout().displays.count
+            try autoreleasepool { try addDisplay() }
+            try await settle(seconds: 3)
+            guard System.layout().displays.count == before + 1 else {
+                throw Failure("the virtual display did not connect")
+            }
+        }
+
+        /// Nothing else may keep the display, or it stays connected.
+        private func addDisplay() throws {
+            let descriptor = CGVirtualDisplayDescriptor()
+            descriptor.name = "cajon test"
+            descriptor.vendorID = 0x3456
+            descriptor.productID = 0x1234
+            descriptor.serialNum = 1
+            descriptor.maxPixelsWide = 3_840
+            descriptor.maxPixelsHigh = 2_160
+            descriptor.sizeInMillimeters = CGSize(width: 600, height: 340)
+            descriptor.queue = .main
+            guard let display = CGVirtualDisplay(descriptor: descriptor) else {
+                throw Failure("no virtual display")
+            }
+            displays.append(display)
+            resize(width: 1_920, height: 1_080)
+        }
+
+        private func resize(width: UInt32, height: UInt32) {
+            let settings = CGVirtualDisplaySettings()
+            settings.modes = [CGVirtualDisplayMode(width: width, height: height, refreshRate: 60)]
+            expect(autoreleasepool { displays.last?.apply(settings) } == true)
+        }
+
+        private func disconnect(_ manager: Manager) async throws {
+            autoreleasepool { displays = [] }
+            try await settle(seconds: 2)
+            expect(System.layout().displays.count == 1, "the display is still connected")
+            try await checkAgain(manager)
+        }
+
+        /// What the program does after macOS reports a display change.
+        private func checkAgain(_ manager: Manager) async throws {
+            try await settle()
+            manager.checkEverything(trigger: "displays changed")
+            try await settle()
+        }
+
+        /// Puts a window at a distance from the top left corner of the virtual display.
+        private func place(_ index: Int, x: Double, y: Double) {
+            let id = autoreleasepool { displays.last?.displayID } ?? CGMainDisplayID()
+            let bounds = CGDisplayBounds(id)
+            let height = CGDisplayBounds(CGMainDisplayID()).height
+            windows[index].setFrameTopLeftPoint(
+                NSPoint(x: bounds.minX + x, y: height - bounds.minY - y))
+        }
+
+        private func position(_ index: Int) -> [Double] {
+            guard let frame = System.windowFrames()[WindowID(rawValue: id(index))] else {
+                return []
+            }
+            return [frame.x, frame.y]
         }
 
         // MARK: - Helpers
@@ -243,7 +449,7 @@
                 contentRect: NSRect(x: x, y: y, width: 300, height: 180),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered,
                 defer: false)
-            window.title = "Cajón test"
+            window.title = "cajon test"
             window.isReleasedWhenClosed = false
             // The settings of the user can turn separate windows into tabs.
             window.tabbingMode = .disallowed
@@ -264,15 +470,18 @@
 
         private func environment(
             rules: [String: Workspace] = [:], frontmost: @escaping () -> pid_t? = { nil },
-            otherManager: @escaping () -> String? = { nil }
+            otherManager: @escaping () -> String? = { nil },
+            isLocked: @escaping () -> Bool = { false }
         ) -> Manager.Environment {
             let app = Manager.AppInfo(pid: getpid(), bundleID: "test", name: "Test")
             return Manager.Environment(
-                storage: storage,
+                storage: CommandLine.arguments.contains("serve") ? .standard : storage,
                 settings: Settings(
-                    initialWorkspace: Settings.standard.initialWorkspace, rules: rules),
-                shortcuts: [], applications: { [app] }, frontmost: frontmost,
-                isTrusted: { true }, otherManager: otherManager, leaveFocus: {})
+                    initialWorkspace: Settings.standard.initialWorkspace, rules: rules,
+                    shortcuts: [:]),
+                applications: { [app] }, frontmost: frontmost,
+                isTrusted: { true }, otherManager: otherManager, isLocked: isLocked,
+                leaveFocus: {})
         }
 
         private func id(_ index: Int) -> UInt32 { UInt32(windows[index].windowNumber) }
@@ -282,7 +491,7 @@
         /// Asks the window server, not the window, where the window is.
         private func isReachable(_ index: Int) -> Bool {
             System.windowFrames()[WindowID(rawValue: id(index))]?
-                .isReachable(on: System.displays()) ?? false
+                .isReachable(on: System.layout().frames) ?? false
         }
 
         private func settle(seconds: Double = 0.8) async throws {
@@ -323,6 +532,7 @@
                 "switchingShowsOnlyTheActiveWorkspace",
                 WindowTests.switchingShowsOnlyTheActiveWorkspace
             ),
+            ("aReplyHasTheNewFrameAtOnce", WindowTests.aReplyHasTheNewFrameAtOnce),
             ("aKilledManagerLosesNoWindow", WindowTests.aKilledManagerLosesNoWindow),
             (
                 "aStrandedWindowWithoutARecordComesBack",
@@ -339,8 +549,16 @@
                 WindowTests.aRuleDoesNotSwitchTheWorkspaceWhenTheNewWindowTakesTheKeyboard
             ),
             ("aShortcutRunsItsCommand", WindowTests.aShortcutRunsItsCommand),
+            (
+                "aChangedRuleAppliesAtOnceAndAfterARestart",
+                WindowTests.aChangedRuleAppliesAtOnceAndAfterARestart
+            ),
             ("aNormalQuitIsNotACrash", WindowTests.aNormalQuitIsNotACrash),
             ("aMinimizedWindowIsLeftAlone", WindowTests.aMinimizedWindowIsLeftAlone),
+            (
+                "nothingIsForgottenBehindTheLockScreen",
+                WindowTests.nothingIsForgottenBehindTheLockScreen
+            ),
             (
                 "repeatedCrashesReturnEveryWindowAndStop",
                 WindowTests.repeatedCrashesReturnEveryWindowAndStop
@@ -350,6 +568,37 @@
                 WindowTests.anotherManagerMakesItWaitWithEveryWindowBack
             ),
         ]
+
+        static let displays: [(String, (WindowTests) -> () async throws -> Void)] = [
+            (
+                "aWindowParkedWithTwoDisplaysReturnsToEachLayout",
+                WindowTests.aWindowParkedWithTwoDisplaysReturnsToEachLayout
+            ),
+            (
+                "aWindowParkedWithoutTheDisplayReturnsToIt",
+                WindowTests.aWindowParkedWithoutTheDisplayReturnsToIt
+            ),
+            ("aResolutionChangeLosesNoWindow", WindowTests.aResolutionChangeLosesNoWindow),
+            (
+                "aKilledManagerRestoresWithoutTheDisplay",
+                WindowTests.aKilledManagerRestoresWithoutTheDisplay
+            ),
+        ]
+    }
+
+    private func serve() -> Never {
+        // macOS lists the windows of a program only after its event loop starts.
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                do {
+                    try WindowTests().serve()
+                } catch {
+                    fatalError("\(error)")
+                }
+            }
+        }
+        NSApplication.shared.run()
+        exit(0)
     }
 
     @main
@@ -358,8 +607,12 @@
             let app = NSApplication.shared
             app.setActivationPolicy(.accessory)
             let filter = CommandLine.arguments.dropFirst().first ?? ""
+            if filter == "serve" { serve() }
             Task {
-                let tests = WindowTests.all.filter { filter.isEmpty || $0.0.contains(filter) }
+                let tests =
+                    filter == "displays"
+                    ? WindowTests.displays
+                    : WindowTests.all.filter { filter.isEmpty || $0.0.contains(filter) }
                 for (name, test) in tests {
                     let before = failures
                     do {
@@ -368,6 +621,8 @@
                         expect(false, "threw \(error)")
                     }
                     print(failures == before ? "ok" : "FAILED", name)
+                    // A display of this test needs a moment to disconnect.
+                    if filter == "displays" { try? await Task.sleep(for: .seconds(3)) }
                 }
                 print("\(tests.count) window tests, \(failures) failures")
                 exit(tests.isEmpty || failures > 0 ? 1 : 0)

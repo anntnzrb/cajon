@@ -9,7 +9,7 @@ struct RequestTests {
     @Test(arguments: [
         ("state", Request.state),
         ("doctor", .doctor),
-        ("events", .events(last: 0, debug: false)),
+        ("events", .events(last: nil, debug: false)),
         ("events --last 20 --debug", .events(last: 20, debug: true)),
         ("workspace web", .command(.workspace(web))),
         ("workspace previous", .command(.previous)),

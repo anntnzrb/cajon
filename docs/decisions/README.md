@@ -11,3 +11,5 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Offer modules for nix-darwin and Home Manager](0007-nix-modules.md)
 - [Separate the client from the server](0008-separate-client-and-server.md)
 - [Serve HTTP on the socket](0009-serve-http-on-the-socket.md)
+- [Change the settings with commands](0010-change-settings-with-commands.md)
+- [Remember positions for each set of displays](0011-remember-each-set-of-displays.md)

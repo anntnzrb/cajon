@@ -1,3 +1,4 @@
+package import CajonCore
 package import Foundation
 
 /// The reply to `state`, `workspace`, `send`, and `focus`.
@@ -33,6 +34,17 @@ package struct StateReport: Encodable {
         }
     }
 
+    package struct DisplayReport: Encodable {
+        /// The same each time the display is connected.
+        package let id: String
+        package let frame: WindowFrame
+
+        package init(id: String, frame: WindowFrame) {
+            self.id = id
+            self.frame = frame
+        }
+    }
+
     package let ok = true
     /// The version of the running manager, which can be older than the command.
     package let version = CajonProtocol.version
@@ -40,18 +52,35 @@ package struct StateReport: Encodable {
     package let previous: String?
     package let focused: UInt32?
     package let workspaces: [String]
+    /// The main one first. Mirrored displays count as one.
+    package let displays: [DisplayReport]
     /// Most recently focused first.
     package let windows: [WindowReport]
 
     package init(
         active: String, previous: String?, focused: UInt32?, workspaces: [String],
-        windows: [WindowReport]
+        displays: [DisplayReport], windows: [WindowReport]
     ) {
         self.active = active
         self.previous = previous
         self.focused = focused
         self.workspaces = workspaces
+        self.displays = displays
         self.windows = windows
+    }
+}
+
+/// The reply to `settings`, `rule`, and `bind`.
+package struct SettingsReport: Encodable {
+    package let ok = true
+    package let version = CajonProtocol.version
+    package let rules: [String: String]
+    package let shortcuts: [String: String]
+
+    package init(_ settings: Settings) {
+        let text = SettingsText(settings)
+        rules = text.rules
+        shortcuts = text.shortcuts
     }
 }
 
@@ -69,12 +98,22 @@ package struct Refusal: Encodable {
             case "bad_request": "The request is not valid. Run `cajon api openapi`."
             case "unknown_operation": "There is no such operation. Run `cajon api openapi`."
             case "invalid_workspace":
-                "A workspace name has 1 to 32 lowercase letters, digits, or hyphens."
+                "A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not "
+                    + "start with a hyphen."
+            case "invalid_app":
+                "The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows "
+                    + "it as app_id."
+            case "invalid_shortcut":
+                "A shortcut is a key after control, option, or command, such as option+shift+b. "
+                    + "Run `cajon guide`."
+            case "shortcut_refused":
+                "macOS refused the shortcut, so nothing changed. Choose another one."
+            case "not_saved": "The settings could not be saved, so nothing changed."
             case "window_not_found": "No managed window has that number. Run `cajon state`."
             case "no_focused_window": "No managed window has the keyboard."
             case "no_previous_workspace": "No other workspace has been active yet."
-            case "standby": "Cajón is not managing windows. Run `cajon doctor`."
-            case "not_running": "Cajón is not running."
+            case "standby": "cajon is not managing windows. Run `cajon doctor`."
+            case "not_running": "cajon is not running."
             default: "The request failed."
             }
     }
@@ -82,9 +121,10 @@ package struct Refusal: Encodable {
     /// The HTTP status.
     package var status: Int {
         switch error {
-        case "bad_command", "bad_request", "invalid_workspace": 400
+        case "bad_command", "bad_request", "invalid_workspace", "invalid_app", "invalid_shortcut":
+            400
         case "unknown_operation", "window_not_found": 404
-        case "no_focused_window", "no_previous_workspace": 409
+        case "no_focused_window", "no_previous_workspace", "shortcut_refused": 409
         case "standby": 503
         default: 500
         }
@@ -123,18 +163,18 @@ package struct Diagnosis: Encodable {
 
 extension Diagnosis.Problem {
     package static let noPermission = Self(
-        code: "no_permission", message: "macOS does not let Cajón control windows.",
-        fix: "Allow Cajón in System Settings, Privacy & Security. The setting is called "
+        code: "no_permission", message: "macOS does not let cajon control windows.",
+        fix: "Allow cajon in System Settings, Privacy & Security. The setting is called "
             + "Accessibility, or System & App Protection Override from macOS 27.3.")
 
     package static let repeatedCrashes = Self(
         code: "repeated_crashes",
-        message: "Cajón crashed three times in a minute, so it returned every window and stopped.",
-        fix: "Look at `cajon events --last 20 --debug`, then quit Cajón and start it again.")
+        message: "cajon crashed three times in a minute, so it returned every window and stopped.",
+        fix: "Look at `cajon events --last 20 --debug`, then quit cajon and start it again.")
 
     package static func otherManager(_ name: String) -> Self {
         Self(
-            code: "other_manager", message: "\(name) also manages windows, so Cajón waits.",
+            code: "other_manager", message: "\(name) also manages windows, so cajon waits.",
             fix: "Quit \(name).")
     }
 
@@ -145,24 +185,29 @@ extension Diagnosis.Problem {
             fix: "Leave the password field, or quit \(app). The commands still work.")
     }
 
+    package static let stageManager = Self(
+        code: "stage_manager",
+        message: "Stage Manager is on, and it moves the same windows as cajon.",
+        fix: "Turn it off in System Settings, Desktop & Dock.")
+
     package static func shortcutsRefused(_ names: [String]) -> Self {
         Self(
             code: "shortcuts_refused", message: "macOS refused: \(names.joined(separator: ", ")).",
-            fix: "Remove the same shortcut from other apps, or change the table and rebuild.")
+            fix: "Remove the same shortcut from other apps, or bind another one with `cajon bind`.")
     }
 
     package static func appsNotAllowed(_ names: [String]) -> Self {
         Self(
             code: "apps_not_allowed",
-            message: "macOS does not let Cajón control: \(names.joined(separator: ", ")).",
-            fix: "Allow these apps for Cajón in System Settings, Privacy & Security.")
+            message: "macOS does not let cajon control: \(names.joined(separator: ", ")).",
+            fix: "Allow these apps for cajon in System Settings, Privacy & Security.")
     }
 
     package static func appsNotAnswering(_ names: [String]) -> Self {
         Self(
             code: "apps_not_answering",
             message: "These apps do not answer: \(names.joined(separator: ", ")).",
-            fix: "Cajón tries again by itself. Quit the app if it stays frozen.")
+            fix: "cajon tries again by itself. Quit the app if it stays frozen.")
     }
 
     package static func windowsMisplaced(_ ids: [UInt32]) -> Self {
@@ -173,5 +218,5 @@ extension Diagnosis.Problem {
     }
 
     package static let notRunning = Self(
-        code: "not_running", message: "Cajón is not running.", fix: "Run `cajon run`.")
+        code: "not_running", message: "cajon is not running.", fix: "Run `cajon run`.")
 }

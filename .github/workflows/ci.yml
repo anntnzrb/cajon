@@ -31,5 +31,8 @@ jobs:
       - name: Move real windows
         run: nix develop -c swift run window-tests
 
+      - name: Connect and disconnect displays
+        run: nix develop -c swift run window-tests displays
+
       - name: Run the program
         run: nix run . -- --version

@@ -7,25 +7,31 @@ import Foundation
 @main
 struct Main {
     private static let usage = """
-        Cajón \(version), workspaces for macOS.
+        cajon \(version), workspaces for macOS.
 
         usage: cajon <command>
 
+          guide                        explain how to use it, with examples
           run                          manage windows until told to quit
           state                        show the workspaces and windows
           workspace <name>|previous    switch to a workspace
           send <name> [--window <id>]  send a window, or the focused one, to a workspace
           focus <id>                   focus a window
-          events [--last <n>] [--debug]
-                                       follow the changes, one JSON object per line
+          events [--debug]             follow the changes until stopped, one JSON object per line
+          events --last <n> [--debug]  print only the last changes
           doctor                       say what is wrong and how to fix it
+          settings                     show the rules and the shortcuts
+          rule <app-id> <workspace>|--remove
+                                       choose the workspace for new windows of an app
+          bind <shortcut> <command>|--remove
+                                       choose what a shortcut does, such as option+b
           api <operation> [--data <json>] [--param <name>=<value>]
           api <method> <path> [--data <json>] [--param <name>=<value>]
                                        call the HTTP API. `api openapi` describes it
 
           --help, --version
 
-        Every command except run prints JSON. It exits with 0 when it worked, with 1 when it
+        Every command except run and guide prints JSON. It exits with 0 when it worked, with 1 when it
         was refused, and with 2 when it was not valid.
         """
 
@@ -39,6 +45,8 @@ struct Main {
             Runner.shared.run()
         case [], ["--help"]:
             print(usage)
+        case ["guide"]:
+            print(Guide.text)
         case ["--version"]:
             print(version)
         default:

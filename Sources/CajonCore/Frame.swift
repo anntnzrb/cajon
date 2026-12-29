@@ -1,5 +1,5 @@
 /// A position and size in global screen coordinates, where `y` grows downward.
-public struct Frame: Equatable, Sendable {
+public struct Frame: Hashable, Sendable {
     /// The left edge.
     public var x: Double
     /// The top edge.
@@ -51,7 +51,7 @@ public struct Frame: Equatable, Sendable {
         return corners.min { $0.area(on: displays) < $1.area(on: displays) } ?? self
     }
 
-    private func area(on displays: [Frame]) -> Double {
+    func area(on displays: [Frame]) -> Double {
         displays.reduce(0) { total, display in
             let shown = overlap(with: display)
             return total + shown.width * shown.height

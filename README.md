@@ -38,7 +38,14 @@ For Home Manager, import `homeModules.default` instead. Without either, run `nix
 
 A workspace is a name, not a slot, so there is no fixed number of them. The ones without a shortcut are reachable from the command line.
 
-There is no configuration file. The shortcuts are a table in [Shortcuts.swift](Sources/CajonMac/Shortcuts.swift), and the rules for apps are in [Settings.swift](Sources/CajonCore/Settings.swift). Edit them and rebuild. The windows keep their workspaces.
+Change a shortcut or the workspace of an app while it runs. The change stays after a restart:
+
+```bash
+cajon bind option+b workspace web
+cajon rule org.mozilla.firefox web
+```
+
+The first shortcuts and rules are in [Settings.swift](Sources/CajonCore/Settings.swift).
 
 ## Command line
 
@@ -48,6 +55,7 @@ cajon workspace web           # switch
 cajon send web --window 6011  # send a window without changing the focus
 cajon events --debug          # follow every change and every call to macOS
 cajon doctor                  # say what is wrong and how to fix it
+cajon guide                   # everything an agent needs to use it
 cajon api openapi             # describe the HTTP API for other programs
 ```
 

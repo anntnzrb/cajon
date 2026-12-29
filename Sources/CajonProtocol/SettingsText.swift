@@ -1,0 +1,29 @@
+package import CajonCore
+
+/// The rules and the shortcuts as text, for the file and for a reply.
+package struct SettingsText: Codable, Equatable {
+    package let rules: [String: String]
+    /// The command of each shortcut, as a client writes it.
+    package let shortcuts: [String: String]
+
+    package init(_ settings: Settings) {
+        rules = settings.rules.mapValues(\.name)
+        shortcuts = settings.shortcuts.reduce(into: [:]) {
+            $0[$1.key.name] = Request.command($1.value).line
+        }
+    }
+
+    /// The same settings with the rules and the shortcuts of this text. It skips what this version
+    /// cannot read, so one bad entry does not lose the others.
+    package func applied(to settings: Settings) -> Settings {
+        Settings(
+            initialWorkspace: settings.initialWorkspace,
+            rules: rules.compactMapValues { Workspace($0) },
+            shortcuts: shortcuts.reduce(into: [:]) { shortcuts, entry in
+                guard let shortcut = Shortcut(entry.key),
+                    case .command(let command) = try? Request(entry.value)
+                else { return }
+                shortcuts[shortcut] = command
+            })
+    }
+}

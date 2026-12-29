@@ -3,12 +3,12 @@ import Foundation
 
 /// What a client can ask over HTTP. `OpenAPI.document` describes each one.
 package enum Operation: String, CaseIterable, Sendable {
-    case state, workspace, send, focus, events, doctor, openapi
+    case state, workspace, send, focus, events, doctor, settings, rule, bind, openapi
 
     package var method: String {
         switch self {
-        case .workspace, .send, .focus: "POST"
-        case .state, .events, .doctor, .openapi: "GET"
+        case .workspace, .send, .focus, .rule, .bind: "POST"
+        case .state, .events, .doctor, .settings, .openapi: "GET"
         }
     }
 
@@ -49,12 +49,12 @@ extension Request {
         switch operation {
         case .state: self = .state
         case .doctor: self = .doctor
+        case .settings: self = .settings
         case .openapi: self = .openapi
         case .events:
             let debug = http.query["debug"] ?? "false"
-            guard let last = Int(http.query["last"] ?? "0"), last >= 0,
-                let isDebug = Bool(debug)
-            else { throw .badRequest }
+            let last = http.query["last"].map { Int($0) ?? -1 }
+            guard last ?? 0 >= 0, let isDebug = Bool(debug) else { throw .badRequest }
             self = .events(last: last, debug: isDebug)
         case .workspace:
             let body = try Request.values(http.body, names: ["workspace"])
@@ -70,6 +70,18 @@ extension Request {
         case .focus:
             let body = try Request.values(http.body, names: ["window"])
             self = .command(.focus(try Request.window(body)))
+        case .rule:
+            let body = try Request.values(http.body, names: ["app_id", "workspace"])
+            let workspace = body["workspace"] == nil ? nil : try Request.workspace(body)
+            let app = try Request.app(try Request.text("app_id", body))
+            self = .change(.rule(app, workspace))
+        case .bind:
+            let body = try Request.values(http.body, names: ["shortcut", "command"])
+            let command =
+                body["command"] == nil
+                ? nil : try Request.bound(try Request.text("command", body))
+            let shortcut = try Request.shortcut(try Request.text("shortcut", body))
+            self = .change(.shortcut(shortcut, command))
         }
     }
 
@@ -79,10 +91,24 @@ extension Request {
         case .state: Request.http(.state)
         case .doctor: Request.http(.doctor)
         case .openapi: Request.http(.openapi)
+        case .settings: Request.http(.settings)
+        case .change(.rule(let app, let workspace)):
+            Request.http(
+                .rule,
+                ["app_id": .text(app.name), "workspace": workspace.map { .text($0.name) }]
+                    .compactMapValues(\.self))
+        case .change(.shortcut(let shortcut, let command)):
+            Request.http(
+                .bind,
+                [
+                    "shortcut": .text(shortcut.name),
+                    "command": command.map { .text(Request.command($0).line) },
+                ].compactMapValues(\.self))
         case .events(let last, let debug):
             HTTPRequest(
                 method: Operation.events.method, path: Operation.events.path,
-                query: ["last": String(last), "debug": String(debug)])
+                query: ["last": last.map { String($0) }, "debug": String(debug)]
+                    .compactMapValues(\.self))
         case .command(.previous): Request.http(.workspace, ["workspace": .text("previous")])
         case .command(.workspace(let workspace)):
             Request.http(.workspace, ["workspace": .text(workspace.name)])
@@ -112,8 +138,15 @@ extension Request {
         return values
     }
 
+    private static func text(
+        _ name: String, _ body: [String: Value]
+    ) throws(RequestError) -> String {
+        guard case .text(let text) = body[name] else { throw .badRequest }
+        return text
+    }
+
     private static func workspace(_ body: [String: Value]) throws(RequestError) -> Workspace {
-        guard case .text(let name) = body["workspace"] else { throw .badRequest }
+        let name = try text("workspace", body)
         guard let workspace = Workspace(name) else { throw .invalidWorkspace }
         return workspace
     }

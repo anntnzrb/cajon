@@ -18,7 +18,7 @@ The server is `cajon run`. It owns the windows. Every other command is a client:
 | --- | --- |
 | `CajonCore` | Workspaces, windows, rules, commands, and geometry. It imports nothing, so its tests need no display |
 | `CajonProtocol` | What both sides share: requests, replies, events, HTTP, JSON, the OpenAPI description, the version, and the address of the socket |
-| `CajonClient` | Sends a request, prints the reply, and gives the exit status |
+| `CajonClient` | Sends a request, prints the reply, and gives the exit status. It also has the guide |
 | `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, and files |
 | `MacPrivate` | The declaration of the only private call, `_AXUIElementGetWindow`, which gives a window its number |
 | `cajon` | The entry point. It starts the server or the client |
@@ -60,34 +60,64 @@ Windows arrive before others leave, so the screen is never empty on the way. Onl
 - Each native tab is a window with its own number, and macOS lists only the front one. A tab that appears exactly where another disappeared takes its workspace.
 - When you focus a parked window from the Dock or with Command + Tab, its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
 
+## Displays
+
+All displays show the same active workspace, and each window stays on its display. Connecting or disconnecting a display never changes the workspace of a window.
+
+| What happens | Response |
+| --- | --- |
+| A display disconnects | macOS moves its visible windows to another display. Parked windows stay parked, and appear on the main display in the same proportion when you open their workspace |
+| It connects again | Each window returns to where it was with these displays, also if its workspace changed in between |
+| The resolution or the scale changes | The same as a different set of displays. Positions are in points, so a change of pixels alone moves nothing |
+| Displays are rearranged, or another one becomes the main one | A parked window stays with its display |
+| Displays are mirrored | They count as one |
+| Every display is off, or the Mac is locked | macOS does not say which windows exist, so cajon forgets none. It checks everything after the displays wake, and within about 10 seconds after you unlock |
+
+cajon knows a display by its UUID, because its number changes with each connection. It remembers the positions for the last 8 sets of displays, also after a restart.
+
+macOS reports a display change several times and moves windows during it. cajon waits until 1 second after the last report, corrects what is wrong, and checks once more at 4 seconds. Until then it does not note new positions, because they can be temporary.
+
+## Settings of macOS
+
+| Setting | Effect |
+| --- | --- |
+| Displays have separate Spaces | Works on or off. When it is on, macOS shows a window on only one display, so a parked window cannot appear on the next one |
+| Automatically rearrange Spaces | None, because all workspaces are in one Space |
+| Windows in other Spaces | Left alone, like windows in fullscreen |
+| Stage Manager | It moves the same windows, so `doctor` asks you to turn it off |
+| Tiling at the screen edges | Works. A tiled window is parked and restored like any other |
+
 ## When something fails
 
 | Failure | Response |
 | --- | --- |
 | A window is not where it must be | Corrected at most twice, 300 ms after each change. Then `doctor` reports it |
-| macOS did not report a change | Everything is read again after a wake or a display change |
+| macOS did not report a change | Everything is read again after a wake, an unlock, or a display change |
+| macOS shows a parked window, or leaves a visible one in the corner | Corrected after the display change |
 | An app does not answer in 250 ms | It is left alone for 1 second, then longer each time, up to 30 |
 | macOS does not allow control of an app | Its windows are left alone, and `doctor` lists it |
 | The program crashes or is killed | `launchd` starts it again. The file says where each parked window returns to |
 | The program freezes for 10 seconds | An alarm ends it, and `launchd` starts it again |
 | Three crashes in a minute | Every window returns, and it stops managing until it is started again |
 | The file is damaged | A copy is kept, and stranded windows are centered |
-| Another window manager starts | Every window returns, and Cajón waits until the other one quits |
+| Another window manager starts | Every window returns, and cajon waits until the other one quits |
 
 Two problems have no repair in software, so `doctor` and the menu bar show them: the missing permission, and Secure Input, which blocks shortcuts that use only Option and Shift.
 
 ## Files
 
-All in `~/Library/Application Support/Cajon`, readable only by the user:
+All in `~/Library/Application Support/cajon`, readable only by the user:
 
 | File | Contents |
 | --- | --- |
 | `state.json` | Workspaces, and the frames of parked windows |
+| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. It then replaces the ones in the source |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
 
 ## Limits
 
 - All displays share one active workspace.
-- It has no tiling, resizing, gaps, borders, animations, sticky windows, scripting, or configuration file.
+- One point of a parked window stays visible in a corner. macOS has no public way to hide one window of another app.
+- It has no tiling, resizing, gaps, borders, animations, sticky windows, or scripting, and no configuration file to edit. Commands change the settings.
 - Zoom keeps its parked window fully off screen, because it moves back otherwise.

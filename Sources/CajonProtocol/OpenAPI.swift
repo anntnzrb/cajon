@@ -4,7 +4,7 @@ package enum OpenAPI {
     package static let document = #"""
         {
           "openapi": "3.1.0",
-          "info": {"title": "Cajón", "version": "\#(version)"},
+          "info": {"title": "cajon", "version": "\#(version)"},
           "paths": {
             "/state": {
               "get": {
@@ -36,8 +36,8 @@ package enum OpenAPI {
                         "properties": {
                           "workspace": {
                             "type": "string",
-                            "pattern": "^[a-z0-9-]{1,32}$",
-                            "description": "1 to 32 lowercase letters, digits, or hyphens. previous returns to the workspace that was active before"
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+                            "description": "1 to 32 lowercase letters, digits, or hyphens, without a hyphen at the start. previous returns to the workspace that was active before"
                           }
                         },
                         "additionalProperties": false
@@ -71,8 +71,8 @@ package enum OpenAPI {
                         "properties": {
                           "workspace": {
                             "type": "string",
-                            "pattern": "^[a-z0-9-]{1,32}$",
-                            "description": "1 to 32 lowercase letters, digits, or hyphens"
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+                            "description": "1 to 32 lowercase letters, digits, or hyphens, without a hyphen at the start"
                           },
                           "window": {
                             "type": "integer",
@@ -135,13 +135,13 @@ package enum OpenAPI {
             "/events": {
               "get": {
                 "operationId": "events",
-                "summary": "Follow the changes until one side closes",
+                "summary": "Follow the changes until one side closes, or print the last ones",
                 "parameters": [
                   {
                     "name": "last",
                     "in": "query",
-                    "description": "How many earlier events to print first",
-                    "schema": {"type": "integer", "minimum": 0, "default": 0}
+                    "description": "Print only this many earlier events, then end",
+                    "schema": {"type": "integer", "minimum": 0}
                   },
                   {
                     "name": "debug",
@@ -152,7 +152,7 @@ package enum OpenAPI {
                 ],
                 "responses": {
                   "200": {
-                    "description": "One JSON object per line. The first is a State, and each other one is an Event",
+                    "description": "One JSON object per line. Each one is an Event. Without last, the first one is a State",
                     "content": {
                       "application/x-ndjson": {
                         "schema": {
@@ -187,6 +187,96 @@ package enum OpenAPI {
                 }
               }
             },
+            "/settings": {
+              "get": {
+                "operationId": "settings",
+                "summary": "Show the rules and the shortcuts",
+                "responses": {
+                  "200": {
+                    "description": "The settings",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Settings"}}}
+                  },
+                  "default": {
+                    "description": "Refused, and nothing changed",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+                  }
+                }
+              }
+            },
+            "/rule": {
+              "post": {
+                "operationId": "rule",
+                "summary": "Choose the workspace for the new windows of an app",
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "required": ["app_id"],
+                        "properties": {
+                          "app_id": {"type": "string", "description": "The bundle ID, from state"},
+                          "workspace": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+                            "description": "Without it, the rule is removed"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "The settings after the change",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Settings"}}}
+                  },
+                  "default": {
+                    "description": "Refused, and nothing changed",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+                  }
+                }
+              }
+            },
+            "/bind": {
+              "post": {
+                "operationId": "bind",
+                "summary": "Choose what a shortcut does",
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "required": ["shortcut"],
+                        "properties": {
+                          "shortcut": {
+                            "type": "string",
+                            "description": "A key after its modifiers, such as option+shift+b"
+                          },
+                          "command": {
+                            "type": "string",
+                            "description": "Such as workspace web. Without it, the shortcut is removed"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "The settings after the change",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Settings"}}}
+                  },
+                  "default": {
+                    "description": "Refused, and nothing changed",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+                  }
+                }
+              }
+            },
             "/openapi.json": {
               "get": {
                 "operationId": "openapi",
@@ -208,15 +298,24 @@ package enum OpenAPI {
             "schemas": {
               "State": {
                 "type": "object",
-                "required": ["active", "ok", "version", "windows", "workspaces"],
+                "required": ["active", "displays", "ok", "version", "windows", "workspaces"],
                 "properties": {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
                   "active": {"type": "string"},
                   "workspaces": {"type": "array", "items": {"type": "string"}},
+                  "displays": {"type": "array", "items": {"$ref": "#/components/schemas/Display"}},
                   "windows": {"type": "array", "items": {"$ref": "#/components/schemas/Window"}},
                   "previous": {"type": "string"},
                   "focused": {"type": "integer"}
+                }
+              },
+              "Display": {
+                "type": "object",
+                "required": ["frame", "id"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "frame": {"$ref": "#/components/schemas/Frame"}
                 }
               },
               "Window": {
@@ -302,6 +401,24 @@ package enum OpenAPI {
                   "code": {"type": "string"},
                   "message": {"type": "string"},
                   "fix": {"type": "string"}
+                }
+              },
+              "Settings": {
+                "type": "object",
+                "required": ["ok", "rules", "shortcuts", "version"],
+                "properties": {
+                  "ok": {"type": "boolean"},
+                  "version": {"type": "string"},
+                  "rules": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": "The workspace of each bundle ID"
+                  },
+                  "shortcuts": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": "The command of each shortcut"
+                  }
                 }
               },
               "Refusal": {

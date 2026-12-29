@@ -1,4 +1,4 @@
-import CajonProtocol
+package import CajonProtocol
 import Foundation
 
 /// Talks to the running manager.
@@ -35,7 +35,7 @@ package enum Client {
         return exchange(request) { write(Refusal("not_running")) }
     }
 
-    private static func parse(_ arguments: [String]) -> HTTPRequest? {
+    package static func parse(_ arguments: [String]) -> HTTPRequest? {
         var words: [String] = []
         var query: [String: String] = [:]
         var body = Data()

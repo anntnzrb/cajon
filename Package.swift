@@ -49,15 +49,21 @@ let package = Package(
             dependencies: ["CajonCore", "CajonProtocol"],
             swiftSettings: strict
         ),
+        .testTarget(
+            name: "CajonClientTests",
+            dependencies: ["CajonClient", "CajonCore", "CajonProtocol"],
+            swiftSettings: strict
+        ),
         .executableTarget(
             name: "bench",
             dependencies: ["CajonCore"],
             path: "Bench",
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),
+        .target(name: "VirtualDisplay", path: "Tests/VirtualDisplay"),
         .executableTarget(
             name: "window-tests",
-            dependencies: ["CajonCore", "CajonMac", "CajonProtocol"],
+            dependencies: ["CajonCore", "CajonMac", "CajonProtocol", "VirtualDisplay"],
             path: "Tests/WindowTests",
             swiftSettings: strict + [.defaultIsolation(MainActor.self)]
         ),

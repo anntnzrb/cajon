@@ -8,7 +8,9 @@ struct WorkspaceTests {
         #expect(Workspace(name)?.name == name)
     }
 
-    @Test(arguments: ["", "previous", "Web", "a b", "a_b", "ñ", String(repeating: "a", count: 33)])
+    @Test(arguments: [
+        "", "previous", "--window", "Web", "a b", "a_b", "ñ", String(repeating: "a", count: 33),
+    ])
     func refusesNames(_ name: String) {
         #expect(Workspace(name) == nil)
     }

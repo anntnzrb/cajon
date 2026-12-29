@@ -53,7 +53,7 @@ If you enable both, the build stops. Both add the `cajon` command and have the s
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `services.cajon.package` | The package of this flake | Run a fork with your own shortcuts and rules |
+| `services.cajon.package` | The package of this flake | Run your own build |
 | `services.cajon.signingIdentity` | `"cajon"` | Use another certificate |
 
 ### Without a module

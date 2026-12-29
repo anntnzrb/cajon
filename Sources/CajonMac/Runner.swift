@@ -11,17 +11,23 @@ package final class Runner {
     private let manager: Manager
     private var server: ControlServer?
     private var menu: MenuBar?
+    /// Counts the reports of a wake or a display change.
+    private var lastReport = 0
+    private var wasLocked = false
     private var signals: [any DispatchSourceSignal] = []
     private var timer: Timer?
     private var tokens: [any NSObjectProtocol] = []
 
-    private init() {
-        storage = .standard
-        manager = Manager(environment: .standard(storage: storage))
+    /// Tests pass an environment that has only their own windows.
+    init(environment: Manager.Environment = .standard(storage: .standard)) {
+        storage = environment.storage
+        manager = Manager(environment: environment)
     }
 
     /// Runs until it is told to quit.
-    package func run() -> Never {
+    package func run() -> Never { run(watchingOtherApps: true) }
+
+    func run(watchingOtherApps: Bool) -> Never {
         do {
             try storage.prepare()
             server = try ControlServer(path: storage.socket) { [weak self] request, client in
@@ -41,15 +47,15 @@ package final class Runner {
         manager.onEntry = { [weak self] entry in self?.publish(entry) }
         manager.onChange = { [weak self] in self?.updateMenu() }
         quitOnSignals()
-        observeWorkspace()
+        if watchingOtherApps { observeWorkspace() }
         manager.start()
         if manager.standby == .noPermission { askForPermission() }
         updateMenu()
-        // Nothing reports a change of the permission or of Secure Input.
+        // Nothing reports a change of the permission or of Secure Input, or that the Mac was
+        // unlocked.
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                if self?.manager.standby != nil { self?.manager.evaluate() }
-                self?.updateMenu()
+                self?.checkStatus()
             }
         }
         timer.tolerance = 2
@@ -57,6 +63,14 @@ package final class Runner {
         self.timer = timer
         app.run()
         exit(0)
+    }
+
+    private func checkStatus() {
+        if manager.standby != nil { manager.evaluate() }
+        let isLocked = System.isLocked()
+        if wasLocked, !isLocked { checkSoon("unlocked") }
+        wasLocked = isLocked
+        updateMenu()
     }
 
     private func quit() {
@@ -122,10 +136,20 @@ package final class Runner {
         }
     }
 
-    /// macOS needs a moment to place its windows after a wake or a display change.
+    /// Waits for macOS and the apps to place their windows after a wake or a display change.
+    ///
+    /// Displays wake one by one, so each report starts the wait again. The second check is for
+    /// slow apps.
     private func checkSoon(_ trigger: String) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            MainActor.assumeIsolated { self?.manager.checkEverything(trigger: trigger) }
+        lastReport += 1
+        let report = lastReport
+        for delay in [1.0, 4.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.lastReport == report else { return }
+                    self.manager.checkEverything(trigger: trigger)
+                }
+            }
         }
     }
 
@@ -170,12 +194,25 @@ package final class Runner {
             client.finish(Data(OpenAPI.document.utf8))
         case .doctor:
             client.finish(encoded(manager.diagnose()))
+        case .settings:
+            client.finish(encoded(SettingsReport(manager.settings)))
+        case .change(let change):
+            do {
+                try manager.change(change, trigger: request.line)
+                client.finish(encoded(SettingsReport(manager.settings)))
+            } catch {
+                refuse(error.rawValue, client)
+            }
         case .events(let last, let debug):
+            if let last {
+                client.finish(
+                    manager.journal.entries.suffix(last).reduce(into: Data()) { lines, entry in
+                        lines += line(entry, debug: debug)
+                    })
+                return
+            }
             client.startStream()
             client.send(encoded(manager.report()))
-            for entry in manager.journal.entries.suffix(last) {
-                client.send(self.line(entry, debug: debug))
-            }
             client.follow(debug: debug)
         case .state, .command:
             guard manager.standby == nil else {
@@ -234,13 +271,14 @@ extension Manager.AppInfo {
 extension Manager.Environment {
     static func standard(storage: Storage) -> Self {
         Self(
-            storage: storage, settings: .standard, shortcuts: ShortcutTable.standard,
+            storage: storage, settings: .standard,
             applications: {
                 NSWorkspace.shared.runningApplications.compactMap(Manager.AppInfo.init)
             },
             frontmost: { NSWorkspace.shared.frontmostApplication?.processIdentifier },
             isTrusted: { AXIsProcessTrusted() },
             otherManager: System.otherManager,
+            isLocked: System.isLocked,
             leaveFocus: {
                 NSRunningApplication.runningApplications(
                     withBundleIdentifier: "com.apple.finder"

@@ -1,0 +1,84 @@
+     51 ms  separate Spaces: true
+     52 ms    active: #1 2109FE05-700B [0,0 1024x768]
+     52 ms    online: #1 mirrorOf=0 hw=0
+     53 ms    NSScreen: Apple Virtual x1.0 0,0 1024x768
+    400 ms    windows: main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   1219 ms  == connect
+   1532 ms    applySettings=true id=2
+   2564 ms    cb #1 BEGIN   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   2568 ms    cb #2 BEGIN   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   2572 ms    notification didChangeScreenParameters
+   2573 ms    cb #2 moved+setMode+add+enabled+shape   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   2574 ms    cb #1 setMode+shape   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   2574 ms    notification didChangeScreenParameters
+   2636 ms    windows: main=244,217 400x332  ext=244,217 400x332  parkMain=244,217 400x332  parkExt=244,217 400x332  big=377,296 700x532
+   4537 ms    active: #1 2109FE05-700B [0,0 1920x1080] | #2 C80D5FAC-C97B [1920,0 1920x1080]
+   4537 ms    online: #1 mirrorOf=0 hw=0 | #2 mirrorOf=0 hw=0
+   4537 ms    NSScreen: Apple Virtual x1.0 0,0 1920x1080 | Virtual 1 x1.0 1920,0 1920x1080
+   4537 ms  == place windows
+   4578 ms    windows: main=60,80 400x332  ext=2620,200 400x332  parkMain=-399,970 400x332  parkExt=3839,1048 400x332  big=1960,70 1820x980
+   5543 ms  == disconnect
+   5648 ms    cb #2 BEGIN   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+   5650 ms    cb #1 BEGIN   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+   5656 ms    notification didChangeScreenParameters
+   5658 ms    cb #2 remove+disabled+shape   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+   5658 ms    cb #1 setMode+shape   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+   5659 ms    notification didChangeScreenParameters
+   5696 ms    windows: main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+   5751 ms    notification didChangeScreenParameters
+   9609 ms    active: #1 2109FE05-700B [0,0 1024x768]
+   9609 ms    online: #1 mirrorOf=0 hw=0
+   9610 ms    NSScreen: Apple Virtual x1.0 0,0 1024x768
+   9610 ms  == reconnect the same
+   9905 ms    applySettings=true id=3
+  10737 ms    cb #1 BEGIN   main=100,136 400x332  ext=2020,136 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  10737 ms    cb #3 BEGIN   main=100,136 400x332  ext=2020,136 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  10744 ms    notification didChangeScreenParameters
+  10748 ms    cb #3 moved+setMode+add+enabled+shape   main=100,136 400x332  ext=2020,136 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  10749 ms    cb #1 setMode+shape   main=100,136 400x332  ext=2020,136 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  10749 ms    notification didChangeScreenParameters
+  10827 ms    windows: main=244,217 400x332  ext=2620,200 400x332  parkMain=244,217 400x332  parkExt=3839,1048 400x332  big=1960,70 1820x980
+  14065 ms    active: #1 2109FE05-700B [0,0 1920x1080] | #3 C80D5FAC-C97B [1920,0 1920x1080]
+  14065 ms    online: #1 mirrorOf=0 hw=0 | #3 mirrorOf=0 hw=0
+  14066 ms    NSScreen: Apple Virtual x1.0 0,0 1920x1080 | Virtual 1 x1.0 1920,0 1920x1080
+  14066 ms  == place, disconnect, move ext while away, reconnect
+  14149 ms    windows: main=60,80 400x332  ext=2620,200 400x332  parkMain=-399,970 400x332  parkExt=3839,1048 400x332  big=1960,70 1820x980
+  15292 ms    cb #3 BEGIN   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+  15293 ms    cb #1 BEGIN   main=60,80 400x332  ext=287,116 400x332  parkMain=-399,970 400x332  parkExt=1023,736 400x332  big=40,-242 1820x980
+  15317 ms    notification didChangeScreenParameters
+  15338 ms    windows: main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+  15343 ms    cb #3 remove+disabled+shape   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+  15349 ms    cb #1 setMode+shape   main=100,136 400x332  ext=100,136 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+  15351 ms    notification didChangeScreenParameters
+  15441 ms    notification didChangeScreenParameters
+  18282 ms    windows: main=100,136 400x332  ext=300,300 400x332  parkMain=100,136 400x332  parkExt=100,136 400x332  big=100,136 700x532
+  19551 ms    applySettings=true id=4
+  19680 ms    cb #1 BEGIN   main=100,136 400x332  ext=2220,300 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  19716 ms    cb #4 BEGIN   main=100,136 400x332  ext=2220,300 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  19726 ms    notification didChangeScreenParameters
+  19728 ms    cb #4 moved+setMode+add+enabled+shape   main=100,136 400x332  ext=2220,300 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  19729 ms    cb #1 setMode+shape   main=100,136 400x332  ext=2220,300 400x332  parkMain=100,136 400x332  parkExt=2020,136 400x332  big=2020,136 700x532
+  19730 ms    notification didChangeScreenParameters
+  19769 ms    windows: main=244,217 400x332  ext=2620,200 400x332  parkMain=244,217 400x332  parkExt=3839,1048 400x332  big=1960,70 1820x980
+  22610 ms    active: #1 2109FE05-700B [0,0 1920x1080] | #4 C80D5FAC-C97B [1920,0 1920x1080]
+  22610 ms    online: #1 mirrorOf=0 hw=0 | #4 mirrorOf=0 hw=0
+  22611 ms    NSScreen: Apple Virtual x1.0 0,0 1920x1080 | Virtual 1 x1.0 1920,0 1920x1080
+  22611 ms  == two identical ones without a serial
+  22906 ms    applySettings=true id=5
+  23025 ms    cb #4 BEGIN   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23030 ms    cb #1 BEGIN   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23033 ms    cb #5 BEGIN   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23060 ms    notification didChangeScreenParameters
+  23063 ms    cb #5 moved+setMode+add+enabled+shape   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23066 ms    cb #4 moved+shape   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23068 ms    cb #1 shape   main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  23163 ms    windows: main=244,217 400x332  ext=4540,200 400x332  parkMain=244,217 400x332  parkExt=5759,1048 400x332  big=3880,70 1820x980
+  26928 ms    active: #1 2109FE05-700B [0,0 1920x1080] | #4 C80D5FAC-C97B [3840,0 1920x1080] | #5 5D26A906-1A45 [1920,0 1920x1080]
+  26928 ms    online: #1 mirrorOf=0 hw=0 | #4 mirrorOf=0 hw=0 | #5 mirrorOf=0 hw=0
+  26930 ms    NSScreen: Apple Virtual x1.0 0,0 1920x1080 | Virtual 1 x1.0 3840,0 1920x1080 | Virtual 0 x1.0 1920,0 1920x1080
+  26930 ms  == third gone
+  30018 ms    active: #1 2109FE05-700B [0,0 1920x1080] | #4 C80D5FAC-C97B [3840,0 1920x1080] | #5 5D26A906-1A45 [1920,0 1920x1080]
+  30018 ms    online: #1 mirrorOf=0 hw=0 | #4 mirrorOf=0 hw=0 | #5 mirrorOf=0 hw=0
+  30018 ms    NSScreen: Apple Virtual x1.0 0,0 1920x1080 | Virtual 1 x1.0 3840,0 1920x1080 | Virtual 0 x1.0 1920,0 1920x1080
+  30018 ms  == mirror v2 onto v1
+  30122 ms    windows: main=60,80 400x332  ext=2620,200 400x332  parkMain=-399,970 400x332  parkExt=3839,1048 400x332  big=1960,70 1820x980

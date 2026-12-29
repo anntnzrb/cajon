@@ -20,4 +20,4 @@ The launchd agent signs a copy in `~/Applications` when the build changes, and t
 
 Home Manager cannot see a nix-darwin configuration that is built apart from it. In that case the second copy finds the socket of the first one and quits.
 
-nix-darwin and Home Manager are not inputs of the flake, so CI builds the scripts but does not evaluate the modules in a full system. The shortcuts and the rules stay in the source, as [0005](0005-settings-in-the-source.md) says: another set needs another `package`.
+nix-darwin and Home Manager are not inputs of the flake, so CI builds the scripts but does not evaluate the modules in a full system. The modules do not set the shortcuts and the rules. Commands change them.

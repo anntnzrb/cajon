@@ -21,12 +21,19 @@ final class FilesTests {
 
     @Test func aSavedStateIsReadBackAndPrivate() throws {
         let frame = Frame(x: 1.5, y: -2, width: 300, height: 200)
+        let first = Layout([Display(id: "a", frame: frame)])
+        let second = Layout([Display(id: "b", frame: frame)])
+        var places = Places()
+        places.remember([WindowID(rawValue: 1): frame], in: first)
+        places.remember([WindowID(rawValue: 1): frame], in: second)
         let saved = SavedState(
             bootTime: 7, active: "web", previous: nil,
-            windows: [.init(id: 1, pid: 2, workspace: "4", frame: .init(frame))],
+            windows: [.init(id: 1, pid: 2, workspace: "4", parked: true)],
+            places: SavedState.layouts(of: places),
             unfinishedStarts: [Date(timeIntervalSince1970: 1_000)])
         try storage.save(saved)
         #expect(storage.load() == saved)
+        #expect(storage.load()?.savedPlaces == places)
         #expect(try permissions("state.json") == 0o600)
         #expect(try permissions("") == 0o700)
     }
@@ -100,10 +107,16 @@ final class FilesTests {
         #expect(reply == Data("refused\n".utf8))
     }
 
-    @Test func theShortcutTableHasNoRepeats() {
-        let shortcuts = ShortcutTable.standard.map(\.0)
-        #expect(shortcuts.count == 21)
-        #expect(Set(shortcuts).count == shortcuts.count)
+    @Test func everyKeyHasItsOwnNumber() {
+        #expect(Set(Shortcut.keyCodes.keys) == Shortcut.keys)
+        #expect(Set(Shortcut.keyCodes.values).count == Shortcut.keys.count)
+    }
+
+    @Test func theSettingsAreReadBackAndPrivate() throws {
+        #expect(storage.loadSettings() == nil)
+        try storage.save(SettingsText(.standard))
+        #expect(storage.loadSettings() == SettingsText(.standard))
+        #expect(try permissions("settings.json") == 0o600)
     }
 
     private func permissions(_ name: String) throws -> Int? {

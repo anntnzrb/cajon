@@ -1,0 +1,38 @@
+import CajonClient
+import CajonCore
+import CajonProtocol
+import Testing
+
+struct GuideTests {
+    /// The commands in the code blocks of the guide.
+    private static let commands = Guide.text.split(separator: "```bash\n").dropFirst()
+        .flatMap {
+            $0.prefix(upTo: $0.firstRange(of: "```")?.lowerBound ?? $0.endIndex)
+                .split(separator: "\n")
+        }
+        .map(String.init)
+
+    @Test func showsCommands() {
+        #expect(Self.commands.count > 10)
+    }
+
+    @Test(arguments: commands)
+    func everyCommandIsValid(_ command: String) throws {
+        let words = command.split(separator: " ", maxSplits: 2).map(String.init)
+        #expect(words.first == "cajon")
+        guard words[1] == "api" else {
+            _ = try Request(command.split(separator: " ").dropFirst().joined(separator: " "))
+            return
+        }
+        // The only quotes are around the JSON.
+        let parts = words[2].split(separator: "'").map(String.init)
+        let arguments = parts[0].split(separator: " ").map(String.init) + parts.dropFirst()
+        _ = try Request(try #require(Client.parse(arguments)))
+    }
+
+    @Test func namesEveryKey() {
+        for key in Shortcut.keys where key.count > 1 && !key.hasPrefix("f") {
+            #expect(Guide.text.contains("`\(key)`"), "\(key)")
+        }
+    }
+}

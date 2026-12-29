@@ -5,7 +5,8 @@ public struct Workspace: Hashable, Sendable {
 
     /// Accepts 1 to 32 lowercase letters, digits, or hyphens.
     ///
-    /// `previous` is refused because commands use it to mean the workspace before this one.
+    /// `previous` is refused because commands use it to mean the workspace before this one, and a
+    /// hyphen at the start because options begin with it.
     public init?(_ name: String) {
         let isValid = name.utf8.allSatisfy { byte in
             switch byte {
@@ -17,7 +18,8 @@ public struct Workspace: Hashable, Sendable {
                 false
             }
         }
-        guard isValid, (1...32).contains(name.utf8.count), name != "previous" else { return nil }
+        guard isValid, (1...32).contains(name.utf8.count), name != "previous", !name.hasPrefix("-")
+        else { return nil }
         self.name = name
     }
 

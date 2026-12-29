@@ -4,9 +4,12 @@ package import CajonCore
 package enum Request: Equatable, Sendable {
     case state
     case doctor
-    /// Follow changes, after the last ones from the journal.
-    case events(last: Int, debug: Bool)
+    /// Follow the changes, or print only the last ones from the journal.
+    case events(last: Int?, debug: Bool)
     case command(Command)
+    /// The rules and the shortcuts.
+    case settings
+    case change(Change)
     /// The description of the HTTP operations.
     case openapi
 
@@ -27,6 +30,16 @@ package enum Request: Equatable, Sendable {
                 .send(try Request.workspace(rest.first), try Request.window(rest.last)))
         case ("focus", let rest) where rest.count == 1:
             self = .command(.focus(try Request.window(rest.first)))
+        case ("settings", []): self = .settings
+        case ("rule", let rest) where rest.count == 2:
+            let workspace =
+                rest.last == "--remove" ? nil : try Request.workspace(rest.last)
+            self = .change(.rule(try Request.app(rest.first), workspace))
+        case ("bind", let rest) where rest.count >= 2:
+            let words = rest.dropFirst()
+            let command =
+                words == ["--remove"] ? nil : try Request.bound(words.joined(separator: " "))
+            self = .change(.shortcut(try Request.shortcut(rest.first), command))
         default: throw .badCommand
         }
     }
@@ -37,7 +50,13 @@ package enum Request: Equatable, Sendable {
         case .state: "state"
         case .doctor: "doctor"
         case .openapi: "api openapi"
-        case .events(let last, let debug): "events --last \(last)" + (debug ? " --debug" : "")
+        case .settings: "settings"
+        case .change(.rule(let app, let workspace)):
+            "rule \(app.name) \(workspace?.name ?? "--remove")"
+        case .change(.shortcut(let shortcut, let command)):
+            "bind \(shortcut.name) \(command.map { Request.command($0).line } ?? "--remove")"
+        case .events(let last, let debug):
+            "events" + (last.map { " --last \($0)" } ?? "") + (debug ? " --debug" : "")
         case .command(.previous): "workspace previous"
         case .command(.workspace(let workspace)): "workspace \(workspace.name)"
         case .command(.send(let workspace, let window)):
@@ -47,7 +66,7 @@ package enum Request: Equatable, Sendable {
     }
 
     private static func events(_ options: ArraySlice<String>) throws(RequestError) -> Request {
-        var last = 0
+        var last: Int?
         var debug = false
         var rest = options
         while let option = rest.popFirst() {
@@ -71,6 +90,22 @@ package enum Request: Equatable, Sendable {
         return workspace
     }
 
+    static func app(_ word: String?) throws(RequestError) -> AppID {
+        guard let app = word.flatMap({ AppID($0) }) else { throw .invalidApp }
+        return app
+    }
+
+    static func shortcut(_ word: String?) throws(RequestError) -> Shortcut {
+        guard let shortcut = word.flatMap({ Shortcut($0) }) else { throw .invalidShortcut }
+        return shortcut
+    }
+
+    /// The command of a shortcut. It must change the windows, so `state` is refused.
+    static func bound(_ line: String) throws(RequestError) -> Command {
+        guard case .command(let command) = try Request(line) else { throw .badCommand }
+        return command
+    }
+
     private static func window(_ word: String?) throws(RequestError) -> WindowID {
         guard let number = word.flatMap({ UInt32($0) }) else { throw .badCommand }
         return WindowID(rawValue: number)
@@ -83,4 +118,6 @@ package enum RequestError: String, Error, Equatable, Sendable {
     case badRequest = "bad_request"
     case unknownOperation = "unknown_operation"
     case invalidWorkspace = "invalid_workspace"
+    case invalidApp = "invalid_app"
+    case invalidShortcut = "invalid_shortcut"
 }

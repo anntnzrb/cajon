@@ -6,11 +6,16 @@ import Testing
 struct HTTPTests {
     private static let web = Workspace(known: "web")
     private static let window = WindowID(rawValue: 6011)
+    private static let app = AppID(known: "org.mozilla.firefox")
+    private static let shortcut = Shortcut(modifiers: [.option, .shift], key: "b")
 
     @Test(arguments: [
-        Request.state, .doctor, .openapi, .events(last: 0, debug: false),
+        Request.state, .doctor, .openapi, .events(last: nil, debug: false),
+        .events(last: 0, debug: false),
         .events(last: 20, debug: true), .command(.previous), .command(.workspace(web)),
         .command(.send(web, nil)), .command(.send(web, window)), .command(.focus(window)),
+        .settings, .change(.rule(app, web)), .change(.rule(app, nil)),
+        .change(.shortcut(shortcut, .send(web, nil))), .change(.shortcut(shortcut, nil)),
     ])
     func survivesTheTrip(_ request: Request) throws {
         let http = try #require(try HTTPRequest.read(request.http.data))
@@ -34,6 +39,10 @@ struct HTTPTests {
         ("POST", "/send", #"{"workspace":"web","windw":6011}"#, .badRequest),
         ("POST", "/send", #"{"workspace":"web","window":"6011"}"#, .badRequest),
         ("POST", "/focus", #"{"window":-1}"#, .badRequest),
+        ("POST", "/rule", #"{"app_id":"a b","workspace":"web"}"#, .invalidApp),
+        ("POST", "/rule", #"{"workspace":"web"}"#, .badRequest),
+        ("POST", "/bind", #"{"shortcut":"b","command":"workspace web"}"#, .invalidShortcut),
+        ("POST", "/bind", #"{"shortcut":"option+b","command":"state"}"#, .badCommand),
         ("GET", "/workspace", "", .unknownOperation),
         ("GET", "/dance", "", .unknownOperation),
     ])
@@ -54,6 +63,25 @@ struct HTTPTests {
     ])
     func refusesBytes(_ text: String) {
         #expect(throws: RequestError.badRequest) { try HTTPRequest.read(Data(text.utf8)) }
+    }
+}
+
+struct SettingsTextTests {
+    @Test func survivesTheFile() throws {
+        let text = SettingsText(.standard)
+        let data = try JSON.line(text)
+        let read = try JSON.decoder.decode(SettingsText.self, from: data)
+        #expect(read.applied(to: .standard) == .standard)
+    }
+
+    @Test func oneBadEntryDoesNotLoseTheOthers() throws {
+        let data = Data(
+            #"{"rules":{"a":"web","b":"W"},"shortcuts":{"option+b":"dance","option+c":"focus 1"}}"#
+                .utf8)
+        let settings = try JSON.decoder.decode(SettingsText.self, from: data).applied(
+            to: .standard)
+        #expect(settings.rules.keys.sorted() == ["a"])
+        #expect(settings.shortcuts.keys.map(\.name) == ["option+c"])
     }
 }
 
@@ -85,7 +113,11 @@ struct OpenAPITests {
         try expect(
             "State",
             StateReport(
-                active: "1", previous: "2", focused: 1, workspaces: ["1"], windows: [window]))
+                active: "1", previous: "2", focused: 1, workspaces: ["1"],
+                displays: [
+                    .init(id: "x", frame: WindowFrame(Frame(x: 0, y: 0, width: 1, height: 1)))
+                ],
+                windows: [window]))
         try expect(
             "Event",
             Entry(
@@ -95,6 +127,7 @@ struct OpenAPITests {
         try expect(
             "Diagnosis",
             Diagnosis(ok: true, status: "managing", problems: [], windows: 0, lastCrash: .now))
+        try expect("Settings", SettingsReport(.standard))
         try expect("Refusal", Refusal("standby"))
     }
 

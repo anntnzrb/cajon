@@ -15,6 +15,8 @@ swift test --disable-xctest --filter FrameTests             # one suite
 swift test --disable-xctest --filter 'StateTests/<test>'    # one test
 swift run window-tests                                      # real windows, about a minute
 swift run window-tests aMinimizedWindowIsLeftAlone          # one window test, by part of its name
+swift run window-tests displays                             # connects virtual displays, so prefer CI
+CFFIXED_USER_HOME=/tmp/cajon-demo swift run window-tests serve  # a manager with three windows of its own
 swift-format format --in-place --recursive Bench Sources Tests Package.swift
 nix fmt                                                     # Nix files
 nix flake check                                             # what CI runs, except the window tests
@@ -37,7 +39,7 @@ A change goes through these steps, all on the main thread:
 
 Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
-A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
+A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, `Guide.swift`, and `docs/cli.md`. A new kind of reply also touches `Runner.answer`.
 
 ## Rules
 
@@ -45,8 +47,8 @@ A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI`
 - Load the skill in `.agents/skills/swift/` before writing Swift.
 - Save the frame of a window before moving it off screen. Losing a window is the worst bug here.
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
-- Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration file were rejected.
-- Change shortcuts and app rules in the Swift tables in `Shortcuts.swift` and `Settings.swift`.
+- Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration file to edit were rejected.
+- Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
 - Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
 
 ## The user's Mac

@@ -1,18 +1,39 @@
 import AppKit
 import CajonCore
 import Carbon
+import ColorSync
 
 /// What the manager reads from macOS without the Accessibility permission.
 enum System {
-    /// The displays, the main one first.
-    static func displays() -> [Frame] {
+    /// The displays in use, the main one first.
+    static func layout() -> Layout {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
         // The capacity matches the buffer.
         guard unsafe CGGetActiveDisplayList(UInt32(ids.count), &ids, &count) == .success else {
-            return []
+            return Layout([])
         }
-        return ids.prefix(Int(count)).map { Frame(CGDisplayBounds($0)) }
+        return Layout(
+            ids.prefix(Int(count)).map { Display(id: name($0), frame: Frame(CGDisplayBounds($0))) })
+    }
+
+    /// The number of a display changes when it is connected again, and its UUID does not.
+    private static func name(_ id: CGDirectDisplayID) -> String {
+        guard let uuid = unsafe CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
+            let text = CFUUIDCreateString(nil, uuid)
+        else { return "display \(id)" }
+        return text as String
+    }
+
+    /// Whether the lock screen is shown.
+    static func isLocked() -> Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    /// Whether Stage Manager is on. It moves windows by itself.
+    static func hasStageManager() -> Bool {
+        UserDefaults(suiteName: "com.apple.WindowManager")?.bool(forKey: "GloballyEnabled") ?? false
     }
 
     /// The position of every window, by number, including windows that are not on screen.
