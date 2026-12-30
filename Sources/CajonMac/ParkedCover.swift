@@ -36,6 +36,8 @@ final class ParkedCover {
         panel.hidesOnDeactivate = false
         panel.canHide = false
         panel.animationBehavior = .none
+        // Otherwise it counts as a dialog, and a window manager moves it.
+        panel.setAccessibilitySubrole(.unknown)
         // It follows the person to another Space, and stays out of Mission Control.
         panel.collectionBehavior = [.transient, .ignoresCycle]
         return panel
