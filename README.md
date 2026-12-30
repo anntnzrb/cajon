@@ -7,9 +7,10 @@ Workspaces for macOS, in the style of dwm and i3, without tiling. Each window li
 - Press Option + 1 to go to workspace 1, and Option + Shift + 1 to send a window there.
 - Send apps to their workspace when they open.
 - Control everything from the command line, and follow every change. Add `--json` for scripts and agents.
+- Give each display its own workspace. The main one switches, and the others stay.
 - Keep every window, even when the program crashes.
 
-It never moves or resizes a window that is on screen. It does not use the native Spaces of macOS, and it does not need System Integrity Protection turned off.
+It leaves your windows where you put them. It resizes one only when it filled a display and goes to another one. It does not use the native Spaces of macOS, and it does not need System Integrity Protection turned off.
 
 ## Status
 
@@ -36,6 +37,7 @@ With Nix, enable the module for [nix-darwin or Home Manager](docs/install.md#nix
 | --- | --- |
 | Option + 0 to 9 | Switch to that workspace |
 | Option + Shift + 0 to 9 | Send the focused window there, and stay |
+| Option + - and Option + Shift + - | The same for workspace 10, which is on the second display |
 | Option + Tab | Return to the previous workspace |
 
 A workspace is a name, not a slot, so there is no fixed number of them. The ones without a shortcut are reachable from the command line.

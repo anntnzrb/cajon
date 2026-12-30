@@ -32,9 +32,10 @@ Everything runs on the main thread, one piece of work at a time.
 | Word | Meaning |
 | --- | --- |
 | **Workspace** | A named set of windows. Each window is in one |
-| **Active** | The workspace on screen. There is always one |
+| **Main display** | The one that macOS puts the menu bar and the origin on. It is the only one that switches workspaces |
+| **Active** | The workspace with the keyboard. There is always one, and a display shows it |
 | **Focused** | The window with the keyboard. There is one or none |
-| **Parked** | Moved almost off screen, because its workspace is not active |
+| **Parked** | Moved almost off screen, because no display shows its workspace |
 | **Set aside** | Minimized, in native fullscreen, a tab behind another one, or in a hidden app. The manager leaves it alone |
 | **Stranded** | Off screen without a record of where it was |
 
@@ -49,13 +50,15 @@ A Space, with a capital S, is the native feature of macOS. cajon does not use it
 5. The leaving windows move to a corner. A strip one point wide stays visible, because macOS moves a window back when nothing is.
 6. The menu bar and the clients get the news.
 
-Windows arrive before others leave, so the screen is never empty on the way. Only the position changes, never the size.
+Windows arrive before others leave, so the screen is never empty on the way. Only the position changes. The size changes only when a window goes [to another display](#displays).
+
+Only the main display switches. When you open the workspace of another display, only the keyboard moves.
 
 ## Windows
 
 - Only standard windows and dialogs of apps with a Dock icon are managed.
 - A rule applies once, when a window first appears. A window that you send stays where you sent it.
-- A window without a rule joins the active workspace. A dialog joins the workspace of its app's last window.
+- A window without a rule joins the workspace of the display where it opens. A dialog joins the workspace of its app's last window.
 - A new window that a rule sends away does not change the workspace. If it takes the keyboard in its first 2 seconds, the focus goes back.
 - Each native tab is a window with its own number, and macOS lists only the front one. A tab that appears exactly where another disappeared takes its workspace.
 - When you focus a parked window from the Dock or with Command + Tab, its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
@@ -65,20 +68,27 @@ Windows arrive before others leave, so the screen is never empty on the way. Onl
 
 ## Displays
 
-All displays show the same active workspace, and each window stays on its display. Connecting or disconnecting a display never changes the workspace of a window.
+The main display shows the workspace that you open. Each other display has one fixed workspace: `10` for the first of them, then `11`. They are ordered by their UUID, so each one keeps its number. `10` is a normal workspace. Without a second display, the main one can open it like any other.
+
+A window is on the display of its workspace. Connecting or disconnecting a display never changes the workspace of a window, only which ones are on screen.
 
 | What happens | Response |
 | --- | --- |
-| A display disconnects | macOS moves its visible windows to another display. Parked windows stay parked, and appear on the main display in the same proportion when you open their workspace |
-| It connects again | Each window returns to where it was with these displays, also if its workspace changed in between |
+| A display connects | It shows its workspace. If it becomes the main one, the open workspace moves to it, and the parked windows go there when you open theirs |
+| A display disconnects | Its workspace is parked. If it was the one with the keyboard, it stays on screen, and the one of the main display is parked |
+| It connects again | Each window returns to where it was with these displays |
+| The main display shows `10` when a second one connects | `10` goes to the second one, and the main one shows the workspace used before |
+| A person drags a window to another display | It joins the workspace of that display. cajon notices it at the next report or command, because macOS does not report the end of a drag |
+| An app does not let its window go to the right display | After two tries, the window stays, and joins the workspace of the display where it is |
+| A window filled its display and goes to another one | It fills the new one, also when it filled only the width or the height. Up to 16 points of difference count as filled |
 | The resolution or the scale changes | The same as a different set of displays. Positions are in points, so a change of pixels alone moves nothing |
-| Displays are rearranged, or another one becomes the main one | A parked window stays with its display |
+| Displays are rearranged, or another one becomes the main one | The same as a different set of displays |
 | Displays are mirrored | They count as one |
 | Every display is off, or the Mac is locked | macOS does not say which windows exist, so cajon forgets none. It checks everything after the displays wake, and within about 10 seconds after you unlock |
 
 cajon knows a display by its UUID, because its number changes with each connection. It remembers the positions for the last 8 sets of displays, also after a restart.
 
-macOS reports a display change several times and moves windows during it. cajon waits until 1 second after the last report, corrects what is wrong, and checks once more at 4 seconds. Until then it does not note new positions, because they can be temporary.
+macOS reports a display change several times and moves windows during it. cajon waits until 1 second after the last report, corrects what is wrong, and checks once more at 4 seconds. Until then it does not note new positions or drags, because they can be temporary.
 
 ## Settings of macOS
 
@@ -117,8 +127,7 @@ All in `~/Library/Application Support/cajon`, readable only by the user:
 
 | File | Contents |
 | --- | --- |
-| `state.json` | Workspaces, and the frames of parked windows |
-| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. A person can edit it, and cajon reads it only when it starts. It then replaces the standard ones. A Nix module that sets rules or shortcuts replaces both. If the file is a link, cajon writes to its target, and refuses a change when the target is read-only |
+| `state.json` | The workspaces, which one the main display shows, and the frames of the windows for each set of displays |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
 | `control.sock.lock` | Shows that a manager is running. Only one can hold it |
@@ -135,7 +144,7 @@ A quit from the menu, a signal, a logout, and Homebrew all return every window f
 
 ## Limits
 
-- All displays share one active workspace.
+- A display beside the main one shows one fixed workspace, and a workspace cannot be assigned to a display.
 - One point of a parked window stays visible in a corner. macOS has no public way to hide one window of another app.
-- It has no tiling, resizing, gaps, borders, animations, sticky windows, or scripting, and its settings are only rules and shortcuts. [Configuration](configuration.md) describes them.
+- It has no tiling, resizing by command, gaps, borders, animations, sticky windows, or scripting, and its settings are only rules and shortcuts. [Configuration](configuration.md) describes them.
 - Zoom keeps its parked window fully off screen, because it moves back otherwise.

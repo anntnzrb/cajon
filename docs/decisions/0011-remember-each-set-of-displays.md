@@ -1,6 +1,6 @@
 # Remember positions for each set of displays
 
-Accepted on 2026-12-29.
+Accepted on 2026-12-29. [Give each display its own workspace](0017-give-each-display-a-workspace.md) replaces the shared workspace.
 
 ## Context
 

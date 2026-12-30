@@ -47,6 +47,8 @@ You now know all the standard shortcuts:
 | --- | --- |
 | Option + 0 to 9 | Opens that workspace |
 | Option + Shift + 0 to 9 | Sends the focused window there. You stay where you are |
+| Option + - (the key after 0) | Opens workspace 10, which is the one of [a second display](#several-displays) |
+| Option + Shift + - | Sends the focused window to workspace 10 |
 | Option + Tab | Opens the previous workspace |
 
 To stop, choose **Quit cajon** in the menu bar. Every window returns to the screen, so you can try it without risk.
@@ -87,7 +89,9 @@ cajon state
 
 ```text
 Workspace 1 is on screen.
-Displays: 1470 x 956
+
+DISPLAY                  WORKSPACE  SIZE
+Built-in Retina Display  1          1470 x 956, main
 
 ID    WORKSPACE  STATE    APP       APP ID              TITLE
 5840  1          focused  Terminal  com.apple.Terminal  zsh
@@ -140,7 +144,7 @@ Know these details:
 - A rule is for the whole app. It cannot look at the title of a window.
 - A dialog follows the last window that you used of its app, not the rule.
 
-An app without a rule opens its windows in the workspace on screen.
+A window of an app without a rule stays where it opens, in the workspace of that display.
 
 ## Change the shortcuts
 
@@ -192,7 +196,7 @@ A window in a closed workspace is *parked*: cajon moves it to a corner of the sc
 
 | Window | What cajon does |
 | --- | --- |
-| Normal window | Parks it and returns it to the same place. It never changes the size |
+| Normal window | Parks it and returns it to the same place. It changes the size only when the window filled a display and [goes to another one](#several-displays) |
 | Dialog | Puts it in the workspace of the last window of its app |
 | Minimized | Leaves it alone. It has a workspace, but does not appear when you open that workspace. When you restore it, it goes to its workspace |
 | In a hidden app (Command + H) | The same as minimized |
@@ -202,13 +206,28 @@ A window in a closed workspace is *parked*: cajon moves it to a corner of the sc
 
 ## Several displays
 
-All displays show the same workspace. When you open workspace 2, every display changes to the windows of 2. Each window stays on its own display.
+Each display shows its own workspace. The *main* display is the one that switches, and every other display keeps one workspace of its own:
 
-- To have a window on the other display, drag it there. cajon remembers the place.
-- When you disconnect a display, its windows move to the display that is left, and keep their workspaces.
-- When you connect the display again, each window returns to its place on it. cajon remembers the last 8 combinations of displays.
+| Display | Workspace |
+| --- | --- |
+| The main one | The one that you open, such as `1` or `web` |
+| The second one | Always `10` |
+| The third one | Always `11`, and so on |
 
-You cannot give a workspace to one display only. [Design](design.md#displays) describes each case in detail.
+So with a monitor as the main display, Option + 0 to 9 changes the monitor, and the laptop does not move. macOS decides which display is the main one, in **System Settings > Displays**.
+
+- To put a window on the second display, drag it there, or press **Option + Shift + -**. It is then in workspace 10.
+- To take it back, drag it, or send it to any other workspace, for example with **Option + Shift + 3**.
+- **Option + -** gives the keyboard to the second display.
+- A window that filled its display fills the new one. Any other window keeps its size.
+
+When you connect a monitor and it becomes the main display, your workspaces go to it, and the laptop shows workspace 10. When you disconnect it:
+
+- Your workspaces return to the laptop, with each window where it was before.
+- The windows of workspace 10 stay together in workspace 10. Press **Option + -** to see them, or choose one with Command + Tab.
+- The workspace that you were using stays on screen, also when it is 10.
+
+When you connect it again, everything returns to its place. cajon remembers the last 8 combinations of displays. [Design](design.md#displays) describes each case in detail.
 
 ## Together with macOS
 
@@ -216,12 +235,12 @@ You cannot give a workspace to one display only. [Design](design.md#displays) de
 | --- | --- |
 | Spaces | Not used. Keep all windows in one Space, and use workspaces instead |
 | Command + Tab and the Dock | Work, and open the workspace of the window |
-| Tiling at the screen edges | Works. A tiled window keeps its size and place |
+| Tiling at the screen edges | Works. A tiled window keeps its place, and its size on the same display |
 | Stage Manager | Turn it off. It moves the same windows |
 | Another window manager | cajon waits until the other one quits, because two of them would fight over the windows |
 | Password fields | While one has the keyboard, macOS can block shortcuts that use only Option and Shift. The commands still work |
 
-cajon does not tile or resize. To resize windows, use the tiling of macOS.
+cajon does not tile. To arrange windows, use the tiling of macOS.
 
 ## Recipes
 
@@ -331,7 +350,7 @@ These things are different:
 
 - There is no tiling, no layout, and no gaps. Your windows stay where you put them.
 - There are no binding modes, and a shortcut cannot start a program.
-- A workspace belongs to all displays, not to one.
+- Only the main display switches workspaces. The other displays keep one each, like the workspaces that i3 assigns to an output.
 - The settings are commands or a small [JSON file](configuration.md#the-settings-file), not a language.
 
 If you want tiling, use one of the others. cajon does not plan to add it.
@@ -346,6 +365,7 @@ cajon doctor
 
 | What you see | What to do |
 | --- | --- |
+| The windows of the laptop disappeared when you disconnected the monitor | They are in workspace 10. Press Option + - |
 | A window disappeared | Find it in `cajon state`, and go to it with `cajon focus` and its number. It is probably in another workspace because of a rule |
 | You want every window back | Quit cajon from the menu bar |
 | A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |

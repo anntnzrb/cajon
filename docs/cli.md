@@ -51,21 +51,24 @@ cajon state
 Shows the workspaces, the windows, and the displays. Use it to find the number of a window or the ID of an app:
 
 ```text
-Workspace 1 is on screen.
-Displays: 1470 x 956
+Workspace 1 has the keyboard. Also on screen: 10.
+
+DISPLAY                  WORKSPACE  SIZE
+LG ULTRAGEAR             1          2560 x 1440, main
+Built-in Retina Display  10         1470 x 956
 
 ID    WORKSPACE  STATE    APP       APP ID              TITLE
 5840  1          focused  Terminal  com.apple.Terminal  zsh
 5702  2          parked   Mail      com.apple.mail      Inbox
 ```
 
-The windows are sorted by workspace, and then by last use. `STATE` is one of these:
+With one display, the first line is `Workspace 1 is on screen.` The windows are sorted by workspace, and then by last use. `STATE` is one of these:
 
 | `STATE` | Meaning |
 | --- | --- |
 | `focused` | It has the keyboard |
-| `visible` | It is in the workspace on screen |
-| `parked` | It is off screen, because its workspace is not on screen |
+| `visible` | It is in a workspace on screen |
+| `parked` | It is off screen, because no display shows its workspace |
 | `set aside` | It is minimized, in native fullscreen, a tab behind another one, or in a hidden app |
 
 With `--json`, it prints the [state](#state).
@@ -81,7 +84,7 @@ cajon workspace previous
 
 <!-- end -->
 
-Opens a workspace, or the one that was open before. The window that you used last there gets the keyboard. If the workspace is already open, nothing changes. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
+Opens a workspace, or the one that was open before. The window that you used last there gets the keyboard. If a display already shows the workspace, only the keyboard goes there. [Several displays](manual.md#several-displays) explains which one shows it. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
 
 ```bash
 cajon workspace web
@@ -100,7 +103,7 @@ cajon send <name> [--window <id>]
 
 <!-- end -->
 
-Sends the focused window to a workspace, and does not open that workspace. If the window leaves the screen, the window that you used before it gets the keyboard. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
+Sends the focused window to a workspace, and does not open that workspace. If another display shows it, the window moves there. The window that you used before it gets the keyboard. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
 
 With `--window`, it sends the window with that number, and leaves the focus alone if it is on another one. In a terminal you need it, because the focused window is the terminal.
 
@@ -138,7 +141,7 @@ cajon events --last <n> [--debug]
 
 <!-- end -->
 
-Without `--last`, it prints the workspace on screen, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. With `--json`, each line is an [event](#events).
+Without `--last`, it prints the workspaces on screen, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. With `--json`, each line is an [event](#events).
 
 ```bash
 cajon events
@@ -245,7 +248,8 @@ With `--json`:
       "fix": "Turn it off in System Settings, Desktop & Dock."
     }
   ],
-  "windows": 7
+  "windows": 7,
+  "displays": 1
 }
 ```
 
@@ -368,11 +372,23 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
   "active": "4",
   "previous": "1",
   "focused": 6011,
-  "workspaces": ["1", "4"],
+  "workspaces": [
+    {
+      "name": "4",
+      "display": "37D8832A-2D66-02CA-B9F7-8F30A301B230",
+      "visible": true,
+      "active": true,
+      "windows": [6011]
+    }
+  ],
   "displays": [
     {
       "id": "37D8832A-2D66-02CA-B9F7-8F30A301B230",
-      "frame": { "x": 0, "y": 0, "width": 1470, "height": 956 }
+      "name": "Built-in Retina Display",
+      "main": true,
+      "workspace": "4",
+      "frame": { "x": 0, "y": 0, "width": 1470, "height": 956 },
+      "usable": { "x": 0, "y": 34, "width": 1470, "height": 922 }
     }
   ],
   "windows": [
@@ -383,6 +399,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
       "title": "WhatsApp",
       "pid": 812,
       "workspace": "4",
+      "display": "37D8832A-2D66-02CA-B9F7-8F30A301B230",
       "focused": true,
       "parked": false,
       "set_aside": false,
@@ -393,9 +410,11 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 ```
 
 - `version` is the version of the running manager. `doctor` has it too. If it is not the version of the command, a warning goes to standard error.
-- `displays` starts with the main one. The `id` stays the same when a display is connected again. Mirrored displays count as one. Every size is in points, not pixels.
+- `active` is the workspace with the keyboard. With several displays, more workspaces are on screen, and `visible` in `workspaces` says which.
+- `workspaces` has those with windows and those on a display, numbers first. `display` is the `id` of the display that shows the workspace, or that would show it. `windows` has the numbers of its windows, in the order of last use.
+- `displays` starts with the main one. `workspace` is what it shows. The `id` stays the same when a display is connected again, and `name` is the one of macOS. `usable` is the part without the menu bar and the Dock. Mirrored displays count as one. Every size is in points, not pixels.
 - The windows are in the order of last use.
-- `parked` means that the window is off screen because its workspace is not active. Its `frame` is where it returns to.
+- `parked` means that the window is off screen because no display shows its workspace. Its `frame` is where it returns to.
 - `set_aside` means that the window is minimized, in native fullscreen, a tab behind another one, or in a hidden app.
 - A value that does not exist is left out. For example, `focused` is missing when no managed window has the keyboard.
 
@@ -463,10 +482,25 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
   "active": "4",
   "previous": "1",
   "focused": 6011,
+  "displays": [
+    { "id": "6B0C88AE-97D5-4910-A1D3-F60ED203258D", "workspace": "4" },
+    { "id": "37D8832A-2D66-02CA-B9F7-8F30A301B230", "workspace": "10" }
+  ],
   "actions": ["park 1159", "restore 6011"]
 }
 ```
 
+- `displays` says which workspace each display shows after the change, the main one first. The entries of version 0.1.0 do not have it.
+- Each of the `actions` starts with what happened to a window, and has its number:
+
+  | Action | Meaning |
+  | --- | --- |
+  | `park 1159` | It left the screen |
+  | `restore 6011` | It returned to the screen |
+  | `move 6011` | It moved to the display of its workspace, or to its size there |
+  | `assign 6011 10` | A person dragged it to another display, so it joined that workspace |
+
+- A change of the displays is always an event, with the trigger `displays changed`.
 - `cause` is `shortcut`, `client`, `macos`, or `manager`.
 - `seq` grows by one. If a number is missing, read the state again.
 - `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration:

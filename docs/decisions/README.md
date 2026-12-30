@@ -18,3 +18,4 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Document the settings file](0014-document-the-settings-file.md)
 - [Check the documents against the program](0015-check-the-documents.md)
 - [Print text for people and JSON on request](0016-print-text-for-people.md)
+- [Give each display its own workspace](0017-give-each-display-a-workspace.md)

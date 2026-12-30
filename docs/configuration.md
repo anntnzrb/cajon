@@ -57,7 +57,7 @@ A shortcut can run one of these commands:
 
 | Command | What it does |
 | --- | --- |
-| `workspace <name>` | Opens a workspace |
+| `workspace <name>` | Opens a workspace. `10` is the one of [the second display](manual.md#several-displays) |
 | `workspace previous` | Opens the workspace that was open before |
 | `send <name>` | Sends the focused window to a workspace, and stays |
 
@@ -123,6 +123,7 @@ This is the file with the settings that cajon starts with:
     "option+7": "workspace 7",
     "option+8": "workspace 8",
     "option+9": "workspace 9",
+    "option+minus": "workspace 10",
     "option+shift+0": "send 0",
     "option+shift+1": "send 1",
     "option+shift+2": "send 2",
@@ -133,6 +134,7 @@ This is the file with the settings that cajon starts with:
     "option+shift+7": "send 7",
     "option+shift+8": "send 8",
     "option+shift+9": "send 9",
+    "option+shift+minus": "send 10",
     "option+tab": "workspace previous"
   }
 }
