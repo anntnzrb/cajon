@@ -59,7 +59,7 @@ package final class Runner {
         }
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        menu = MenuBar { [weak self] in self?.quit() }
+        menu = MenuBar(source: menuSource())
         manager.onEntry = { [weak self] entry in self?.publish(entry) }
         manager.onChange = { [weak self] in self?.updateMenu() }
         quitOnSignals()
@@ -98,9 +98,49 @@ package final class Runner {
     }
 
     private func updateMenu() {
-        let problem = manager.problem
-        menu?.show(
-            workspace: manager.standby == nil ? manager.state.active.name : nil, problem: problem)
+        menu?.show(manager.menuTitle())
+    }
+
+    private func menuSource() -> MenuBar.Source {
+        MenuBar.Source(
+            content: { [weak self] in self?.manager.menuContent() },
+            problems: { [weak self] in self?.manager.diagnose().problems ?? [] },
+            windows: { [weak self] in self?.manager.menuWindows() ?? [] },
+            perform: { [weak self] command in
+                // The journal has the reason when it is refused, for example for a closed window.
+                _ = try? self?.manager.perform(
+                    command, cause: "menu", trigger: Request.command(command).line)
+            },
+            reload: { [weak self] in
+                // The menu bar then shows the mistake.
+                _ = try? self?.manager.reload(cause: "menu", trigger: Request.reload.line)
+            },
+            openSettings: { [weak self] in self?.openSettings() },
+            copyReport: { [weak self] in self?.copyReport() },
+            quit: { [weak self] in self?.quit() })
+    }
+
+    private func openSettings() {
+        do {
+            let file = try manager.settingsFileToEdit()
+            if !NSWorkspace.shared.open(file) {
+                // No app opens JSON on this Mac.
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            }
+        } catch {
+            Log.error("cannot write the settings file: \(error)")
+        }
+    }
+
+    /// What a bug report needs: the diagnosis and the last changes. It has no window titles.
+    private func copyReport() {
+        let system = ProcessInfo.processInfo.operatingSystemVersionString
+        let entries = manager.journal.entries.suffix(20).map { line($0, debug: true) }
+        let lines = [encoded(manager.diagnose())] + entries
+        let text = lines.map { String(decoding: $0, as: UTF8.self) }.joined()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(
+            "cajon \(version), macOS \(system)\n\(text)", forType: .string)
     }
 
     private func askForPermission() {
@@ -272,21 +312,6 @@ package final class Runner {
         } catch {
             Log.error("cannot encode a reply: \(error)")
             return Data(#"{"error":"internal","ok":false}"#.utf8) + Data("\n".utf8)
-        }
-    }
-}
-
-extension Manager {
-    /// The most important problem, in a few words, for the menu bar.
-    var problem: String? {
-        switch standby {
-        case .noPermission: "Needs permission to control windows"
-        case .otherManager(let name): "Waiting for \(name) to quit"
-        case .repeatedCrashes: "Stopped after repeated crashes"
-        case nil:
-            cannotSave
-                ? "Cannot write its files"
-                : System.secureInputHolder().map { "\($0) blocks the shortcuts" }
         }
     }
 }

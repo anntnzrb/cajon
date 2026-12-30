@@ -139,6 +139,16 @@ final class Manager {
         declaredFile = file
     }
 
+    /// The file with the settings. Without one, it writes the current settings first.
+    func settingsFileToEdit() throws -> URL {
+        if let declaredFile { return declaredFile }
+        let file = environment.storage.settingsFile
+        if !FileManager.default.fileExists(atPath: file.path) {
+            try environment.storage.save(SettingsText(settings))
+        }
+        return file
+    }
+
     /// Reads the settings file again. With a mistake in it, the old settings stay.
     func reload(cause: String, trigger: String) throws {
         var failure: (any Error)?
@@ -1033,6 +1043,53 @@ final class Manager {
             cannotSave = true
             return false
         }
+    }
+
+    // MARK: - The menu bar
+
+    func menuTitle() -> MenuBar.Title {
+        guard standby == nil else { return MenuBar.Title(parts: [], hasProblem: true) }
+        let parts = zip(System.layout().displays, state.shown).map { display, workspace in
+            MenuBar.Title.Part(
+                workspace: workspace.name, display: display.name,
+                isActive: workspace == state.active)
+        }
+        return MenuBar.Title(
+            parts: parts,
+            hasProblem: cannotSave || settingsMistake != nil || System.secureInputHolder() != nil)
+    }
+
+    /// `nil` while it is not managing windows.
+    func menuContent() -> MenuContent? {
+        guard standby == nil else { return nil }
+        // Otherwise a window that was dragged a moment ago is in the wrong place of the list.
+        work(cause: "macos", trigger: "windows changed") {}
+        return MenuContent(
+            state: state, shortcuts: settings.shortcuts,
+            displays: System.layout().displays.map(\.name)
+        ) { appName(of: $0) }
+    }
+
+    /// The windows by workspace. In each one, the most recently used first.
+    func menuWindows() -> [(workspace: String, windows: [(id: WindowID, title: String)])] {
+        Set(state.windows.values.map(\.workspace)).sorted().map { workspace in
+            let ids = state.focusOrder.filter { state.windows[$0]?.workspace == workspace }
+            return (workspace.name, ids.map { (id: $0, title: menuTitle(of: $0)) })
+        }
+    }
+
+    private func menuTitle(of id: WindowID) -> String {
+        let app = appName(of: id) ?? "Unknown app"
+        guard let window = tracked[id], let owner = apps[window.pid],
+            let title = call("title", owner, window: id, { try window.element.title() }),
+            !title.isEmpty
+        else { return app }
+        let limit = 60
+        return "\(app) – \(title.count > limit ? title.prefix(limit) + "…" : title)"
+    }
+
+    private func appName(of id: WindowID) -> String? {
+        tracked[id].flatMap { apps[$0.pid]?.info.name }
     }
 
     // MARK: - Reports

@@ -241,6 +241,44 @@
             manager.stop()
         }
 
+        func theMenuSwitchesSendsAndFocuses() async throws {
+            let manager = try await startedManager()
+            let menu = MenuBar(
+                source: .init(
+                    content: { manager.menuContent() }, problems: { [.stageManager] },
+                    windows: { manager.menuWindows() },
+                    perform: { _ = try? manager.perform($0, cause: "menu", trigger: "test") },
+                    reload: {}, openSettings: {}, copyReport: {}, quit: {}))
+            menu.show(manager.menuTitle())
+            func choose(_ prefix: String, in submenu: String? = nil) {
+                menu.menuNeedsUpdate(menu.menu)
+                var chosen = menu.menu
+                if let submenu {
+                    guard let found = chosen.items.first(where: { $0.title == submenu })?.submenu
+                    else { return expect(false, "no menu \(submenu)") }
+                    chosen = found
+                    chosen.delegate?.menuNeedsUpdate?(chosen)
+                }
+                guard let index = chosen.items.firstIndex(where: { $0.title.hasPrefix(prefix) })
+                else { return expect(false, "no item \(prefix) in \(chosen.items.map(\.title))") }
+                chosen.performActionForItem(at: index)
+            }
+            try manager.run("send web --window \(id(0))")
+            choose("web")
+            try await settle()
+            expect([isReachable(0), isReachable(1), isReachable(2)] == [true, false, false])
+            choose("Test – cajon test", in: "Windows")
+            expect(manager.state.focused != nil)
+            try manager.run("focus \(id(0))")
+            choose("5", in: "Send Window To")
+            try await settle()
+            expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "5")
+            expect(!isReachable(0))
+            expect(menu.menu.items.first?.title.hasPrefix("Stage Manager is on") == true)
+            expect(menu.menu.items.last?.title == "Quit cajon")
+            manager.stop()
+        }
+
         /// Serves its own windows, to try the commands without the permission.
         func serve() -> Never {
             for (window, title) in zip(windows, ["Invoice.pdf", "Budget 2027", "Team chat"]) {
@@ -730,6 +768,7 @@
                 "aChangedRuleAppliesAtOnceAndAfterARestart",
                 WindowTests.aChangedRuleAppliesAtOnceAndAfterARestart
             ),
+            ("theMenuSwitchesSendsAndFocuses", WindowTests.theMenuSwitchesSendsAndFocuses),
             ("anEditedFileAppliesOnReload", WindowTests.anEditedFileAppliesOnReload),
             ("aNormalQuitIsNotACrash", WindowTests.aNormalQuitIsNotACrash),
             ("aMinimizedWindowIsLeftAlone", WindowTests.aMinimizedWindowIsLeftAlone),
