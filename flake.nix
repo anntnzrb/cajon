@@ -8,6 +8,7 @@
     let
       system = "aarch64-darwin";
       pkgs = nixpkgs.legacyPackages.${system};
+      commit = self.shortRev or self.dirtyShortRev or null;
       module = nixpkgs.lib.evalModules {
         specialArgs = { inherit pkgs; };
         modules = [
@@ -27,7 +28,7 @@
     in
     {
       packages.${system} = rec {
-        default = pkgs.callPackage ./nix/package.nix { };
+        default = pkgs.callPackage ./nix/package.nix { inherit commit; };
         install = pkgs.callPackage ./nix/install.nix { cajon = default; };
         uninstall = pkgs.callPackage ./nix/uninstall.nix { };
       };

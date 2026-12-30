@@ -7,10 +7,12 @@
   apple-sdk_27,
   darwinMinVersionHook,
   cctools,
+  commit ? null,
 }:
 
 let
   versionFile = lib.fileContents ../Sources/CajonProtocol/Version.swift;
+  commitText = if commit == null then "" else commit;
 in
 swiftPackages.stdenv.mkDerivation (finalAttrs: {
   pname = "cajon";
@@ -26,12 +28,9 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
       ../Package.swift
       ../Sources
       ../Tests
-      # The tests compare these with the program.
+      # The tests compare these with the program, and the app carries them.
       ../README.md
-      ../docs/cli.md
-      ../docs/configuration.md
-      ../docs/install.md
-      ../docs/manual.md
+      (lib.fileset.difference ../docs ../docs/research)
     ];
   };
 
@@ -74,13 +73,18 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
     contents="$out/Applications/cajon.app/Contents"
-    mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$out/bin"
+    mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$contents/Resources/docs" "$out/bin"
     ${lib.getExe' cctools "vtool"} \
       -set-build-version macos 27.0 ${lib.versions.majorMinor apple-sdk_27.version} -replace \
       -output "$contents/MacOS/cajon" "$(swiftpmBinPath)/cajon"
     chmod 755 "$contents/MacOS/cajon"
-    substitute Info.plist "$contents/Info.plist" --replace-fail '@VERSION@' '${finalAttrs.version}'
+    substitute Info.plist "$contents/Info.plist" \
+      --replace-fail '@VERSION@' '${finalAttrs.version}' \
+      --replace-fail '@COMMIT@' '${commitText}'
     cp LoginItem.plist "$contents/Library/LaunchAgents/io.github.anntnzrb.cajon.plist"
+    cp README.md "$contents/Resources/README.md"
+    cp docs/*.md "$contents/Resources/docs/"
+    cp -R docs/decisions "$contents/Resources/docs/decisions"
     ln -s "$contents/MacOS/cajon" "$out/bin/cajon"
     runHook postInstall
   '';
@@ -88,7 +92,13 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    [ "$("$out/bin/cajon" --version)" = '${finalAttrs.version}' ]
+    contents="$out/Applications/cajon.app/Contents"
+    expected='${finalAttrs.version}${lib.optionalString (commit != null) " (${commit})"}'
+    [ "$("$out/bin/cajon" --version)" = "$expected" ]
+    diff -r docs "$contents/Resources/docs"
+    cmp README.md "$contents/Resources/README.md"
+    grep -A1 -F '<key>CajonCommit</key>' "$contents/Info.plist" |
+      grep -qF '<string>${commitText}</string>'
     runHook postInstallCheck
   '';
 
