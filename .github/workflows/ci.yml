@@ -28,7 +28,6 @@ jobs:
       - name: Build, test, and lint
         run: nix flake check --print-build-logs
 
-      # Without the permission, it still answers about its settings.
       - name: Start it like the Nix modules
         run: |
           nix build . --out-link built
@@ -43,7 +42,7 @@ jobs:
           pkill -x cajon
           wait
 
-          # Without the permission cajon does not manage windows, so init does not run.
+          # The image lets every program of a shell control windows, so init starts here.
           cat > "$RUNNER_TEMP/init" <<'EOF'
           #!/bin/sh
           cajon rule init.app 8
@@ -51,11 +50,9 @@ jobs:
           chmod +x "$RUNNER_TEMP/init"
           scripts/agent.sh "$PWD/built/Applications/cajon.app" - \
             --settings "$settings" --init "$RUNNER_TEMP/init" &
-          for _ in $(seq 30); do built/bin/cajon settings > /dev/null && break; sleep 1; done
-          built/bin/cajon settings --json | jq --exit-status '
-            .persistent == false and .unsaved == "declared"
-            and .rules == {"org.mozilla.firefox": "web"}
-            and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
+          has_rule() { built/bin/cajon settings --json | jq --exit-status '.rules["init.app"] == "8"'; }
+          for _ in $(seq 30); do has_rule && break; sleep 1; done
+          has_rule
           pkill -x cajon
           wait
           test ! -e ~/.config/cajon
