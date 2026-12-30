@@ -585,6 +585,26 @@
             manager.stop()
         }
 
+        func aWindowThatCannotMoveKeepsTheWorkspaceWhereItIs() async throws {
+            windows[0].close()
+            let stuck = StuckWindow(
+                contentRect: NSRect(x: 200, y: 200, width: 300, height: 180),
+                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            stuck.isReleasedWhenClosed = false
+            stuck.orderFrontRegardless()
+            windows[0] = stuck
+            try await connect()
+            let manager = try await startedManager()
+            stuck.isStuck = true
+            try manager.run("send 10 --window \(id(0))")
+            for _ in 0..<3 { try await checkAgain(manager) }
+            expect(display(0) == 0, "\(position(0))")
+            expect(workspace(0, manager) == "1", workspace(0, manager))
+            let window = manager.report().windows.first { $0.id == id(0) }
+            expect(window?.parked == false)
+            manager.stop()
+        }
+
         func aShortDisconnectionIsNotADrag() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -856,6 +876,23 @@
         }
     }
 
+    /// Ignores every request to move, as some apps do.
+    final class StuckWindow: NSWindow {
+        var isStuck = false
+
+        override func setFrameOrigin(_ point: NSPoint) {
+            if !isStuck { super.setFrameOrigin(point) }
+        }
+
+        override func setFrame(_ frame: NSRect, display: Bool) {
+            if !isStuck { super.setFrame(frame, display: display) }
+        }
+
+        override func setFrameTopLeftPoint(_ point: NSPoint) {
+            if !isStuck { super.setFrameTopLeftPoint(point) }
+        }
+    }
+
     struct Failure: Error {
         let reason: String
         init(_ reason: String) { self.reason = reason }
@@ -955,6 +992,10 @@
             (
                 "aMinimizedWindowReturnsOnTheDisplayWhereItWasSent",
                 WindowTests.aMinimizedWindowReturnsOnTheDisplayWhereItWasSent
+            ),
+            (
+                "aWindowThatCannotMoveKeepsTheWorkspaceWhereItIs",
+                WindowTests.aWindowThatCannotMoveKeepsTheWorkspaceWhereItIs
             ),
             ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
             (
