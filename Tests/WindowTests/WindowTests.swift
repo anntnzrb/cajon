@@ -305,6 +305,28 @@
             manager.stop()
         }
 
+        func theStepsFitAndTheirButtonsWork() async throws {
+            let place = PermissionHelp.place(of: "/Applications/cajon.app")
+            for help in [
+                PermissionHelp.missing(hasSwitch: true, place: place),
+                .missing(hasSwitch: false, place: place),
+                .incomplete("macOS does not let cajon control: Mail, Notes."),
+            ] {
+                var chosen: [String] = []
+                let view = PermissionWindow.view(
+                    help, open: { chosen.append("open") }, later: { chosen.append("later") })
+                view.frame.size = view.fittingSize
+                view.layoutSubtreeIfNeeded()
+                func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+                for label in all(view).compactMap({ $0 as? NSTextField }) {
+                    expect(
+                        label.frame.height >= label.intrinsicContentSize.height, label.stringValue)
+                }
+                for button in all(view).compactMap({ $0 as? NSButton }) { button.performClick(nil) }
+                expect(chosen.sorted() == ["later", "open"], "\(chosen)")
+            }
+        }
+
         func initRunsWhenItManagesAndAgainOnReload() async throws {
             let result = directory.appending(path: "result")
             let program = "#!/bin/sh\necho started >> '\(result.path)'\n"
@@ -985,6 +1007,7 @@
                 WindowTests.aChangedRuleAppliesAtOnceAndAfterARestart
             ),
             ("theMenuSwitchesSendsAndFocuses", WindowTests.theMenuSwitchesSendsAndFocuses),
+            ("theStepsFitAndTheirButtonsWork", WindowTests.theStepsFitAndTheirButtonsWork),
             ("anEditedFileAppliesOnReload", WindowTests.anEditedFileAppliesOnReload),
             (
                 "initRunsWhenItManagesAndAgainOnReload",

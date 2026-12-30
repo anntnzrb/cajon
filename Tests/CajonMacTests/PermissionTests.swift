@@ -1,9 +1,10 @@
-import AppKit
 import CajonProtocol
+import Foundation
 import Testing
 
 @testable import CajonMac
 
+/// The texts. `window-tests` draws them, because that needs a desktop session.
 struct PermissionTests {
     @Test func theStepsAppearOnlyWhenThePermissionIsMissing() {
         #expect(PermissionHelp.needed(for: [], app: nil) == nil)
@@ -36,26 +37,6 @@ struct PermissionTests {
         let help = try #require(PermissionHelp.needed(for: [problem], app: nil))
         #expect(help == .incomplete(problem.message))
         #expect(help.text.contains("Mail"))
-    }
-
-    @Test(arguments: [
-        PermissionHelp.missing(
-            hasSwitch: true, place: PermissionHelp.place(of: "/Applications/cajon.app")),
-        .missing(hasSwitch: false, place: PermissionHelp.place(of: "/Applications/cajon.app")),
-        .incomplete("macOS does not let cajon control: Mail, Notes."),
-    ])
-    func everyTextFitsAndTheButtonsWork(_ help: PermissionHelp) throws {
-        var chosen: [String] = []
-        let view = PermissionWindow.view(
-            help, open: { chosen.append("open") }, later: { chosen.append("later") })
-        view.frame.size = view.fittingSize
-        view.layoutSubtreeIfNeeded()
-        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-        for label in all(view).compactMap({ $0 as? NSTextField }) {
-            #expect(label.frame.height >= label.intrinsicContentSize.height, "\(label.stringValue)")
-        }
-        for button in all(view).compactMap({ $0 as? NSButton }) { button.performClick(nil) }
-        #expect(chosen.sorted() == ["later", "open"])
     }
 
     @Test func aTemporaryCopyIsRecognized() {
