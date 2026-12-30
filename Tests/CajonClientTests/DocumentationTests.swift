@@ -259,6 +259,10 @@ struct DocumentationTests {
     }
 
     private static func check(_ arguments: [String]) throws {
+        if arguments.last == "--help", let name = arguments.first {
+            #expect(arguments.count == 1 || CommandName(rawValue: name) != nil)
+            return
+        }
         switch arguments.first {
         case "guide", "--help", "--version", "run", "unregister", "check-settings":
             return

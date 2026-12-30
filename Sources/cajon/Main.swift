@@ -10,6 +10,8 @@ struct Main {
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
         switch (arguments.first.flatMap(CommandName.init), arguments.dropFirst()) {
+        case (let command?, let options) where options.contains("--help") || options.contains("-h"):
+            print(command.help)
         case (.run, []):
             prepareForLaunchd()
             Runner.shared.run()
@@ -26,6 +28,11 @@ struct Main {
             Runner.shared.run()
         case (nil, _) where [[], ["--help"], ["-h"], ["help"]].contains(arguments):
             print(CommandName.help)
+        case (nil, let options) where arguments.first == "help" && options.count == 1:
+            guard let command = CommandName(rawValue: arguments[1]) else {
+                exit(Client.send([arguments[1]]))
+            }
+            print(command.help)
         case (.unregister, []):
             exit(LoginItem.unregister() ? 0 : 1)
         case (.guide, []):
