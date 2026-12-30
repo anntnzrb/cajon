@@ -286,6 +286,7 @@ With `--json`:
 | `shortcuts_refused` | macOS refused some shortcuts, usually because another app has them |
 | `stage_manager` | Stage Manager is on |
 | `not_saved` | cajon cannot write its files, so it leaves windows on screen |
+| `invalid_settings` | The settings file has a mistake, so the old settings stay |
 | `apps_not_allowed` | macOS does not let cajon control some apps |
 | `apps_not_answering` | Some apps are frozen. cajon tries again by itself |
 | `windows_misplaced` | Some windows did not move where they had to |
