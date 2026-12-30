@@ -571,6 +571,20 @@
             manager.stop()
         }
 
+        func aMinimizedWindowReturnsOnTheDisplayWhereItWasSent() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            windows[0].miniaturize(nil)
+            try await settle(seconds: 1.5)
+            try manager.run("send 10 --window \(id(0))")
+            windows[0].deminiaturize(nil)
+            try await settle(seconds: 2.5)
+            manager.noteWindows()
+            expect(workspace(0, manager) == "10", workspace(0, manager))
+            expect(display(0) == 1, "\(position(0))")
+            manager.stop()
+        }
+
         func aShortDisconnectionIsNotADrag() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -938,6 +952,10 @@
             ),
             ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
             ("aRuleMovesAnOpenWindowWhenItStarts", WindowTests.aRuleMovesAnOpenWindowWhenItStarts),
+            (
+                "aMinimizedWindowReturnsOnTheDisplayWhereItWasSent",
+                WindowTests.aMinimizedWindowReturnsOnTheDisplayWhereItWasSent
+            ),
             ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
             (
                 "aWindowFilledJustBeforeItIsSentFillsTheOtherDisplay",
