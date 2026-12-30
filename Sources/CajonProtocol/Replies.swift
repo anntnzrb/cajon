@@ -2,8 +2,8 @@ package import CajonCore
 package import Foundation
 
 /// The reply to `state`, `workspace`, `send`, and `focus`.
-package struct StateReport: Encodable {
-    package struct WindowReport: Encodable {
+package struct StateReport: Codable {
+    package struct WindowReport: Codable {
         package let id: UInt32
         package let appId: String
         package let app: String
@@ -34,7 +34,7 @@ package struct StateReport: Encodable {
         }
     }
 
-    package struct DisplayReport: Encodable {
+    package struct DisplayReport: Codable {
         /// The same each time the display is connected.
         package let id: String
         package let frame: WindowFrame
@@ -45,9 +45,9 @@ package struct StateReport: Encodable {
         }
     }
 
-    package let ok = true
+    package let ok: Bool
     /// The version of the running manager, which can be older than the command.
-    package let version = CajonProtocol.version
+    package let version: String
     package let active: String
     package let previous: String?
     package let focused: UInt32?
@@ -61,6 +61,8 @@ package struct StateReport: Encodable {
         active: String, previous: String?, focused: UInt32?, workspaces: [String],
         displays: [DisplayReport], windows: [WindowReport]
     ) {
+        ok = true
+        version = CajonProtocol.version
         self.active = active
         self.previous = previous
         self.focused = focused
@@ -71,9 +73,9 @@ package struct StateReport: Encodable {
 }
 
 /// The reply to `settings`, `rule`, and `bind`.
-package struct SettingsReport: Encodable {
-    package let ok = true
-    package let version = CajonProtocol.version
+package struct SettingsReport: Codable {
+    package let ok: Bool
+    package let version: String
     package let rules: [String: String]
     package let shortcuts: [String: String]
     /// Whether a change stays after a restart.
@@ -81,6 +83,8 @@ package struct SettingsReport: Encodable {
 
     package init(_ settings: Settings, persistent: Bool) {
         let text = SettingsText(settings)
+        ok = true
+        version = CajonProtocol.version
         self.persistent = persistent
         rules = text.rules
         shortcuts = text.shortcuts
@@ -166,8 +170,8 @@ package struct Refusal: Encodable {
 }
 
 /// The reply to `doctor`.
-package struct Diagnosis: Encodable {
-    package struct Problem: Encodable {
+package struct Diagnosis: Codable {
+    package struct Problem: Codable {
         /// What can be wrong. `docs/cli.md` lists each one.
         package enum Code: String, CaseIterable, Sendable {
             case notRunning = "not_running"
@@ -215,7 +219,7 @@ package struct Diagnosis: Encodable {
     }
 
     package let ok: Bool
-    package let version = CajonProtocol.version
+    package let version: String
     package let status: String
     package let problems: [Problem]
     package let windows: Int
@@ -223,6 +227,7 @@ package struct Diagnosis: Encodable {
 
     package init(ok: Bool, status: String, problems: [Problem], windows: Int, lastCrash: Date?) {
         self.ok = ok
+        version = CajonProtocol.version
         self.status = status
         self.problems = problems
         self.windows = windows
