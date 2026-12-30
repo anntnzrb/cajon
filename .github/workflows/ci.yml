@@ -33,14 +33,32 @@ jobs:
         run: |
           nix build . --out-link built
           settings="$(nix build .#checks.aarch64-darwin.settings --no-link --print-out-paths)"
-          scripts/agent.sh "$PWD/built/Applications/cajon.app" - "$settings" &
+          scripts/agent.sh "$PWD/built/Applications/cajon.app" - --settings "$settings" &
           for _ in $(seq 30); do built/bin/cajon settings > /dev/null && break; sleep 1; done
           built/bin/cajon rule test.app 7
           built/bin/cajon settings --json | jq --exit-status '
-            .persistent == false and .rules == {"org.mozilla.firefox": "web", "test.app": "7"}
+            .persistent == false and .unsaved == "declared"
+            and .rules == {"org.mozilla.firefox": "web", "test.app": "7"}
             and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
           pkill -x cajon
           wait
+
+          # Without the permission cajon does not manage windows, so init does not run.
+          cat > "$RUNNER_TEMP/init" <<'EOF'
+          #!/bin/sh
+          cajon rule init.app 8
+          EOF
+          chmod +x "$RUNNER_TEMP/init"
+          scripts/agent.sh "$PWD/built/Applications/cajon.app" - \
+            --settings "$settings" --init "$RUNNER_TEMP/init" &
+          for _ in $(seq 30); do built/bin/cajon settings > /dev/null && break; sleep 1; done
+          built/bin/cajon settings --json | jq --exit-status '
+            .persistent == false and .unsaved == "declared"
+            and .rules == {"org.mozilla.firefox": "web"}
+            and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
+          pkill -x cajon
+          wait
+          test ! -e ~/.config/cajon
           test ! -e ~/Library/"Application Support"/cajon/settings.json
 
   windows:
