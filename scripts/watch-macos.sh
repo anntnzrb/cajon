@@ -35,9 +35,8 @@ gh label create macos --force --color 1d76db \
   --description "A new macOS version to test" >/dev/null
 while read -r version build kind; do
   title="macOS $version"
-  line="\`$build\` is out: macOS $version${kind:+ $kind}."
-  issue="$(gh issue list --label macos --state all --limit 500 --json number,title,state,body,comments |
-    jq --compact-output --arg title "$title" 'map(select(.title == $title)) | first // empty')"
+  issue="$(jq --compact-output --arg title "$title" \
+    'map(select(.title == $title)) | min_by(.number) // empty' <<<"$issues")"
   if [ -z "$issue" ]; then
     notes="macos-$(cut -d. -f1,2 <<<"$version" | tr . _)-release-notes"
     gh issue create --title "$title" --label macos --assignee "$GITHUB_REPOSITORY_OWNER" --body "$line
