@@ -12,8 +12,6 @@ First quit other window managers, and stop them from starting at login. Two of t
 
 ## Homebrew
 
-The cask appears with the first release, which is not published yet.
-
 ```bash
 brew install anntnzrb/tap/cajon
 open -a cajon

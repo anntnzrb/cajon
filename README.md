@@ -19,7 +19,7 @@ It needs macOS 27.2 or later on Apple silicon, and the permission to control win
 
 ## Install
 
-With Homebrew, from the first release on, which is not published yet:
+With Homebrew:
 
 ```bash
 brew install anntnzrb/tap/cajon
