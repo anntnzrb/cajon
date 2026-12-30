@@ -13,6 +13,8 @@ package enum Text {
             case .state: state(try decoder.decode(StateReport.self, from: line))
             case .command: []
             case .settings: settings(try decoder.decode(SettingsReport.self, from: line))
+            case .reload:
+                reloaded(try decoder.decode(SettingsReport.self, from: line))
             case .change(let change):
                 changed(change, try decoder.decode(SettingsReport.self, from: line))
             case .doctor: diagnosis(try decoder.decode(Diagnosis.self, from: line))
@@ -72,8 +74,18 @@ package enum Text {
             + (report.persistent ? [] : ["", temporary])
     }
 
+    private static func reloaded(_ report: SettingsReport) -> [String] {
+        func count(_ entries: [String: String], _ name: String) -> String {
+            "\(entries.count) \(name)\(entries.count == 1 ? "" : "s")"
+        }
+        return [
+            "Read the settings again: \(count(report.rules, "rule")) and "
+                + "\(count(report.shortcuts, "shortcut"))."
+        ]
+    }
+
     private static let temporary =
-        "A change lasts until cajon restarts, because a Nix module or `--settings` sets these."
+        "A change lasts until cajon restarts or reloads, because a Nix module or `--settings` sets these."
 
     private static func changed(_ change: Change, _ report: SettingsReport) -> [String] {
         let text =

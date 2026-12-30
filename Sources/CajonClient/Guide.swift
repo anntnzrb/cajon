@@ -56,6 +56,7 @@ package enum Guide {
         cajon bind option+b workspace web --json
         cajon bind option+shift+b send web --json
         cajon bind option+b --remove --json
+        cajon reload --json
         ```
 
         - A rule chooses the workspace of the windows that an app opens from now on. Use `send` for
@@ -65,6 +66,8 @@ package enum Guide {
           `0` to `9`, `f1` to `f20`, `tab`, `space`, `return`, `escape`, `delete`, `left`, `right`,
           `up`, `down`, `home`, `end`, `pageup`, `pagedown`, `minus`, `equal`, `leftbracket`,
           `rightbracket`, `semicolon`, `quote`, `comma`, `period`, `slash`, `backslash`, and `grave`.
+        - `reload` reads the settings file again after someone edited it. With a mistake in the file,
+          the old settings stay.
         - Changes apply at once. With `persistent: true` in `settings`, they stay after a restart.
           Otherwise a Nix module owns the settings, so change them there to keep them.
 

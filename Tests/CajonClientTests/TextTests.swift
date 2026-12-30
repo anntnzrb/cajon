@@ -100,6 +100,12 @@ struct TextTests {
         #expect(try text("rule a.b web", lost).contains("until cajon restarts"))
     }
 
+    @Test func aReloadSaysHowMuchItRead() throws {
+        #expect(
+            try text("reload", SettingsReport(.standard, persistent: true))
+                == "Read the settings again: 0 rules and 23 shortcuts.")
+    }
+
     @Test func settingsAreTwoLists() throws {
         let text = try text("settings", SettingsReport(.standard, persistent: true))
         #expect(text.hasPrefix("Rules:\n  none\n\nShortcuts:\n  option+0            workspace 0\n"))
