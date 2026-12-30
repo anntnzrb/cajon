@@ -150,10 +150,11 @@ package struct Refusal: Encodable {
     package let message: String
     private let reason: Reason?
 
-    package init(_ error: String) {
+    /// The client gives a message that names the mistake. The others have the one of the reason.
+    package init(_ error: String, message: String? = nil) {
         self.error = error
         reason = Reason(rawValue: error)
-        message = reason?.message ?? "The request failed."
+        self.message = message ?? reason?.message ?? "The request failed."
     }
 
     /// The HTTP status.
