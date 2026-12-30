@@ -1,3 +1,11 @@
+/// What a shortcut does.
+public enum Binding: Equatable, Sendable {
+    /// Change the windows.
+    case command(Command)
+    /// Start a program, with a line for the shell. Only the settings file can say this.
+    case program(String)
+}
+
 /// The rules and the shortcuts. A client can change them while the program runs.
 public struct Settings: Equatable, Sendable {
     /// The workspace that is active when the manager starts for the first time.
@@ -5,7 +13,9 @@ public struct Settings: Equatable, Sendable {
     /// The workspace for the new windows of each app, by bundle ID in lowercase.
     public var rules: [String: Workspace]
     /// What each shortcut does.
-    public var shortcuts: [Shortcut: Command]
+    public var shortcuts: [Shortcut: Binding]
+    /// Whether the program asks once a day for a newer version.
+    public var checksForUpdates: Bool
 
     /// The settings of the program until someone changes one.
     public static let standard = Settings(
@@ -13,19 +23,27 @@ public struct Settings: Equatable, Sendable {
         // Which app goes where is up to the person.
         rules: [:],
         shortcuts: (0...9).reduce(
-            into: [Shortcut(modifiers: [.option], key: "tab"): Command.previous]
+            into: [Shortcut(modifiers: [.option], key: "tab"): Binding.command(.previous)]
         ) { shortcuts, number in
             guard let workspace = Workspace(String(number)) else { return }
             let key = String(number)
-            shortcuts[Shortcut(modifiers: [.option], key: key)] = .workspace(workspace)
-            shortcuts[Shortcut(modifiers: [.option, .shift], key: key)] = .send(workspace, nil)
+            shortcuts[Shortcut(modifiers: [.option], key: key)] = .command(
+                .workspace(workspace))
+            shortcuts[Shortcut(modifiers: [.option, .shift], key: key)] = .command(
+                .send(workspace, nil))
         }
         .merging(
             // The second display, with the key after 0.
             Workspace.ofOtherDisplays(1).flatMap { workspace in
                 [
-                    (Shortcut(modifiers: [.option], key: "minus"), .workspace(workspace)),
-                    (Shortcut(modifiers: [.option, .shift], key: "minus"), .send(workspace, nil)),
+                    (
+                        Shortcut(modifiers: [.option], key: "minus"),
+                        .command(.workspace(workspace))
+                    ),
+                    (
+                        Shortcut(modifiers: [.option, .shift], key: "minus"),
+                        .command(.send(workspace, nil))
+                    ),
                 ]
             }
         ) { $1 }
@@ -33,18 +51,21 @@ public struct Settings: Equatable, Sendable {
 
     /// Creates settings with other values.
     public init(
-        initialWorkspace: Workspace, rules: [String: Workspace], shortcuts: [Shortcut: Command]
+        initialWorkspace: Workspace, rules: [String: Workspace], shortcuts: [Shortcut: Binding],
+        checksForUpdates: Bool = true
     ) {
         self.initialWorkspace = initialWorkspace
         self.rules = rules
         self.shortcuts = shortcuts
+        self.checksForUpdates = checksForUpdates
     }
 
     /// Makes one change.
     public mutating func apply(_ change: Change) {
         switch change {
         case .rule(let appID, let workspace): rules[appID.name] = workspace
-        case .shortcut(let shortcut, let command): shortcuts[shortcut] = command
+        case .shortcut(let shortcut, let command):
+            shortcuts[shortcut] = command.map(Binding.command)
         }
     }
 }
