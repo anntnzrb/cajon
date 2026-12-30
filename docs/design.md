@@ -17,7 +17,7 @@ The server is `cajon run`. It owns the windows. Every other command is a client:
 | Target | Contents |
 | --- | --- |
 | `CajonCore` | Workspaces, windows, rules, commands, and geometry. It imports nothing, so its tests need no display |
-| `CajonProtocol` | What both sides share: requests, replies, events, HTTP, JSON, the OpenAPI description, the version, and the address of the socket |
+| `CajonProtocol` | What both sides share: requests, replies, events, HTTP, JSON, the list of commands with their help, the OpenAPI description, the version, and the address of the socket |
 | `CajonClient` | Sends a request, prints the reply, and gives the exit status. It also has the guide |
 | `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, and files |
 | `MacPrivate` | The declaration of the only private call, `_AXUIElementGetWindow`, which gives a window its number |

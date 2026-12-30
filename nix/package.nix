@@ -26,7 +26,8 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
       ../Package.swift
       ../Sources
       ../Tests
-      # The tests check the examples.
+      # The tests compare these with the program.
+      ../README.md
       ../docs/cli.md
       ../docs/configuration.md
       ../docs/install.md

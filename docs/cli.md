@@ -4,13 +4,31 @@ This page describes every command. [The manual](manual.md) shows how to use them
 
 `cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run`, `check-settings`, `guide`, and `unregister` prints JSON, one object per line. Add `| jq` to read it more easily.
 
-| To | Use |
+<!-- generated: commands -->
+
+| Command | Effect |
 | --- | --- |
-| Look at the windows | [`state`](#cajon-state), [`events`](#cajon-events) |
-| Move between workspaces and windows | [`workspace`](#cajon-workspace), [`send`](#cajon-send), [`focus`](#cajon-focus) |
-| Change the settings | [`settings`](#cajon-settings), [`rule`](#cajon-rule), [`bind`](#cajon-bind), [`check-settings`](#cajon-check-settings) |
-| Get help | [`doctor`](#cajon-doctor), [`guide`](#cajon-guide), `cajon --help`, `cajon --version` |
-| Start, connect, and remove | [`run`](#cajon-run), [`api`](#cajon-api), [`unregister`](#cajon-unregister) |
+| [`cajon state`](#cajon-state) | Show the workspaces, the windows, and the displays |
+| [`cajon workspace <name>`](#cajon-workspace) | Open a workspace |
+| [`cajon workspace previous`](#cajon-workspace) | Open the workspace that was open before |
+| [`cajon send <name> [--window <id>]`](#cajon-send) | Send a window, or the focused one, to a workspace |
+| [`cajon focus <id>`](#cajon-focus) | Focus a window, and open its workspace |
+| [`cajon events [--debug]`](#cajon-events) | Follow the changes until stopped |
+| [`cajon events --last <n> [--debug]`](#cajon-events) | Print only the last changes |
+| [`cajon settings`](#cajon-settings) | Show the rules and the shortcuts |
+| [`cajon rule <app-id> <workspace>`](#cajon-rule) | Choose the workspace for the new windows of an app |
+| [`cajon rule <app-id> --remove`](#cajon-rule) | Remove that choice |
+| [`cajon bind <shortcut> <command>`](#cajon-bind) | Choose what a shortcut does, such as option+b |
+| [`cajon bind <shortcut> --remove`](#cajon-bind) | Remove a shortcut |
+| [`cajon check-settings <file>`](#cajon-check-settings) | Check a file with settings |
+| [`cajon doctor`](#cajon-doctor) | Say what is wrong and how to fix it |
+| [`cajon guide`](#cajon-guide) | Explain to an agent how to use it, with examples |
+| [`cajon api <operation> [--data <json>] [--param <name>=<value>]`](#cajon-api) | Call the HTTP API. `api openapi` describes it |
+| [`cajon api <method> <path> [--data <json>] [--param <name>=<value>]`](#cajon-api) | The same, by method and path |
+| [`cajon run [--settings <file>]`](#cajon-run) | Manage windows until told to quit |
+| [`cajon unregister`](#cajon-unregister) | Remove the login item and the permission, before you delete the app |
+
+<!-- end -->
 
 In the descriptions, replace the words in `<angle brackets>`. The parts in `[square brackets]` are optional.
 
@@ -20,9 +38,13 @@ A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not
 
 ### cajon state
 
+<!-- generated: cajon state -->
+
 ```text
 cajon state
 ```
+
+<!-- end -->
 
 Shows the workspaces, the windows, and the displays. [State](#state) describes the reply. Use it to find the number of a window or the ID of an app:
 
@@ -32,10 +54,14 @@ cajon state | jq -r '.windows[] | "\(.id)  \(.workspace)  \(.app_id)  \(.title)"
 
 ### cajon workspace
 
+<!-- generated: cajon workspace -->
+
 ```text
 cajon workspace <name>
 cajon workspace previous
 ```
+
+<!-- end -->
 
 Opens a workspace, or the one that was open before. The window that you used last there gets the keyboard. If the workspace is already open, nothing changes. It prints the new [state](#state).
 
@@ -48,9 +74,13 @@ cajon workspace previous
 
 ### cajon send
 
+<!-- generated: cajon send -->
+
 ```text
 cajon send <name> [--window <id>]
 ```
+
+<!-- end -->
 
 Sends the focused window to a workspace, and does not open that workspace. If the window leaves the screen, the window that you used before it gets the keyboard. It prints the new [state](#state).
 
@@ -65,9 +95,13 @@ It is refused with `no_focused_window` when no managed window has the keyboard, 
 
 ### cajon focus
 
+<!-- generated: cajon focus -->
+
 ```text
 cajon focus <id>
 ```
+
+<!-- end -->
 
 Gives the keyboard to a window, and opens its workspace if needed. It prints the new [state](#state).
 
@@ -77,10 +111,14 @@ cajon focus 6011
 
 ### cajon events
 
+<!-- generated: cajon events -->
+
 ```text
 cajon events [--debug]
 cajon events --last <n> [--debug]
 ```
+
+<!-- end -->
 
 Without `--last`, it prints the state, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. [Events](#events) describes the lines.
 
@@ -91,18 +129,26 @@ cajon events --last 20 --debug
 
 ### cajon settings
 
+<!-- generated: cajon settings -->
+
 ```text
 cajon settings
 ```
+
+<!-- end -->
 
 Shows the rules, the shortcuts, and whether a change stays after a restart. [Settings](#settings) describes the reply.
 
 ### cajon rule
 
+<!-- generated: cajon rule -->
+
 ```text
 cajon rule <app-id> <workspace>
 cajon rule <app-id> --remove
 ```
+
+<!-- end -->
 
 Chooses the workspace for the new windows of an app, or removes that choice. The windows that are already open stay where they are. It prints the new [settings](#settings).
 
@@ -113,10 +159,14 @@ cajon rule org.mozilla.firefox --remove
 
 ### cajon bind
 
+<!-- generated: cajon bind -->
+
 ```text
 cajon bind <shortcut> <command>
 cajon bind <shortcut> --remove
 ```
+
+<!-- end -->
 
 Chooses what a shortcut does, or gives its keys back to the apps. It replaces what the shortcut did before. The command is `workspace`, `send`, or `focus`, with its arguments. It prints the new [settings](#settings).
 
@@ -130,9 +180,13 @@ cajon bind option+b --remove
 
 ### cajon check-settings
 
+<!-- generated: cajon check-settings -->
+
 ```text
 cajon check-settings <file>
 ```
+
+<!-- end -->
 
 Checks a file for `cajon run --settings`, or [`settings.json`](configuration.md#the-settings-file) after you edit it. It prints nothing and exits with 0 when the file is valid. Otherwise it names the first mistake and exits with 2. It works without the manager.
 
@@ -142,9 +196,13 @@ cajon check-settings ~/Library/"Application Support"/cajon/settings.json
 
 ### cajon doctor
 
+<!-- generated: cajon doctor -->
+
 ```text
 cajon doctor
 ```
+
+<!-- end -->
 
 Says what is wrong and how to fix it. It also works when the manager is not running:
 
@@ -166,6 +224,8 @@ Says what is wrong and how to fix it. It also works when the manager is not runn
 
 `status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started.
 
+<!-- generated: problems -->
+
 | `code` | Meaning |
 | --- | --- |
 | `not_running` | The manager is not running |
@@ -180,20 +240,30 @@ Says what is wrong and how to fix it. It also works when the manager is not runn
 | `apps_not_answering` | Some apps are frozen. cajon tries again by itself |
 | `windows_misplaced` | Some windows did not move where they had to |
 
+<!-- end -->
+
 ### cajon guide
+
+<!-- generated: cajon guide -->
 
 ```text
 cajon guide
 ```
 
+<!-- end -->
+
 Prints a short text with everything that an agent needs to use cajon. It works without the manager.
 
 ### cajon api
+
+<!-- generated: cajon api -->
 
 ```text
 cajon api <operation> [--data <json>] [--param <name>=<value>]
 cajon api <method> <path> [--data <json>] [--param <name>=<value>]
 ```
+
+<!-- end -->
 
 Calls the [HTTP API](#http-api) directly. You can repeat `--param`.
 
@@ -204,17 +274,25 @@ cajon api send --data '{"workspace": "web"}'
 
 ### cajon run
 
+<!-- generated: cajon run -->
+
 ```text
 cajon run [--settings <file>]
 ```
+
+<!-- end -->
 
 Manages windows until you quit it. You need it only to [try cajon without installing it](install.md#try-it-without-installing), because the app starts the manager by itself. With `--settings`, it uses the rules and the shortcuts of a [file](configuration.md#settings-from-another-place).
 
 ### cajon unregister
 
+<!-- generated: cajon unregister -->
+
 ```text
 cajon unregister
 ```
+
+<!-- end -->
 
 Removes the login item and the permission of the app. The uninstallers use it before they delete the app, so you need it only when you [delete the app by hand](install.md#remove).
 
@@ -274,22 +352,26 @@ Removes the login item and the permission of the app. The uninstallers use it be
 { "ok": false, "error": "window_not_found", "message": "No managed window has that number. Run `cajon state`." }
 ```
 
-| `error` | Meaning |
-| --- | --- |
-| `bad_command` | The command is not valid |
-| `bad_request` | The HTTP request is not valid |
-| `unknown_operation` | The HTTP operation does not exist |
-| `invalid_workspace` | The name is not valid |
-| `window_not_found` | No managed window has that number |
-| `no_focused_window` | No managed window has the keyboard |
-| `no_previous_workspace` | No other workspace has been active yet |
-| `invalid_app` | The app is not a bundle ID |
-| `invalid_shortcut` | The shortcut is not valid. `cajon guide` lists the keys |
-| `shortcut_refused` | macOS refused the shortcut |
-| `not_saved` | The settings file could not be written |
-| `standby` | The manager runs but does not manage windows. `doctor` says why |
-| `not_running` | The manager is not running |
-| `no_reply` | The manager stopped before it answered |
+<!-- generated: refusals -->
+
+| `error` | `message` | HTTP status |
+| --- | --- | --- |
+| `bad_command` | The command is not valid. Run `cajon --help`. | 400 |
+| `bad_request` | The request is not valid. Run `cajon api openapi`. | 400 |
+| `unknown_operation` | There is no such operation. Run `cajon api openapi`. | 404 |
+| `invalid_workspace` | A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. | 400 |
+| `invalid_app` | The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows it as app_id. | 400 |
+| `invalid_shortcut` | A shortcut is a key after control, option, or command, such as option+shift+b. Run `cajon guide`. | 400 |
+| `shortcut_refused` | macOS refused the shortcut, so nothing changed. Choose another one. | 409 |
+| `not_saved` | The settings could not be saved, so nothing changed. | 500 |
+| `window_not_found` | No managed window has that number. Run `cajon state`. | 404 |
+| `no_focused_window` | No managed window has the keyboard. | 409 |
+| `no_previous_workspace` | No other workspace has been active yet. | 409 |
+| `standby` | cajon is not managing windows. Run `cajon doctor`. | 503 |
+| `not_running` | cajon is not running. Open cajon.app, or run `open -a cajon`. | None |
+| `no_reply` | cajon stopped before it answered. Run `cajon doctor`. | None |
+
+<!-- end -->
 
 A refused command changes nothing.
 
@@ -332,7 +414,12 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
 
 - `cause` is `shortcut`, `client`, `macos`, or `manager`.
 - `seq` grows by one. If a number is missing, read the state again.
-- `--debug` adds `calls`: each call to macOS with its window, result, and duration.
+- `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration:
+
+  ```json
+  { "call": "move", "window": 1159, "pid": 812, "result": "ok", "ms": 0.8 }
+  ```
+
 - The manager keeps the last 1,000 in a file, without window titles.
 - A client that stops reading is disconnected.
 
@@ -368,4 +455,4 @@ Another program can use any HTTP client that supports Unix sockets:
 curl --unix-socket ~/Library/Application\ Support/cajon/control.sock http://cajon/state
 ```
 
-A refusal has the status 400 when the request is not valid, 404 when the operation or the window does not exist, 409 when there is no focused window or previous workspace, and 503 in standby. `doctor` answers 200 even when it finds a problem. The connection closes after each response.
+[Refusals](#refusals) lists the HTTP status of each refusal. `doctor` answers 200 even when it finds a problem. The connection closes after each response.

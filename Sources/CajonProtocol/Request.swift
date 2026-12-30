@@ -16,26 +16,26 @@ package enum Request: Equatable, Sendable {
     /// Reads the words of a command such as `send web --window 6011`.
     package init(_ line: String) throws(RequestError) {
         let words = line.split(separator: " ").map(String.init)
-        switch (words.first, words.dropFirst()) {
-        case ("state", []): self = .state
-        case ("doctor", []): self = .doctor
-        case ("events", let options): self = try Request.events(options)
-        case ("workspace", ["previous"]): self = .command(.previous)
-        case ("workspace", let rest) where rest.count == 1:
+        switch (words.first.flatMap(CommandName.init), words.dropFirst()) {
+        case (.state, []): self = .state
+        case (.doctor, []): self = .doctor
+        case (.events, let options): self = try Request.events(options)
+        case (.workspace, ["previous"]): self = .command(.previous)
+        case (.workspace, let rest) where rest.count == 1:
             self = .command(.workspace(try Request.workspace(rest.first)))
-        case ("send", let rest) where rest.count == 1:
+        case (.send, let rest) where rest.count == 1:
             self = .command(.send(try Request.workspace(rest.first), nil))
-        case ("send", let rest) where rest.count == 3 && rest.dropFirst().first == "--window":
+        case (.send, let rest) where rest.count == 3 && rest.dropFirst().first == "--window":
             self = .command(
                 .send(try Request.workspace(rest.first), try Request.window(rest.last)))
-        case ("focus", let rest) where rest.count == 1:
+        case (.focus, let rest) where rest.count == 1:
             self = .command(.focus(try Request.window(rest.first)))
-        case ("settings", []): self = .settings
-        case ("rule", let rest) where rest.count == 2:
+        case (.settings, []): self = .settings
+        case (.rule, let rest) where rest.count == 2:
             let workspace =
                 rest.last == "--remove" ? nil : try Request.workspace(rest.last)
             self = .change(.rule(try Request.app(rest.first), workspace))
-        case ("bind", let rest) where rest.count >= 2:
+        case (.bind, let rest) where rest.count >= 2:
             let words = rest.dropFirst()
             let command =
                 words == ["--remove"] ? nil : try Request.bound(words.joined(separator: " "))
