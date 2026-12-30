@@ -449,6 +449,12 @@ final class Manager {
         }
     }
 
+    /// Notes what a person did with the mouse, which macOS does not report.
+    func noteWindows() {
+        guard standby == nil, canSeeWindows else { return }
+        work(cause: "macos", trigger: "windows changed") {}
+    }
+
     /// Behind the lock screen, or with every display off, macOS does not say which windows exist.
     private var canSeeWindows: Bool {
         !environment.isLocked() && !System.layout().displays.isEmpty
@@ -1065,7 +1071,7 @@ final class Manager {
     func menuContent() -> MenuContent? {
         guard standby == nil else { return nil }
         // Otherwise a window that was dragged a moment ago is in the wrong place of the list.
-        work(cause: "macos", trigger: "windows changed") {}
+        noteWindows()
         return MenuContent(
             state: state, shortcuts: settings.shortcuts,
             displays: System.layout().displays.map(\.name)

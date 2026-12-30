@@ -531,6 +531,19 @@
             manager.stop()
         }
 
+        func aRuleOpensAWindowOnTheOtherDisplay() async throws {
+            try await connect()
+            let ten = Workspace("10")
+            let manager = try await startedManager(
+                environment(rules: ten.map { ["test": $0] } ?? [:]))
+            windows.append(makeWindow(x: 300, y: 300))
+            try await settle(seconds: 1.5)
+            manager.noteWindows()
+            expect(workspace(3, manager) == "10", workspace(3, manager))
+            expect(display(3) == 1, "\(position(3))")
+            manager.stop()
+        }
+
         func aResolutionChangeLosesNoWindow() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -825,6 +838,7 @@
                 "theWindowsMoveToANewMainDisplayAndFillIt",
                 WindowTests.theWindowsMoveToANewMainDisplayAndFillIt
             ),
+            ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
             ("aResolutionChangeLosesNoWindow", WindowTests.aResolutionChangeLosesNoWindow),
             (
                 "aKilledManagerRestoresWithoutTheDisplay",

@@ -78,7 +78,7 @@ A window is on the display of its workspace. Connecting or disconnecting a displ
 | A display disconnects | Its workspace is parked. If it was the one with the keyboard, it stays on screen, and the one of the main display is parked |
 | It connects again | Each window returns to where it was with these displays |
 | The main display shows `10` when a second one connects | `10` goes to the second one, and the main one shows the workspace used before |
-| A person drags a window to another display | It joins the workspace of that display. cajon notices it at the next report or command, because macOS does not report the end of a drag |
+| A person drags a window to another display | It joins the workspace of that display. cajon notices it within about 5 seconds, or at the next command, because macOS does not report the end of a drag |
 | An app does not let its window go to the right display | After two tries, the window stays, and joins the workspace of the display where it is |
 | A window filled its display and goes to another one | It fills the new one, also when it filled only the width or the height. Up to 16 points of difference count as filled |
 | The resolution or the scale changes | The same as a different set of displays. Positions are in points, so a change of pixels alone moves nothing |

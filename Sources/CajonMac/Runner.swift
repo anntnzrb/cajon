@@ -88,6 +88,7 @@ package final class Runner {
         let isLocked = System.isLocked()
         if wasLocked, !isLocked { checkSoon("unlocked") }
         wasLocked = isLocked
+        manager.noteWindows()
         updateMenu()
     }
 
