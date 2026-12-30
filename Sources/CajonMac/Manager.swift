@@ -764,9 +764,11 @@ final class Manager {
     private func restore(_ id: WindowID) {
         let layout = System.layout()
         guard parked.contains(id), let window = tracked[id], let app = apps[window.pid],
-            // Without a record, the nearest place on screen is better than none.
+            // Without a record, a place near this one is better than none.
             let target = destination(of: id, in: layout)
-                ?? frame(of: id, window.element, app)?.reachable(on: layout.frames)
+                ?? frame(of: id, window.element, app).map({
+                    layout.translate($0, to: layout, display: self.display(of: id))
+                })
         else { return }
         let display = layout.display(under: target)
         // Its last place was on another display, so the size can be a different one.
