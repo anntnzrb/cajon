@@ -191,6 +191,7 @@ package final class Runner {
             observe(center, name) { runner, _ in runner.checkSoon("wake") }
         }
         observe(.default, NSApplication.didChangeScreenParametersNotification) { runner, _ in
+            runner.manager.displaysChanged()
             runner.checkSoon("displays changed")
         }
     }

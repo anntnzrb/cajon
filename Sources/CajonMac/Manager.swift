@@ -90,6 +90,8 @@ final class Manager {
     private var unplaced: Set<WindowID> = []
     /// Apps can still move their windows until then, because the displays changed.
     private var placingUntil: ContinuousClock.Instant?
+    /// macOS reported a display change, and no check has followed yet.
+    private var isLayoutReported = false
     /// Workspaces from the last run, until each window is found.
     private var remembered: [WindowID: SavedState.SavedWindow] = [:]
     private var shortcuts: ShortcutListener?
@@ -255,6 +257,7 @@ final class Manager {
         settledLayout = nil
         unplaced = []
         placingUntil = nil
+        isLayoutReported = false
     }
 
     /// Changes only the starts, so the frames stay for the next run.
@@ -427,12 +430,10 @@ final class Manager {
     func checkEverything(trigger: String) {
         guard standby == nil, canSeeWindows else { return }
         let layout = System.layout()
-        let isChanged = layout != settledLayout
-        if isChanged {
-            unplaced = Set(tracked.keys)
-            // Longer than the time between the first check and the second one.
-            placingUntil = clock.now + .milliseconds(2_500)
-        }
+        let isChanged = layout != settledLayout || isLayoutReported
+        // The second check comes 3 seconds after this one.
+        if isChanged { distrustPlaces(for: .milliseconds(2_500)) }
+        isLayoutReported = false
         // A display change is worth a line in the journal, also when no window moves.
         work(cause: "macos", trigger: trigger, isReported: isChanged) {
             // macOS moved the windows, so earlier corrections say nothing about the apps.
@@ -447,6 +448,21 @@ final class Manager {
             settledLayout = layout
             return "ok"
         }
+    }
+
+    /// macOS reported another layout, and has already moved windows. The check comes later.
+    ///
+    /// A display can also be back before the check, and then only this report shows it.
+    func displaysChanged() {
+        guard standby == nil else { return }
+        isLayoutReported = true
+        distrustPlaces(for: .seconds(2))
+    }
+
+    /// Until then, a window on another display was moved by macOS and not by a person.
+    private func distrustPlaces(for duration: Duration) {
+        unplaced = Set(tracked.keys)
+        placingUntil = clock.now + duration
     }
 
     /// Notes what a person did with the mouse, which macOS does not report.

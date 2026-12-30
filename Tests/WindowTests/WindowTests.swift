@@ -544,6 +544,23 @@
             manager.stop()
         }
 
+        func aShortDisconnectionIsNotADrag() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            place(0, x: 500, y: 150)
+            try await checkAgain(manager)
+            // macOS moves the window, reports it, and has the same displays again before the check.
+            manager.displaysChanged()
+            windows[0].setFrameOrigin(windows[2].frame.origin)
+            try await settle(seconds: 0.5)
+            manager.noteWindows()
+            expect(workspace(0, manager) == "10", workspace(0, manager))
+            try await checkTwice(manager)
+            expect(workspace(0, manager) == "10", workspace(0, manager))
+            expect(display(0) == 1, "\(position(0))")
+            manager.stop()
+        }
+
         func aResolutionChangeLosesNoWindow() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -839,6 +856,7 @@
                 WindowTests.theWindowsMoveToANewMainDisplayAndFillIt
             ),
             ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
+            ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
             ("aResolutionChangeLosesNoWindow", WindowTests.aResolutionChangeLosesNoWindow),
             (
                 "aKilledManagerRestoresWithoutTheDisplay",
