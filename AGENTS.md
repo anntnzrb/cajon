@@ -80,6 +80,7 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 - Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
 - Never write over a settings file with something that would be lost, such as a comment. A program of a person never gets the permission to control windows, and no client can leave one behind.
 - `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. Tests run their examples, so write commands in `bash` blocks and settings files in `json` blocks.
+- In these pages and in `README.md`, write the keys to press as `<kbd>⌥</kbd> <kbd>1</kbd>`, and name each symbol once per page. In a command or a file, write `option+1`, because that is what cajon reads.
 - A command prints text for people, and `--json` prints the stable reply for programs. Read JSON in every script, workflow, and example with a pipe.
 - An error goes to standard error, names the wrong word, and says what to do. Add the words to `Mistake.swift`.
 - `docs/` says what is true now. Record a decision in `docs/decisions/`, and correct or delete the ones that it changes, as its README says. Do not link to an old commit of this repository, or name something that is gone. Only `docs/research/` is history: each page has its date, and nobody updates it.

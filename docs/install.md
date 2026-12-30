@@ -8,7 +8,8 @@ You need macOS 27.2 or later on Apple silicon. Choose one way, and do not mix th
 | [nix-darwin or Home Manager](#nix-darwin-or-home-manager) | A Mac that is already configured with Nix | A signing certificate |
 | [nix run](#nix-run) | A build from the source, without a configuration | Nix with flakes and a signing certificate |
 
-First quit other window managers, and stop them from starting at login. Two of them fight over the same windows, so cajon waits while it sees another one, such as AeroSpace or yabai.
+> [!IMPORTANT]
+> First quit other window managers, and stop them from starting at login. Two of them fight over the same windows, so cajon waits while it sees another one, such as AeroSpace or yabai.
 
 ## Homebrew
 
@@ -117,7 +118,7 @@ ln -s ~/Applications/cajon.app/Contents/MacOS/cajon ~/.local/bin/cajon
 
 ### Try it without installing
 
-This runs cajon until you press Control + C, and then returns every window:
+This runs cajon until you press <kbd>⌃</kbd> <kbd>C</kbd> (Control and C), and then returns every window:
 
 ```bash
 nix run github:anntnzrb/cajon -- run
@@ -198,6 +199,6 @@ A certificate, or a link that you made for the `cajon` command, stays, so delete
 | cajon is turned on in System Settings, and still asks for the permission | The entry is from a copy with another signature. In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
 | macOS runs cajon from a temporary folder | Move the app to the Applications folder in Finder, and open it again. This happens only with a copy that you downloaded without Homebrew |
 | cajon is still in the list after you removed it | Select it there and click **−** |
-| Option + a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
+| <kbd>⌥</kbd> (Option) and a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
 | A window is stuck in a corner after you removed cajon | Quit and reopen that app |
 | The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |

@@ -37,21 +37,22 @@ Think of a chest of drawers. Each window is in one drawer, and one drawer is ope
    It answers `cajon works`. Otherwise, it lists each problem and how to fix it.
 
 2. Look at the menu bar. It shows `1`, the workspace on your screen. All your windows are in it.
-3. Click a window, and press **Option + Shift + 2**. The window disappears, because it is now in workspace 2. You are still in workspace 1.
-4. Press **Option + 2**. The window is there, in the same place and with the same size.
-5. Press **Option + Tab** to return to workspace 1. Press it again to go back to 2.
+3. Click a window, and press <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>2</kbd>, which is Option, Shift, and 2. The window disappears, because it is now in workspace 2. You are still in workspace 1.
+4. Press <kbd>⌥</kbd> <kbd>2</kbd>. The window is there, in the same place and with the same size.
+5. Press <kbd>⌥</kbd> <kbd>Tab</kbd> to return to workspace 1. Press it again to go back to 2.
 
-You now know all the standard shortcuts:
+You now know all the standard shortcuts. <kbd>⌥</kbd> is Option, <kbd>⇧</kbd> is Shift, and <kbd>⌘</kbd> is Command:
 
 | Shortcut | What it does |
 | --- | --- |
-| Option + 0 to 9 | Opens that workspace |
-| Option + Shift + 0 to 9 | Sends the focused window there. You stay where you are |
-| Option + - (the key after 0) | Opens workspace 10, which is the one of [a second display](#several-displays) |
-| Option + Shift + - | Sends the focused window to workspace 10 |
-| Option + Tab | Opens the previous workspace |
+| <kbd>⌥</kbd> <kbd>0</kbd> … <kbd>9</kbd> | Opens that workspace |
+| <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>0</kbd> … <kbd>9</kbd> | Sends the focused window there. You stay where you are |
+| <kbd>⌥</kbd> <kbd>-</kbd> (the key after 0) | Opens workspace 10, which is the one of [a second display](#several-displays) |
+| <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>-</kbd> | Sends the focused window to workspace 10 |
+| <kbd>⌥</kbd> <kbd>Tab</kbd> | Opens the previous workspace |
 
-To stop, choose **Quit** in the menu bar. Every window returns to the screen, so you can try it without risk.
+> [!TIP]
+> To stop, choose **Quit** in the menu bar. Every window returns to the screen, so you can try it without risk.
 
 ## Workspaces
 
@@ -75,13 +76,16 @@ cajon remembers the workspace of each window when you restart cajon. After you r
 
 ## Move windows
 
-With the keyboard, **Option + Shift + a digit** sends the window that you are using. The command does the same for any name:
+With the keyboard, <kbd>⌥</kbd> <kbd>⇧</kbd> and a digit sends the window that you are using. The command does the same for any name:
 
 ```bash
 cajon send web
 ```
 
-In a terminal, this sends the terminal itself, because it is the window with the keyboard. To send another window, find its number first:
+> [!NOTE]
+> In a terminal, this sends the terminal itself, because it is the window with the keyboard.
+
+To send another window, find its number first:
 
 ```bash
 cajon state
@@ -111,7 +115,7 @@ Sending never switches the workspace. To go to a window wherever it is, use `foc
 cajon focus 6011
 ```
 
-The Dock and Command + Tab work the same way. When you choose an app whose window is in another workspace, cajon opens that workspace.
+The Dock and <kbd>⌘</kbd> <kbd>Tab</kbd> work the same way. When you choose an app whose window is in another workspace, cajon opens that workspace.
 
 ## Send apps to a workspace by themselves
 
@@ -171,12 +175,12 @@ A change applies at once, and stays after a restart. If you edit [the settings f
 
 ### Option types characters on some keyboards
 
-While a shortcut exists, its keys no longer type anything. This matters if your keyboard needs Option for common characters. For example, Option + 2 types `@` on a Spanish keyboard.
+While a shortcut exists, its keys no longer type anything. This matters if your keyboard needs Option for common characters. For example, <kbd>⌥</kbd> <kbd>2</kbd> types `@` on a Spanish keyboard.
 
 Two ways out:
 
 - Remove only the shortcuts that you need for typing, as above.
-- Use other modifiers for all of them. [Configuration](configuration.md#without-option) has a complete example with Control + Option.
+- Use other modifiers for all of them. [Configuration](configuration.md#without-option) has a complete example with <kbd>⌃</kbd> <kbd>⌥</kbd>.
 
 ## The menu bar
 
@@ -218,7 +222,7 @@ A window in a closed workspace is *parked*: cajon moves it to a corner of the sc
 | Normal window | Parks it and returns it to the same place. It changes the size only when the window filled a display and [goes to another one](#several-displays) |
 | Dialog | Puts it in the workspace of the last window of its app |
 | Minimized | Leaves it alone. It has a workspace, but does not appear when you open that workspace. When you restore it, it goes to its workspace |
-| In a hidden app (Command + H) | The same as minimized |
+| In a hidden app (<kbd>⌘</kbd> <kbd>H</kbd>) | The same as minimized |
 | In fullscreen (the green button) | Leaves it alone, because macOS gives it a Space of its own. When it leaves fullscreen, it goes to its workspace |
 | Native tabs | Keeps the tabs of a window in the same workspace |
 | In another macOS Space | Leaves it alone |
@@ -233,17 +237,17 @@ Each display shows its own workspace. The *main* display is the one that switche
 | The second one | Always `10` |
 | The third one | Always `11`, and so on |
 
-So with a monitor as the main display, Option + 0 to 9 changes the monitor, and the laptop does not move. macOS decides which display is the main one, in **System Settings > Displays**.
+So with a monitor as the main display, <kbd>⌥</kbd> <kbd>0</kbd> … <kbd>9</kbd> changes the monitor, and the laptop does not move. macOS decides which display is the main one, in **System Settings > Displays**.
 
-- To put a window on the second display, drag it there, or press **Option + Shift + -**. It is then in workspace 10.
-- To take it back, drag it, or send it to any other workspace, for example with **Option + Shift + 3**.
-- **Option + -** gives the keyboard to the second display.
+- To put a window on the second display, drag it there, or press <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>-</kbd>. It is then in workspace 10.
+- To take it back, drag it, or send it to any other workspace, for example with <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>3</kbd>.
+- <kbd>⌥</kbd> <kbd>-</kbd> gives the keyboard to the second display.
 - A window that filled its display fills the new one. Any other window keeps its size.
 
 When you connect a monitor and it becomes the main display, your workspaces go to it, and the laptop shows workspace 10. When you disconnect it:
 
 - Your workspaces return to the laptop, with each window where it was before.
-- The windows of workspace 10 stay together in workspace 10. Press **Option + -** to see them, or choose one with Command + Tab.
+- The windows of workspace 10 stay together in workspace 10. Press <kbd>⌥</kbd> <kbd>-</kbd> to see them, or choose one with <kbd>⌘</kbd> <kbd>Tab</kbd>.
 - The workspace that you were using stays on screen, also when it is 10.
 
 When you connect it again, everything returns to its place. cajon remembers the last 8 combinations of displays. [Design](design.md#displays) describes each case in detail.
@@ -253,7 +257,7 @@ When you connect it again, everything returns to its place. cajon remembers the 
 | Feature | With cajon |
 | --- | --- |
 | Spaces | Not used. Keep all windows in one Space, and use workspaces instead |
-| Command + Tab and the Dock | Work, and open the workspace of the window |
+| <kbd>⌘</kbd> <kbd>Tab</kbd> and the Dock | Work, and open the workspace of the window |
 | Tiling at the screen edges | Works. A tiled window keeps its place, and its size on the same display |
 | Stage Manager | Turn it off. It moves the same windows |
 | Another window manager | cajon waits until the other one quits, because two of them would fight over the windows |
@@ -399,7 +403,7 @@ cajon doctor
 
 | What you see | What to do |
 | --- | --- |
-| The windows of the laptop disappeared when you disconnected the monitor | They are in workspace 10. Press Option + - |
+| The windows of the laptop disappeared when you disconnected the monitor | They are in workspace 10. Press <kbd>⌥</kbd> <kbd>-</kbd> |
 | A window disappeared | Choose it under **Windows** in the menu bar. In a terminal, find it in `cajon state`, and go to it with `cajon focus` and its number. It is probably in another workspace because of a rule |
 | You want every window back | Quit cajon from the menu bar |
 | A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |

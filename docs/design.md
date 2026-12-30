@@ -4,12 +4,12 @@ This page describes how cajon works now. The reasons are in [decisions/](decisio
 
 ## Parts
 
-```text
-CajonClient ---- CajonProtocol ---- CajonMac ---- macOS
- the commands     requests and       the server
-                  replies                |
-                                     CajonCore
-                                     old state -> new state + actions
+```mermaid
+flowchart LR
+    client["<b>CajonClient</b><br>the commands"] <-->|"<b>CajonProtocol</b><br>requests and replies"| mac["<b>CajonMac</b><br>the server"]
+    mac <--> macos(["macOS"])
+    mac -->|old state| core["<b>CajonCore</b><br>decides"]
+    core -->|new state + actions| mac
 ```
 
 The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says.
@@ -43,6 +43,11 @@ A Space, with a capital S, is the native feature of macOS. cajon does not use it
 
 ## A switch
 
+```mermaid
+flowchart LR
+    decide["Decide"] --> arrive["Windows return"] --> focus["Give the keyboard"] --> save["Save the frames"] --> park["Park the others"] --> cover["Cover the strip"]
+```
+
 1. The core decides which windows arrive, leave, and get the focus.
 2. The arriving windows return to their frames.
 3. The window used last in that workspace gets the focus. If the workspace is empty, Finder does.
@@ -73,7 +78,7 @@ macOS tells an app when nobody can see its window, and many apps then stop drawi
 - A window without a rule joins the workspace of the display where it opens. A dialog joins the workspace of its app's last window.
 - A new window that a rule sends away does not change the workspace. If it takes the keyboard in its first 2 seconds, the focus goes back. When another display shows the workspace of the rule, the window goes there and keeps the keyboard, because you can see it.
 - Each native tab is a window with its own number, and macOS lists only the front one. A tab that appears exactly where another disappeared takes its workspace.
-- When you focus a parked window from the Dock or with Command + Tab, its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
+- When you focus a parked window from the Dock or with <kbd>⌘</kbd> <kbd>Tab</kbd> (Command and Tab), its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
 
 - If you send a window without naming it, one must have the keyboard. On the desktop, the command is refused.
 - While cajon starts, it reads every window before it moves one, and takes the focus from none.

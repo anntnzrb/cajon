@@ -158,7 +158,8 @@ Know these details:
 | `read_only` | cajon cannot write the file, for example because it is a link to the Nix store | Make the file writable, or change its source |
 | `init` | The program `init` made the change | `init` makes it again each time |
 
-So choose one way. With comments, you edit the file. Without them, the commands can do it for you.
+> [!TIP]
+> Choose one way. With comments, you edit the file. Without them, the commands can do it for you.
 
 ### Updates
 
@@ -227,7 +228,7 @@ if [ "$(hostname -s)" = work ]; then
 fi
 ```
 
-In Python, every number opens a workspace with Control + Option:
+In Python, every number opens a workspace with <kbd>⌃</kbd> <kbd>⌥</kbd>:
 
 ```python
 #!/usr/bin/env python3
@@ -268,7 +269,7 @@ Each workspace has a purpose, and its first letter opens it. The digits still op
 
 ### Without Option
 
-For a keyboard that types characters with Option. All of these use Control + Option, and `null` removes every standard shortcut, because each one uses Option:
+For a keyboard that types characters with Option. All of these use <kbd>⌃</kbd> <kbd>⌥</kbd>, which are Control and Option, and `null` removes every standard shortcut, because each one uses Option:
 
 ```json
 {

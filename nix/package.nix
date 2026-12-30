@@ -89,7 +89,7 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     cp LoginItem.plist "$contents/Library/LaunchAgents/io.github.anntnzrb.cajon.plist"
     cp README.md "$contents/Resources/README.md"
     cp docs/*.md "$contents/Resources/docs/"
-    cp -R docs/decisions "$contents/Resources/docs/decisions"
+    cp -R docs/assets docs/decisions "$contents/Resources/docs/"
     ln -s "$contents/MacOS/cajon" "$out/bin/cajon"
     runHook postInstall
   '';

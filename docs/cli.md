@@ -143,7 +143,7 @@ cajon events --last <n> [--debug]
 
 <!-- end -->
 
-Without `--last`, it prints the workspaces on screen, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. With `--json`, each line is an [event](#events).
+Without `--last`, it prints the workspaces on screen, then a line for each change, until you press <kbd>⌃</kbd> <kbd>C</kbd> (Control and C). With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. With `--json`, each line is an [event](#events).
 
 ```bash
 cajon events
