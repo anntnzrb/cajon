@@ -56,7 +56,7 @@ struct Main {
         do {
             return try DeclaredSettings.read(URL(filePath: path))
         } catch {
-            Log.error("cannot use \(path): \(error)")
+            Log.error("cannot use \(path). \(DeclaredSettings.explanation(of: error))")
             exit(2)
         }
     }
