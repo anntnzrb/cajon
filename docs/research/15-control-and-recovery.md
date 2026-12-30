@@ -1,6 +1,7 @@
 # Live control, debugging and recovery
 
-**Status:** proposed on 2026-12-29. Nothing is built. Where this file and an older one disagree, this one wins.
+*Snapshot of 2026-12-29.*
+
 `[?!]` means reasoned but not tested.
 
 ## The principle

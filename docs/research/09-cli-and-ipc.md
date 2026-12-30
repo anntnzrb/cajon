@@ -1,6 +1,8 @@
 # CLI and IPC for agents
 
-Status: proposal. The reasons for the plain-text protocol are in [10-suckless.md](10-suckless.md). The command is now `cajon`. Workspaces are names, so `workspace` is text in the JSON, and `doctor` is a sixth command: see [15-control-and-recovery.md](15-control-and-recovery.md).
+*Snapshot of 2026-12-29.*
+
+The reasons for the plain-text protocol are in [10-suckless.md](10-suckless.md). The command is now `cajon`. Workspaces are names, so `workspace` is text in the JSON, and `doctor` is a sixth command: see [15-control-and-recovery.md](15-control-and-recovery.md).
 
 ## IPC or RPC?
 Both; they are different layers.

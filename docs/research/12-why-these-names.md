@@ -1,5 +1,7 @@
 # Why these names
 
+*Snapshot of 2026-12-29.*
+
 The definitions are in [11-vocabulary.md](11-vocabulary.md). This page explains the choices that were open.
 
 ## Window, not client, node or leaf

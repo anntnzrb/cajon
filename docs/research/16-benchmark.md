@@ -1,6 +1,6 @@
 # Benchmark plan and first evidence
 
-**Status:** the language test is done. The comparison of managers is a plan, because cajon does not exist yet.
+*Snapshot of 2026-12-29.*
 
 ## Does Blood use fewer resources than Swift?
 **No.** The same idle skeleton in four languages: one Accessibility observer, one shortcut, one timer and one run loop. Medians of five interleaved runs on macOS 27.2.1, Apple M4, sampled about 1.5 s after launch with `footprint`.

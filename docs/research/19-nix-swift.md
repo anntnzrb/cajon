@@ -1,6 +1,6 @@
 # Swift with Nix flakes
 
-**Status:** researched and tested in a temporary folder on 2026-12-29. Nothing of cajon was created. This replaces the Blood parts of [14-stack-nix-ci.md](14-stack-nix-ci.md).
+*Snapshot of 2026-12-29.*
 
 ## Recommendation
 Use **nixpkgs itself**, with no community input. `nixpkgs-unstable` at `dc6ea02` (2026-12-26) has Swift, SwiftPM and `swift-format` 6.4.2, and the macOS 27.0 SDK. There is no `buildSwiftPackage` function. Adding `swiftpm` to a normal derivation supplies the build, test and install steps ([manual](https://github.com/NixOS/nixpkgs/blob/nixpkgs-unstable/doc/languages-frameworks/swift.section.md)).

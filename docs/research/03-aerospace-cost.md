@@ -1,5 +1,7 @@
 # What AeroSpace costs
 
+*Snapshot of 2026-12-29.*
+
 Source read: commit [0f0fc0e](https://github.com/nikitabobko/AeroSpace/tree/0f0fc0e) (2026-12-28). The installed version is 0.23.0-Beta, so details may differ slightly.
 
 ## Resources are not the problem

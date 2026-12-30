@@ -1,5 +1,7 @@
 # Final recommendation
 
+*Snapshot of 2026-12-29.*
+
 **Decided by the user:** build a new manager, not adopt one. Keep it small (KISS, YAGNI). Tinycast keeps window placement.
 **Still open:** the choices below. The user likes the direction but has not said go. Nothing has been built.
 **Platform:** macOS 27.2.1 or later on Apple silicon only. See [01-needs.md](01-needs.md).

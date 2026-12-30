@@ -1,5 +1,7 @@
 # Displays
 
+*Snapshot of 2026-12-30.*
+
 What macOS does with windows when displays change, what other managers do, and which bugs their users report. The full notes are [displays-mac.md](reports/displays-mac.md) and [displays-linux-issues.md](reports/displays-linux-issues.md). They come from research agents, so treat what is not repeated here as claims.
 
 ## Measured on macOS

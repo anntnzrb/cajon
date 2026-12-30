@@ -1,10 +1,12 @@
 # macOS 27 constraints
 
+*Snapshot of 2026-12-29.*
+
 | Finding | Evidence | Consequence |
 |---|---|---|
 | On 27.3 betas, moving single windows between native Spaces fails with SIP on | [yabai #2853](https://github.com/asmvik/yabai/issues/2853), Paneru README.md:98, CONFIGURATION.md:383, Paneru #511 | Do not build on native Spaces |
 | The remaining workaround moves whole apps only | Same yabai issue | It cannot hold Firefox windows in two groups |
-| 27.3 lets the user allow control of only some apps, and renames the permission. Confirmed with Apple in [18-swift-skill.md](18-swift-skill.md) | AeroSpace `accessibility.swift:17-53`, Rift `src/sys/accessibility.rs:45`, Spaceman `docs/compatibility.md:17` | Open System Settings and explain the step |
+| 27.3 lets the user allow control of only some apps, and renames the permission. See [below](#the-permission-from-macos-273) | AeroSpace `accessibility.swift:17-53`, Rift `src/sys/accessibility.rs:45`, Spaceman `docs/compatibility.md:17` | Open System Settings and explain the step |
 | `AXIsProcessTrusted()` can return stale answers | Switchblade `changelog/0.1.7.md` | Test with a real call, and recheck after a short delay |
 | New system windows cover the screen at layers 19 and 20 | Spaceman `src/macos/ax.rs:96-263` | Filter by layer when asking which window is on top |
 

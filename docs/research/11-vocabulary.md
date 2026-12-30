@@ -1,6 +1,6 @@
 # Vocabulary
 
-**Status:** proposed. These words apply to the code, the command line, the JSON output and the documents. Each thing has one name. The reasons are in [12-why-these-names.md](12-why-these-names.md).
+*Snapshot of 2026-12-29.*
 
 ## Things
 

@@ -1,5 +1,7 @@
 # Expert terms for this project
 
+*Snapshot of 2026-12-29.*
+
 This page follows the [reframe](https://github.com/cursor/plugins/blob/main/pstack/skills/reframe/SKILL.md) method. [11-vocabulary.md](11-vocabulary.md) says what to call things in the program. This page gives the wider terms for describing the design to engineers and agents. Every link was opened on 2026-12-29 and uses the term as described.
 
 ## Which problem is it?

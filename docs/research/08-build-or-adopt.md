@@ -1,5 +1,7 @@
 # Build or adopt, and in which language
 
+*Snapshot of 2026-12-29.*
+
 ## Does a minimal one already exist?
 Searched GitHub by topic and keyword on 2026-12-29. No exact match was found; an obscure one may exist.
 

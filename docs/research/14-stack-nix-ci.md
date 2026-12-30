@@ -1,6 +1,6 @@
 # Stack, Nix and CI plan
 
-**Status:** research only. No flake, workflow, repository or code has been created. Each part waits for an explicit go from the user.
+*Snapshot of 2026-12-29.*
 
 ## Stack
 

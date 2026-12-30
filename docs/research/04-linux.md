@@ -1,6 +1,6 @@
 # Lessons from Linux window managers
 
-**Status:** complete. The relevant parts of all twelve managers were read directly, not the full source of each.
+*Snapshot of 2026-12-29.*
 
 ## The user's use has a name: a floating manager with numbered groups
 The Arch Wiki divides managers into stacking, tiling and dynamic. The user's favorites are tiling or dynamic, but the actual use is **stacking plus virtual desktops**. That led to sowm and cwm, which were not on the original list.

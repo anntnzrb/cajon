@@ -1,5 +1,7 @@
 # Is Blood viable?
 
+*Snapshot of 2026-12-29.*
+
 **Yes for the parts tested. Moving real windows from Blood on this machine is not yet tested.**
 
 ## Tested on macOS 27.2.1 with Blood 0.0.26

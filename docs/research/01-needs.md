@@ -1,5 +1,7 @@
 # What the user needs
 
+*Snapshot of 2026-12-29.*
+
 ## In their words
 - Minimal use: separate groups, reached with Option + 0 to 9. Tiling is not the point.
 - Background: dwm, i3 and that family.

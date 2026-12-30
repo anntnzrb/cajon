@@ -1,5 +1,7 @@
 # Lessons from suckless
 
+*Snapshot of 2026-12-29.*
+
 Sources: the full site repository (`https://git.suckless.org/sites`, 53a97d6, 2026-12-27), dwm ab7a337, dmenu bfb0716, slstatus 675c839. Patch pages and diffs were read, not applied or run. Only patches relevant to this project were opened.
 
 ## What the project says

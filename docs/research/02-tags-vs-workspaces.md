@@ -1,5 +1,7 @@
 # Tags, workspaces, groups and native Spaces
 
+*Snapshot of 2026-12-29.*
+
 | | Native macOS Spaces | Workspaces (i3, AeroSpace, sowm) | Tags (dwm, awesome, Yashiki) | Groups (cwm) |
 |---|---|---|---|---|
 | Who owns it | macOS | The window manager | The window manager | The window manager |
