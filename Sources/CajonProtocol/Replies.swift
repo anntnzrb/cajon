@@ -115,20 +115,58 @@ package struct StateReport: Codable {
 
 /// The reply to `settings`, `rule`, `bind`, and `reload`.
 package struct SettingsReport: Codable {
+    /// Why a change is lost when cajon restarts or reads the settings again.
+    package enum Unsaved: String, Codable, CaseIterable, Sendable {
+        /// A Nix module or `--settings` has the settings.
+        case declared
+        /// The file has comments, which cajon would erase.
+        case comments
+        /// The file has changes that cajon has not read.
+        case edited
+        /// The file cannot be written, for example because it is a link to the Nix store.
+        case readOnly = "read_only"
+        /// The program `init` made the change, and makes it again each time.
+        case `init`
+    }
+
     package let ok: Bool
     package let version: String
     package let rules: [String: String]
     package let shortcuts: [String: String]
     /// Whether a change stays after a restart.
     package let persistent: Bool
+    /// Why it does not stay.
+    package let unsaved: Unsaved?
+    /// Whether cajon asks once a day for a newer version.
+    package let checkUpdates: Bool
+    /// The path of the settings file, also when it does not exist yet.
+    package let file: String
 
-    package init(_ settings: Settings, persistent: Bool) {
-        let text = SettingsText(settings)
+    package init(_ settings: Settings, unsaved: Unsaved?, file: String) {
         ok = true
         version = CajonProtocol.version
-        self.persistent = persistent
-        rules = text.rules
-        shortcuts = text.shortcuts
+        persistent = unsaved == nil
+        self.unsaved = unsaved
+        self.file = file
+        checkUpdates = settings.checksForUpdates
+        rules = settings.rules.mapValues(\.name)
+        shortcuts = settings.shortcuts.reduce(into: [:]) {
+            $0[$1.key.name] = Request.line(of: $1.value)
+        }
+    }
+}
+
+/// The reply to `diagnostics`.
+package struct DiagnosticsReport: Codable {
+    package let ok: Bool
+    package let version: String
+    /// Markdown, to paste into a report.
+    package let text: String
+
+    package init(text: String) {
+        ok = true
+        version = CajonProtocol.version
+        self.text = text
     }
 }
 
@@ -142,6 +180,7 @@ package struct Refusal: Encodable {
         case invalidWorkspace = "invalid_workspace"
         case invalidApp = "invalid_app"
         case invalidShortcut = "invalid_shortcut"
+        case programNotAllowed = "program_not_allowed"
         case shortcutRefused = "shortcut_refused"
         case invalidSettings = "invalid_settings"
         case notSaved = "not_saved"
@@ -166,6 +205,9 @@ package struct Refusal: Encodable {
             case .invalidShortcut:
                 "A shortcut is a key after control, option, or command, such as option+shift+b. "
                     + "Run `cajon guide`."
+            case .programNotAllowed:
+                "Only the settings file can make a shortcut start a program. `cajon settings` "
+                    + "shows where it is."
             case .shortcutRefused:
                 "macOS refused the shortcut, so nothing changed. Choose another one."
             case .invalidSettings:
@@ -184,7 +226,7 @@ package struct Refusal: Encodable {
         package var status: Int? {
             switch self {
             case .badCommand, .badRequest, .invalidWorkspace, .invalidApp, .invalidShortcut,
-                .invalidSettings:
+                .programNotAllowed, .invalidSettings:
                 400
             case .unknownOperation, .windowNotFound: 404
             case .noFocusedWindow, .noPreviousWorkspace, .shortcutRefused: 409
@@ -229,6 +271,7 @@ package struct Diagnosis: Codable {
             case stageManager = "stage_manager"
             case notSaved = "not_saved"
             case invalidSettings = "invalid_settings"
+            case programFailed = "program_failed"
             case appsNotAllowed = "apps_not_allowed"
             case appsNotAnswering = "apps_not_answering"
             case windowsMisplaced = "windows_misplaced"
@@ -248,9 +291,10 @@ package struct Diagnosis: Codable {
                 case .stageManager: "Stage Manager is on"
                 case .notSaved: "cajon cannot write its files, so it leaves windows on screen"
                 case .invalidSettings:
-                    "The settings file has a mistake, so the old settings stay"
+                    "The settings file has a mistake, so cajon does not use it"
+                case .programFailed: "`init` or the program of a shortcut failed"
                 case .appsNotAllowed: "macOS does not let cajon control some apps"
-                case .appsNotAnswering: "Some apps are frozen. cajon tries again by itself"
+                case .appsNotAnswering: "Some apps are frozen. cajon retries automatically"
                 case .windowsMisplaced: "Some windows did not move where they had to"
                 }
             }
@@ -259,27 +303,41 @@ package struct Diagnosis: Codable {
         package let code: String
         package let message: String
         package let fix: String
+        /// The same for someone who reads it in the menu, when `fix` names a command.
+        package private(set) var menuFix: String?
 
-        package init(code: Code, message: String, fix: String) {
+        package init(code: Code, message: String, fix: String, menuFix: String? = nil) {
             self.code = code.rawValue
             self.message = message
             self.fix = fix
+            self.menuFix = menuFix
+        }
+
+        private enum CodingKeys: CodingKey {
+            case code, message, fix
         }
     }
 
     package let ok: Bool
     package let version: String
+    /// The commit that the running manager was built from.
+    package let commit: String?
     package let status: String
     package let problems: [Problem]
     package let windows: Int
     package let displays: Int
     package let lastCrash: Date?
+    /// The path of the settings file. `nil` when no manager says which one it uses.
+    package let settingsFile: String?
 
     package init(
-        ok: Bool, status: String, problems: [Problem], windows: Int, displays: Int, lastCrash: Date?
+        ok: Bool, status: String, problems: [Problem], windows: Int, displays: Int,
+        lastCrash: Date?, settingsFile: String?
     ) {
         self.ok = ok
         version = CajonProtocol.version
+        commit = Installation.commit
+        self.settingsFile = settingsFile
         self.status = status
         self.problems = problems
         self.windows = windows
@@ -297,7 +355,8 @@ extension Diagnosis.Problem {
     package static let repeatedCrashes = Self(
         code: .repeatedCrashes,
         message: "cajon crashed three times in a minute, so it returned every window and stopped.",
-        fix: "Look at `cajon events --last 20 --debug`, then quit cajon and start it again.")
+        fix: "Look at `cajon events --last 20 --debug`, then quit cajon and start it again.",
+        menuFix: "Choose Copy Diagnostics to report it. Then quit cajon and open it again.")
 
     package static func otherManager(_ name: String) -> Self {
         Self(
@@ -309,7 +368,8 @@ extension Diagnosis.Problem {
         Self(
             code: .secureInput,
             message: "\(app) has Secure Input on, so macOS blocks the Option shortcuts.",
-            fix: "Leave the password field, or quit \(app). The commands still work.")
+            fix: "Leave the password field, or quit \(app). The commands still work.",
+            menuFix: "Leave the password field, or quit \(app). This menu still works.")
     }
 
     package static func notSaved(_ directory: String) -> Self {
@@ -322,8 +382,18 @@ extension Diagnosis.Problem {
     package static func invalidSettings(_ mistake: String) -> Self {
         Self(
             code: .invalidSettings,
-            message: "The settings file has a mistake, so the old settings stay. \(mistake)",
-            fix: "Correct the file, then run `cajon reload`.")
+            message: "The settings file has a mistake, so cajon does not use it. \(mistake)",
+            fix: "Correct the file, then run `cajon reload`.",
+            menuFix: "Correct the file, then choose Reload Settings.")
+    }
+
+    /// - Parameter failures: Such as "`init` ended with status 1."
+    package static func programFailed(_ failures: [String]) -> Self {
+        let log = "~/Library/Logs/cajon.log has what it wrote."
+        return Self(
+            code: .programFailed, message: failures.joined(separator: " "),
+            fix: "\(log) Correct it, then run `cajon reload`.",
+            menuFix: "\(log) Correct it, then choose Reload Settings.")
     }
 
     package static let stageManager = Self(
@@ -334,7 +404,9 @@ extension Diagnosis.Problem {
     package static func shortcutsRefused(_ names: [String]) -> Self {
         Self(
             code: .shortcutsRefused, message: "macOS refused: \(names.joined(separator: ", ")).",
-            fix: "Remove the same shortcut from other apps, or bind another one with `cajon bind`.")
+            fix: "Remove the same shortcut from other apps, or bind another one with `cajon bind`.",
+            menuFix:
+                "Remove the same shortcut from other apps, or choose another one in the settings.")
     }
 
     package static func appsNotAllowed(_ names: [String]) -> Self {
@@ -348,14 +420,15 @@ extension Diagnosis.Problem {
         Self(
             code: .appsNotAnswering,
             message: "These apps do not answer: \(names.joined(separator: ", ")).",
-            fix: "cajon tries again by itself. Quit the app if it stays frozen.")
+            fix: "cajon retries automatically. Quit the app if it stays frozen.")
     }
 
     package static func windowsMisplaced(_ ids: [UInt32]) -> Self {
         Self(
             code: .windowsMisplaced,
             message: "Not where they must be: \(ids.map(String.init).joined(separator: ", ")).",
-            fix: "Run the command again. If it stays, the app refuses to move the window.")
+            fix: "Run the command again. If it stays, the app refuses to move the window.",
+            menuFix: "Open the workspace again. If it stays, the app refuses to move the window.")
     }
 
     package static let notRunning = Self(

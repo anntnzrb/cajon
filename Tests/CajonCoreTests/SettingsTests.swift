@@ -38,7 +38,7 @@ struct SettingsTests {
         settings.apply(.rule(app, Workspace(known: "web")))
         settings.apply(.shortcut(shortcut, .previous))
         #expect(settings.rules["test.app"]?.name == "web")
-        #expect(settings.shortcuts[shortcut] == .previous)
+        #expect(settings.shortcuts[shortcut] == Binding.command(.previous))
         settings.apply(.rule(app, nil))
         settings.apply(.shortcut(shortcut, nil))
         #expect(settings.rules == Settings.standard.rules)

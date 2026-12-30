@@ -59,6 +59,8 @@ package struct Mistake: Equatable {
         _ error: RequestError, _ command: CommandName, _ rest: [String]
     ) -> String? {
         switch (error, command) {
+        // The message of the refusal already says what to do.
+        case (.programNotAllowed, _): nil
         case (.invalidWorkspace, .rule): rest.last
         case (.invalidWorkspace, .bind):
             rest.dropFirst().joined(separator: " ").split(separator: " ").dropFirst().first
@@ -112,6 +114,9 @@ package struct Mistake: Equatable {
         return "The arguments of '\(name)' are not valid."
     }
 
+    /// The commands that a shortcut from a client can run.
+    private static let boundCommands = "A shortcut runs `workspace`, `send`, or `focus`."
+
     /// Why a shortcut cannot run a command.
     private static func bound(_ words: [String]) -> String {
         let words = words.joined(separator: " ").split(separator: " ").map(String.init)
@@ -120,7 +125,7 @@ package struct Mistake: Equatable {
         {
             return problem(command, Array(words.dropFirst()))
         }
-        return "'\(words.joined(separator: " "))' is not valid. \(Request.boundCommands)"
+        return "'\(words.joined(separator: " "))' is not valid. \(boundCommands)"
     }
 
     private static func notAWindow(_ word: String) -> String {

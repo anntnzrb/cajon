@@ -12,6 +12,8 @@ package enum Request: Equatable, Sendable {
     case change(Change)
     /// Read the settings file again.
     case reload
+    /// Everything that helps to find a bug.
+    case diagnostics
     /// The description of the HTTP operations.
     case openapi
 
@@ -21,6 +23,7 @@ package enum Request: Equatable, Sendable {
         switch (words.first.flatMap(CommandName.init), words.dropFirst()) {
         case (.state, []): self = .state
         case (.doctor, []): self = .doctor
+        case (.diagnostics, []): self = .diagnostics
         case (.events, let options): self = try Request.events(options)
         case (.workspace, ["previous"]): self = .command(.previous)
         case (.workspace, let rest) where rest.count == 1:
@@ -52,6 +55,7 @@ package enum Request: Equatable, Sendable {
         switch self {
         case .state: "state"
         case .doctor: "doctor"
+        case .diagnostics: "diagnostics"
         case .openapi: "api openapi"
         case .settings: "settings"
         case .reload: "reload"
@@ -104,10 +108,34 @@ package enum Request: Equatable, Sendable {
         return shortcut
     }
 
-    package static let boundCommands = "A shortcut runs `workspace`, `send`, or `focus`."
+    /// The start of a shortcut that starts a program.
+    private static let program = "run"
 
-    /// The command of a shortcut. It must change the windows, so `state` is refused.
+    /// What a shortcut in the settings file does.
+    static func binding(_ line: String) throws(RequestError) -> Binding {
+        let words = line.drop(while: \.isWhitespace)
+        guard words == program || words.hasPrefix(program + " ") else {
+            return .command(try bound(line))
+        }
+        let text = words.dropFirst(Self.program.count).drop(while: \.isWhitespace)
+        // The shell would see the end of the text there.
+        guard !text.isEmpty, !text.contains("\0") else { throw .badCommand }
+        return .program(String(text))
+    }
+
+    package static func line(of binding: Binding) -> String {
+        switch binding {
+        case .command(let command): Request.command(command).line
+        case .program(let line): program + " " + line
+        }
+    }
+
+    /// The command of a shortcut from a client. It must change the windows, so `state` is refused.
+    ///
+    /// A client cannot make a shortcut start a program. Otherwise any program that reaches the
+    /// socket could leave one behind.
     static func bound(_ line: String) throws(RequestError) -> Command {
+        guard line.split(separator: " ").first != "run" else { throw .programNotAllowed }
         guard case .command(let command) = try Request(line) else { throw .badCommand }
         return command
     }
@@ -126,4 +154,5 @@ package enum RequestError: String, Error, CaseIterable, Sendable {
     case invalidWorkspace = "invalid_workspace"
     case invalidApp = "invalid_app"
     case invalidShortcut = "invalid_shortcut"
+    case programNotAllowed = "program_not_allowed"
 }

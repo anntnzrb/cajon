@@ -18,6 +18,8 @@ package enum Text {
             case .change(let change):
                 changed(change, try decoder.decode(SettingsReport.self, from: line))
             case .doctor: diagnosis(try decoder.decode(Diagnosis.self, from: line))
+            case .diagnostics:
+                [try decoder.decode(DiagnosticsReport.self, from: line).text]
             case .events:
                 if let entry = try? decoder.decode(Entry.self, from: line) {
                     event(entry)
@@ -26,7 +28,8 @@ package enum Text {
                 }
             case .openapi: [String(decoding: line, as: UTF8.self)]
             }
-        return lines.map(clean).joined(separator: "\n")
+        return lines.map { clean($0, keepsLineBreaks: request == .diagnostics) }
+            .joined(separator: "\n")
     }
 
     private static func active(_ report: StateReport) -> String {
@@ -70,8 +73,19 @@ package enum Text {
             guard !entries.isEmpty else { return ["  none"] }
             return table(entries.sorted { $0.key < $1.key }.map { ["  \($0.key)", $0.value] })
         }
-        return ["Rules:"] + list(report.rules) + ["", "Shortcuts:"] + list(report.shortcuts)
-            + (report.persistent ? [] : ["", temporary])
+        let file = abbreviated(report.file)
+        var lines = ["Rules:"] + list(report.rules) + ["", "Shortcuts:"] + list(report.shortcuts)
+        lines += ["", "Settings file: \(file)"]
+        if let reason = report.unsaved, reason != .`init` {
+            lines += ["", unsaved(reason, file: file)]
+        }
+        if !report.checkUpdates {
+            lines += [
+                "",
+                "Update checks are off. Set `check_updates` to true in the settings file to turn them on.",
+            ]
+        }
+        return lines
     }
 
     private static func reloaded(_ report: SettingsReport) -> [String] {
@@ -84,8 +98,26 @@ package enum Text {
         ]
     }
 
-    private static let temporary =
-        "A change lasts until cajon restarts or reloads, because a Nix module or `--settings` sets these."
+    /// Why a change does not stay after a restart or a reload, and what to do.
+    private static func unsaved(_ reason: SettingsReport.Unsaved, file: String) -> String {
+        let start = "A change lasts until cajon restarts or reloads, because"
+        switch reason {
+        case .declared:
+            return
+                "\(start) a Nix module or `--settings` has the settings. Change them there to keep it."
+        case .comments:
+            return
+                "\(start) the file has comments and cajon would erase them. Edit \(file) and run `cajon reload` to keep it."
+        case .edited:
+            return
+                "\(start) the file changed since cajon read it. Run `cajon reload`, then change it again to keep it."
+        case .readOnly:
+            return "\(start) cajon cannot write \(file). Make it writable to keep it."
+        case .`init`:
+            return
+                "\(start) the program `init` made it. Write it in the settings file or in `init` to keep it."
+        }
+    }
 
     private static func changed(_ change: Change, _ report: SettingsReport) -> [String] {
         let text =
@@ -97,7 +129,8 @@ package enum Text {
                 "\(shortcut.name) runs `\(Request.command(command).line)`."
             case .shortcut(let shortcut, nil): "\(shortcut.name) is not a shortcut of cajon."
             }
-        return [text] + (report.persistent ? [] : [temporary])
+        guard let reason = report.unsaved else { return [text] }
+        return [text, unsaved(reason, file: abbreviated(report.file))]
     }
 
     private static func diagnosis(_ report: Diagnosis) -> [String] {
@@ -114,7 +147,16 @@ package enum Text {
         let crash = report.lastCrash.map { "It crashed in the run that started at \(time($0))." }
         let problems = report.problems.flatMap { [$0.message, "  Fix: \($0.fix)", ""] }
         let end = [status, crash ?? ""].filter { !$0.isEmpty }
-        return end.isEmpty ? Array(problems.dropLast()) : problems + end
+        let lines = end.isEmpty ? Array(problems.dropLast()) : problems + end
+        guard let file = report.settingsFile else { return lines }
+        return lines + ["Settings: \(abbreviated(file))"]
+    }
+
+    /// The home folder as `~`, for paths in text for people.
+    private static func abbreviated(_ path: String) -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        guard path == home || path.hasPrefix(home + "/") else { return path }
+        return "~" + path.dropFirst(home.count)
     }
 
     private static func event(_ entry: Entry) -> [String] {
@@ -139,7 +181,7 @@ package enum Text {
 
     /// Columns with the same width, except the last one.
     private static func table(_ rows: [[String]]) -> [String] {
-        let rows = rows.map { $0.map(clean) }
+        let rows = rows.map { $0.map { clean($0) } }
         let widths = (rows.first ?? []).indices.map { column in
             rows.map { $0[column].count }.max() ?? 0
         }
@@ -153,11 +195,13 @@ package enum Text {
     }
 
     /// Names and titles come from other programs, and a terminal obeys control characters.
-    private static func clean(_ text: String) -> String {
+    private static func clean(_ text: String, keepsLineBreaks: Bool = false) -> String {
         String(
             String.UnicodeScalarView(
                 text.unicodeScalars.filter {
-                    $0.properties.generalCategory != .control && !$0.properties.isBidiControl
+                    (keepsLineBreaks && $0 == "\n")
+                        || ($0.properties.generalCategory != .control
+                            && !$0.properties.isBidiControl)
                 }))
     }
 }

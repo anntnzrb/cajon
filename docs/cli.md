@@ -22,13 +22,14 @@ This page describes every command. [The manual](manual.md) shows how to use them
 | [`cajon rule <app-id> --remove`](#cajon-rule) | Remove that choice |
 | [`cajon bind <shortcut> <command>`](#cajon-bind) | Choose what a shortcut does, such as option+b |
 | [`cajon bind <shortcut> --remove`](#cajon-bind) | Remove a shortcut |
-| [`cajon reload`](#cajon-reload) | Read the settings file again, after you edit it |
+| [`cajon reload`](#cajon-reload) | Read the settings file again, and start `init` again |
 | [`cajon check-settings <file>`](#cajon-check-settings) | Check a file with settings |
 | [`cajon doctor`](#cajon-doctor) | Say what is wrong and how to fix it |
+| [`cajon diagnostics`](#cajon-diagnostics) | Print everything that helps to find a bug |
 | [`cajon guide`](#cajon-guide) | Explain to an agent how to use it, with examples |
 | [`cajon api <operation> [--data <json>] [--param <name>=<value>]`](#cajon-api) | Call the HTTP API. `api openapi` describes it |
 | [`cajon api <method> <path> [--data <json>] [--param <name>=<value>]`](#cajon-api) | The same, by method and path |
-| [`cajon run [--settings <file>]`](#cajon-run) | Manage windows until told to quit |
+| [`cajon run [--settings <file>] [--init <file>]`](#cajon-run) | Manage windows until told to quit |
 | [`cajon unregister`](#cajon-unregister) | Remove the login item and the permission, before you delete the app |
 
 <!-- end -->
@@ -159,7 +160,7 @@ cajon settings
 
 <!-- end -->
 
-Shows the rules and the shortcuts, and says so when a change does not stay after a restart. With `--json`, it prints the [settings](#settings).
+Shows the rules and the shortcuts, the path of the settings file, and why a change does not stay after a restart when it does not. With `--json`, it prints the [settings](#settings).
 
 ### cajon rule
 
@@ -172,7 +173,7 @@ cajon rule <app-id> --remove
 
 <!-- end -->
 
-Chooses the workspace for the new windows of an app, or removes that choice. The windows that are already open stay where they are. It says what it did. With `--json`, it prints the new [settings](#settings).
+Chooses the workspace for the new windows of an app, or removes that choice. The windows that are already open stay where they are. It says what it did. When the change does not stay after a restart or reload, it says why, and works until then. With `--json`, it prints the new [settings](#settings).
 
 ```bash
 cajon rule org.mozilla.firefox web
@@ -190,7 +191,7 @@ cajon bind <shortcut> --remove
 
 <!-- end -->
 
-Chooses what a shortcut does, or gives its keys back to the apps. It replaces what the shortcut did before. The command is `workspace`, `send`, or `focus`, with its arguments. It says what it did. With `--json`, it prints the new [settings](#settings).
+Chooses what a shortcut does, or gives its keys back to the apps. It replaces what the shortcut did before. The command is `workspace`, `send`, or `focus`, with its arguments. A client cannot make a shortcut start a program: only [the settings file](configuration.md#programs) can do that, with `run`, and `bind` refuses it with `program_not_allowed`. It says what it did. When the change does not stay after a restart or reload, it says why, and works until then. With `--json`, it prints the new [settings](#settings).
 
 ```bash
 cajon bind option+b workspace web
@@ -210,13 +211,13 @@ cajon reload
 
 <!-- end -->
 
-Reads [the settings file](configuration.md#the-settings-file) again, so that you do not have to restart cajon after you edit it. It says how many rules and shortcuts there are. With `--json`, it prints the new [settings](#settings).
+Reads [the settings file](configuration.md#the-settings-file) again, so that you do not have to restart cajon after you edit it. It also stops the `init` from before, with everything that it started, and starts it again. It says how many rules and shortcuts there are. With `--json`, it prints the new [settings](#settings).
 
 ```bash
 cajon reload
 ```
 
-If the file has a mistake, cajon names the first one, refuses with `invalid_settings`, and keeps the old settings. Without a file, the standard settings apply. When cajon uses `--settings` or a Nix module, it reads that file again, which also undoes the changes of `cajon rule` and `cajon bind`.
+If the file has a mistake, cajon names the first one, refuses with `invalid_settings`, and keeps the settings from before. Without a file, the standard settings apply. When cajon uses `--settings` or a Nix module, it reads that file again, which also undoes the changes of `cajon rule` and `cajon bind`. A `cajon reload` from inside `init` reads the settings and does not start `init` again.
 
 ### cajon check-settings
 
@@ -228,10 +229,10 @@ cajon check-settings <file>
 
 <!-- end -->
 
-Checks a file for `cajon run --settings`, or [`settings.json`](configuration.md#the-settings-file) after you edit it. It prints nothing and exits with 0 when the file is valid. Otherwise it names the first mistake and exits with 2. It works without the manager.
+Checks a file for `cajon run --settings`, or [`settings.json`](configuration.md#the-settings-file) after you edit it. Both use the same format, JSON5 with `rules`, `shortcuts`, and `check_updates`. It prints nothing and exits with 0 when the file is valid. Otherwise it names the first mistake and exits with 2. It works without the manager.
 
 ```bash
-cajon check-settings ~/Library/"Application Support"/cajon/settings.json
+cajon check-settings ~/.config/cajon/settings.json
 ```
 
 ### cajon doctor
@@ -251,6 +252,7 @@ Stage Manager is on, and it moves the same windows as cajon.
   Fix: Turn it off in System Settings, Desktop & Dock.
 
 cajon manages 7 windows.
+Settings: ~/.config/cajon/settings.json
 ```
 
 With `--json`:
@@ -258,7 +260,8 @@ With `--json`:
 ```json
 {
   "ok": false,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "commit": "1b30a04",
   "status": "managing",
   "problems": [
     {
@@ -268,11 +271,14 @@ With `--json`:
     }
   ],
   "windows": 7,
-  "displays": 1
+  "displays": 1,
+  "settings_file": "/Users/you/.config/cajon/settings.json"
 }
 ```
 
-`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started.
+`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started. `commit` is the commit that the running manager was built from, when the app knows it. `settings_file` is the path of the settings file, also when it does not exist yet. It is missing when no manager runs. The last line of the text is `Settings:` and the path, with `~` for your home folder.
+
+With `invalid_settings`, cajon uses none of the settings file: at the start the standard settings apply, and on `cajon reload` the ones from before stay. `cajon doctor` and the menu say so. With `program_failed`, `init` or the program of a shortcut failed, and `~/Library/Logs/cajon.log` has what it wrote.
 
 <!-- generated: problems -->
 
@@ -286,12 +292,32 @@ With `--json`:
 | `shortcuts_refused` | macOS refused some shortcuts, usually because another app has them |
 | `stage_manager` | Stage Manager is on |
 | `not_saved` | cajon cannot write its files, so it leaves windows on screen |
-| `invalid_settings` | The settings file has a mistake, so the old settings stay |
+| `invalid_settings` | The settings file has a mistake, so cajon does not use it |
+| `program_failed` | `init` or the program of a shortcut failed |
 | `apps_not_allowed` | macOS does not let cajon control some apps |
-| `apps_not_answering` | Some apps are frozen. cajon tries again by itself |
+| `apps_not_answering` | Some apps are frozen. cajon retries automatically |
 | `windows_misplaced` | Some windows did not move where they had to |
 
 <!-- end -->
+
+### cajon diagnostics
+
+<!-- generated: cajon diagnostics -->
+
+```text
+cajon diagnostics
+```
+
+<!-- end -->
+
+Prints everything that helps to find a bug, as Markdown for a bug report: the versions, the problems, the settings, the displays, the windows without their titles, the settings of macOS, the last events with each call to macOS, and the end of the log. It is the same text that **Copy Diagnostics** in the menu bar copies.
+
+```bash
+cajon diagnostics
+cajon diagnostics --json | jq -r .text
+```
+
+With `--json`, it prints the [diagnostics report](#diagnostics), with the Markdown in `text`.
 
 ### cajon guide
 
@@ -328,12 +354,12 @@ cajon api send --data '{"workspace": "web"}'
 <!-- generated: cajon run -->
 
 ```text
-cajon run [--settings <file>]
+cajon run [--settings <file>] [--init <file>]
 ```
 
 <!-- end -->
 
-Manages windows until you quit it. You need it only to [try cajon without installing it](install.md#try-it-without-installing), because the app starts the manager by itself. With `--settings`, it uses the rules and the shortcuts of a [file](configuration.md#settings-from-another-place).
+Manages windows until you quit it. You need it only to [try cajon without installing it](install.md#try-it-without-installing), because the app starts the manager by itself. With `--settings`, it uses the rules and the shortcuts of a [file](configuration.md#settings-from-another-place), and `cajon rule` and `cajon bind` are not saved. With `--init`, it starts that program instead of [`~/.config/cajon/init`](configuration.md#init).
 
 ### cajon unregister
 
@@ -388,7 +414,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 ```json
 {
   "ok": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "active": "4",
   "previous": "1",
   "focused": 6011,
@@ -429,7 +455,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 }
 ```
 
-- `version` is the version of the running manager. `doctor` has it too. If it is not the version of the command, a warning goes to standard error.
+- `version` is the version of the running manager. `doctor`, `settings`, and `diagnostics` have it too. If it is not the version of the command, a warning goes to standard error.
 - `active` is the workspace with the keyboard. With several displays, more workspaces are on screen, and `visible` in `workspaces` says which.
 - `workspaces` has those with windows and those on a display, numbers first. `display` is the `id` of the display that shows the workspace, or that would show it. `windows` has the numbers of its windows, in the order of last use.
 - `displays` starts with the main one. `workspace` is what it shows. The `id` stays the same when a display is connected again, and `name` is the one of macOS. `usable` is the part without the menu bar and the Dock. Mirrored displays count as one. Every size is in points, not pixels.
@@ -454,6 +480,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 | `invalid_workspace` | A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. The name `previous` is taken. | 400 |
 | `invalid_app` | The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows it as app_id. | 400 |
 | `invalid_shortcut` | A shortcut is a key after control, option, or command, such as option+shift+b. Run `cajon guide`. | 400 |
+| `program_not_allowed` | Only the settings file can make a shortcut start a program. `cajon settings` shows where it is. | 400 |
 | `shortcut_refused` | macOS refused the shortcut, so nothing changed. Choose another one. | 409 |
 | `invalid_settings` | The settings file is not valid, so nothing changed. Run `cajon check-settings`. | 400 |
 | `not_saved` | The settings could not be saved, so nothing changed. | 500 |
@@ -477,16 +504,34 @@ A refused command changes nothing.
 ```json
 {
   "ok": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "persistent": true,
   "rules": { "org.mozilla.firefox": "1" },
-  "shortcuts": { "option+1": "workspace 1", "option+tab": "workspace previous" }
+  "shortcuts": { "option+1": "workspace 1", "option+tab": "workspace previous" },
+  "check_updates": true,
+  "file": "/Users/you/.config/cajon/settings.json"
 }
 ```
 
-`persistent` is `false` when a Nix module or `cajon run --settings` owns the settings. A change then lasts until the next restart or `cajon reload`.
+`persistent` says whether a change stays after a restart or `cajon reload`. When it is `false`, `unsaved` has [the reason](configuration.md#what-cajon-saves): `declared`, `comments`, `edited`, `read_only`, or `init`.
+
+`file` is the path of the settings file, also when it does not exist yet. `check_updates` is `false` when cajon does not ask GitHub once a day for a newer version. `shortcuts` holds the command or program of each shortcut, such as `workspace 1` or `run ~/bin/my-script`.
 
 A change applies at once, also in standby. [Configuration](configuration.md) describes the valid rules and shortcuts, and the file that keeps them.
+
+## Diagnostics
+
+`diagnostics` prints a report for a bug report:
+
+```json
+{
+  "ok": true,
+  "version": "0.2.0",
+  "text": "# cajon 0.2.0 (1b30a04)\n\n..."
+}
+```
+
+`text` is Markdown, ready to paste into an issue. It has the versions, the problems, the settings, the displays, the windows without their titles, the settings of macOS, the last events with each call to macOS, and the end of the log. cajon leaves the window titles out, but it shows the names of your workspaces, the IDs of the apps that you open, and what your own programs wrote to the log. So read it first.
 
 ## Events
 
@@ -520,8 +565,11 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
   | `restore 6011` | It returned to the screen |
   | `move 6011` | It moved to the display of its workspace, or to its size there |
   | `assign 6011 10` | A person dragged it to another display, so it joined that workspace |
+  | `open 6011` | A window appeared, and cajon manages it |
+  | `close 6011` | A window is gone |
 
 - A change of the displays is always an event, with the trigger `displays changed`.
+- `open` and `close` let a script follow the windows that appear and disappear.
 - `cause` is `shortcut`, `client`, `menu`, `macos`, or `manager`.
 - `seq` grows by one. If a number is missing, read the state again.
 - `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration:
@@ -545,9 +593,10 @@ The commands use HTTP over a Unix socket, `~/Library/Application Support/cajon/c
 | `focus` | `POST /focus` | `{"window": 6011}` |
 | `events` | `GET /events` | `last=20`, `debug=true`. Without `last`, it does not end |
 | `doctor` | `GET /doctor` | |
+| `diagnostics` | `GET /diagnostics` | |
 | `settings` | `GET /settings` | |
 | `rule` | `POST /rule` | `{"app_id": "org.mozilla.firefox", "workspace": "web"}`. Without `workspace`, the rule is removed |
-| `bind` | `POST /bind` | `{"shortcut": "option+b", "command": "workspace web"}`. Without `command`, the shortcut is removed |
+| `bind` | `POST /bind` | `{"shortcut": "option+b", "command": "workspace web"}`. Without `command`, the shortcut is removed. `run` is refused with `program_not_allowed` |
 | `reload` | `POST /reload` | |
 | `openapi` | `GET /openapi.json` | |
 

@@ -1,6 +1,6 @@
 # Configuration
 
-cajon has two kinds of settings: *rules*, which choose the workspace for the new windows of an app, and *shortcuts*. There is nothing else to configure.
+cajon has two kinds of settings: *rules*, which choose the workspace for the new windows of an app, and *shortcuts*. [The manual](manual.md) explains what rules and shortcuts are good for.
 
 You can set them in three ways. Choose one:
 
@@ -10,7 +10,7 @@ You can set them in three ways. Choose one:
 | [The settings file](#the-settings-file) | You want to see everything in one place, or copy it to another Mac |
 | [A Nix module](install.md#rules-and-shortcuts) | Your Mac is configured with Nix |
 
-[The manual](manual.md) explains what rules and shortcuts are good for.
+For everything that these cannot say, there is [`init`](#init), a program in any language.
 
 ## Commands
 
@@ -23,6 +23,8 @@ cajon bind option+b --remove                  # remove it
 ```
 
 If cajon refuses a change, the old settings stay.
+
+cajon saves the change in [the settings file](#the-settings-file). When it cannot, it [says why](#what-cajon-saves).
 
 ## Rules
 
@@ -60,31 +62,76 @@ A shortcut can run one of these commands:
 | `workspace <name>` | Opens a workspace. `10` is the one of [the second display](manual.md#several-displays) |
 | `workspace previous` | Opens the workspace that was open before |
 | `send <name>` | Sends the focused window to a workspace, and stays |
+| `focus <id>` | Gives the keyboard to a window, and opens its workspace |
 
-`send <name> --window <id>` and `focus <id>` are valid too, but the number of a window changes each time it opens. A shortcut cannot start a program.
+`send <name> --window <id>` is valid too, but the number of a window changes each time it opens.
+
+### Programs
+
+In the settings file, a shortcut can also start a program. Write `run` and the line for the shell:
+
+```json
+{
+  "shortcuts": {
+    "option+return": "run ~/bin/my-script"
+  }
+}
+```
+
+cajon gives the line to `/bin/sh -c`, in your home folder, and never waits for it. `cajon bind` cannot do this: it refuses with `program_not_allowed`, because only the settings file can make a shortcut start a program.
+
+A program that a shortcut or [`init`](#init) starts gets a `PATH` with the folder of `cajon` and the `PATH` that `cajon` has. At login that `PATH` has only the folders of macOS, such as `/usr/bin` and `/bin`, without Homebrew or your own scripts. Use a full path such as `~/bin/my-script`, or start the program with `#!/bin/zsh -l` so that it reads your shell files.
 
 ## The settings file
 
-The commands save everything in one JSON file:
+cajon keeps your settings in one file:
 
 ```text
-~/Library/Application Support/cajon/settings.json
+~/.config/cajon/settings.json
 ```
 
-The file does not exist until you change something. To create it from what you have now:
+If `XDG_CONFIG_HOME` is set, the file is `$XDG_CONFIG_HOME/cajon/settings.json` instead. `cajon settings` shows the path that cajon uses.
 
-```bash
-cajon settings --json | jq '{rules, shortcuts}' > /tmp/cajon-settings.json
-mv /tmp/cajon-settings.json ~/Library/"Application Support"/cajon/settings.json
+The file holds only what differs from the standard settings. Everything else stays standard:
+
+```json
+{
+  "rules": {
+    "org.mozilla.firefox": "web"
+  },
+  "shortcuts": {
+    "option+b": "workspace web",
+    "option+tab": null
+  },
+  "check_updates": false
+}
 ```
 
-To edit it by hand:
+- All three keys are optional, and an unknown key is a mistake.
+- `rules` has the workspace of each app.
+- `shortcuts` has the command of each shortcut. `null` removes a standard one, and the standard ones that are not in the file stay.
+- `check_updates` turns the [question for a newer version](#updates) off.
+- The file is JSON5, so comments and a comma after the last entry are valid:
 
-1. Edit the file. **Open Settings File** in the menu bar opens it.
+```json
+{
+  // The browser goes to web.
+  "rules": {
+    "org.mozilla.firefox": "web",
+  },
+  "shortcuts": {
+    "option+b": "workspace web", // the same as above
+  },
+}
+```
+
+cajon reads the file when it starts and when you run `cajon reload`. To edit it by hand:
+
+1. Edit the file. **Open Settings File** in the menu bar opens it, and creates it if there is none.
 2. Check it. No output means that it is valid:
 
    ```bash
-   cajon check-settings ~/Library/"Application Support"/cajon/settings.json
+   cajon check-settings ~/.config/cajon/settings.json
    ```
 
 3. Tell cajon to read it again, or choose **Reload Settings** in the menu bar:
@@ -93,17 +140,29 @@ To edit it by hand:
    cajon reload
    ```
 
-cajon reads the file only when it starts and when you reload it. If you use `cajon rule` or `cajon bind` before that, cajon writes over your edit.
-
 Know these details:
 
-- The file is complete. A shortcut that is not in it does not exist, also if it is a standard one. To remove a shortcut, delete its line.
-- `rules` and `shortcuts` must both be there. Write `{}` for an empty one.
-- JSON has no comments, and no comma after the last entry.
-- `cajon reload` refuses a file with a mistake, and the old settings stay. When cajon starts, it skips an entry that is not valid instead. If it cannot read the file at all, it then moves the file to `settings.damaged.json` and uses the standard settings.
-- If the file is a link, for example to a folder with your dotfiles, cajon writes to its target. If the target is read-only, cajon refuses changes with `not_saved`.
+- With a mistake in the file, cajon uses none of it. At the start, the standard settings apply. On `cajon reload`, the ones from before stay. The menu bar shows `⚠︎`, and `cajon doctor` says what is wrong.
+- If the file is a link, for example to a folder with your dotfiles, cajon writes to its target.
+- To return to the standard settings, delete the file and run `cajon reload`.
 
-To return to the standard settings, delete the file and run `cajon reload`.
+### What cajon saves
+
+`cajon rule` and `cajon bind` write the whole file again. They never write over something that you would lose. The change then works until cajon restarts or reloads, and cajon says why. With `--json`, `persistent` is `false`, and `unsaved` has the reason:
+
+| `unsaved` | Why cajon does not save | How to keep the change |
+| --- | --- | --- |
+| `declared` | A Nix module or `--settings` has the settings | Write it there |
+| `comments` | The file has comments, which cajon would erase | Write it in the file, then run `cajon reload` |
+| `edited` | The file changed since cajon read it | Run `cajon reload`, then make the change again |
+| `read_only` | cajon cannot write the file, for example because it is a link to the Nix store | Make the file writable, or change its source |
+| `init` | The program `init` made the change | `init` makes it again each time |
+
+So choose one way. With comments, you edit the file. Without them, the commands can do it for you.
+
+### Updates
+
+cajon asks GitHub once a day whether there is a newer version, and says so only in the menu. It sends nothing about you, and it never installs anything. `"check_updates": false` turns this off.
 
 ### The standard settings
 
@@ -113,9 +172,7 @@ This is the file with the settings that cajon starts with:
 
 ```json
 {
-  "rules": {
-
-  },
+  "rules": {},
   "shortcuts": {
     "option+0": "workspace 0",
     "option+1": "workspace 1",
@@ -146,13 +203,50 @@ This is the file with the settings that cajon starts with:
 
 <!-- end -->
 
+## init
+
+`~/.config/cajon/init` is an optional program that sets up cajon when it starts. Write it in any language and make it executable:
+
+```bash
+chmod +x ~/.config/cajon/init
+```
+
+cajon starts it when it begins to manage windows, and on `cajon reload`. On reload, cajon first stops the `init` from before, with everything that it started. A `cajon reload` from inside `init` reads the settings and does not start `init` again.
+
+Its `PATH` has `cajon` and [the folders of macOS](#programs). It can end, or stay and follow `cajon events`. The manual has [an example of that](manual.md#choose-the-workspace-by-the-title).
+
+What `init` changes with `cajon rule` and `cajon bind` is never saved. If you delete a line from `init`, its effect ends with the next reload.
+
+This one has a rule only for the Mac at work:
+
+```sh
+#!/bin/sh
+cajon rule org.mozilla.firefox web
+if [ "$(hostname -s)" = work ]; then
+  cajon rule com.apple.mail mail
+fi
+```
+
+In Python, every number opens a workspace with Control + Option:
+
+```python
+#!/usr/bin/env python3
+import subprocess
+
+for number in range(10):
+    shortcut = f"control+option+{number}"
+    subprocess.run(["cajon", "bind", shortcut, f"workspace {number}"], check=True)
+```
+
+Its error output goes to `~/Library/Logs/cajon.log`. When `init` or the program of a shortcut fails, `cajon doctor` reports `program_failed`. `cajon run --init <file>` starts another file instead of `~/.config/cajon/init`.
+
 ## Examples
 
-Each example is a complete settings file.
+Each example is a whole settings file. The standard shortcuts stay unless the example removes them with `null`.
 
 ### Named workspaces
 
-Each workspace has a purpose, and its first letter opens it:
+Each workspace has a purpose, and its first letter opens it. The digits still open the standard workspaces:
 
 ```json
 {
@@ -167,20 +261,41 @@ Each workspace has a purpose, and its first letter opens it:
     "option+w": "workspace web",
     "option+shift+c": "send code",
     "option+shift+m": "send mail",
-    "option+shift+w": "send web",
-    "option+tab": "workspace previous"
+    "option+shift+w": "send web"
   }
 }
 ```
 
 ### Without Option
 
-For a keyboard that types characters with Option. All of these use Control + Option:
+For a keyboard that types characters with Option. All of these use Control + Option, and `null` removes every standard shortcut, because each one uses Option:
 
 ```json
 {
-  "rules": {},
   "shortcuts": {
+    "option+0": null,
+    "option+1": null,
+    "option+2": null,
+    "option+3": null,
+    "option+4": null,
+    "option+5": null,
+    "option+6": null,
+    "option+7": null,
+    "option+8": null,
+    "option+9": null,
+    "option+minus": null,
+    "option+shift+0": null,
+    "option+shift+1": null,
+    "option+shift+2": null,
+    "option+shift+3": null,
+    "option+shift+4": null,
+    "option+shift+5": null,
+    "option+shift+6": null,
+    "option+shift+7": null,
+    "option+shift+8": null,
+    "option+shift+9": null,
+    "option+shift+minus": null,
+    "option+tab": null,
     "control+option+1": "workspace 1",
     "control+option+2": "workspace 2",
     "control+option+3": "workspace 3",
@@ -200,7 +315,6 @@ One key without modifiers. Turn on **Use F1, F2, etc. keys as standard function 
 
 ```json
 {
-  "rules": {},
   "shortcuts": {
     "f1": "workspace 1",
     "f2": "workspace 2",
@@ -215,19 +329,18 @@ One key without modifiers. Turn on **Use F1, F2, etc. keys as standard function 
 
 ## Settings from another place
 
-`cajon run --settings <file>` starts cajon with a file of your choice. The Nix modules use it, and it is for other tools that generate a configuration. It is different from `settings.json`:
+`cajon run --settings <file>` starts cajon with a file of your choice. The module for nix-darwin uses it too. It has the same format as `settings.json`:
 
 | | `settings.json` | `--settings <file>` |
 | --- | --- | --- |
-| Standard shortcuts | Only those in the file | All, plus those in the file. `null` instead of a command removes one |
-| A mistake | Skips the entry | Does not start |
-| `cajon rule` and `cajon bind` | Saved | Work until the next restart or `cajon reload` |
+| Who reads it | The app, when it starts and on `cajon reload` | The manager that `cajon run` starts |
+| `cajon rule` and `cajon bind` | Saved in `settings.json` | Work until the next restart or `cajon reload`, and `unsaved` says `declared` |
+| A mistake | cajon uses none of it | cajon does not start |
 
-`cajon settings` says so while such a file is in use, and cajon ignores `settings.json`. For example, this adds a shortcut and removes a standard one:
+The file has only what differs from the standard settings, and `null` removes a standard shortcut. For example, this adds a shortcut and removes a standard one:
 
 ```json
 {
-  "rules": {},
   "shortcuts": {
     "option+b": "workspace web",
     "option+tab": null
@@ -235,4 +348,4 @@ One key without modifiers. Turn on **Use F1, F2, etc. keys as standard function 
 }
 ```
 
-`check-settings` accepts `null`, because it checks for `--settings`. In `settings.json`, `null` makes the file unreadable, so delete the line instead.
+cajon then ignores `settings.json`. `cajon check-settings` checks both. Home Manager needs none of this, because it writes `settings.json` itself.

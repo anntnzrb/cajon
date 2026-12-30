@@ -44,6 +44,19 @@ struct GuideTests {
         }
     }
 
+    @Test func addsTheDocumentsWhenTheAppHasThem() {
+        #expect(Guide.text(documents: nil) == Guide.text)
+        let folder = "/Applications/cajon.app/Contents/Resources/docs"
+        let guide = Guide.text(documents: folder)
+        #expect(guide.hasPrefix(Guide.text))
+        #expect(guide.contains(folder))
+        #expect(guide.contains("\n\n## Read more\n"))
+        for name in ["manual.md", "configuration.md", "cli.md"] {
+            #expect(guide.contains(name), "\(name)")
+        }
+        #expect(guide.contains(Installation.page("Sources")))
+    }
+
     @Test func oneArgumentDoesNotBecomeSeveralWords() throws {
         #expect(throws: RequestError.badCommand) { try Client.read(["send", "web --window 6011"]) }
         #expect(throws: RequestError.badCommand) { try Client.read(["rule", "a.b --remove", ""]) }

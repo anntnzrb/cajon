@@ -187,6 +187,22 @@ package enum OpenAPI {
                 }
               }
             },
+            "/diagnostics": {
+              "get": {
+                "operationId": "diagnostics",
+                "summary": "Print everything that helps to find a bug",
+                "responses": {
+                  "200": {
+                    "description": "The report as Markdown, to paste into a bug report",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Diagnostics"}}}
+                  },
+                  "default": {
+                    "description": "Refused, and nothing changed",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+                  }
+                }
+              }
+            },
             "/settings": {
               "get": {
                 "operationId": "settings",
@@ -206,7 +222,7 @@ package enum OpenAPI {
             "/reload": {
               "post": {
                 "operationId": "reload",
-                "summary": "Read the settings file again",
+                "summary": "Read the settings file again, and start init again",
                 "responses": {
                   "200": {
                     "description": "The settings",
@@ -273,7 +289,7 @@ package enum OpenAPI {
                           },
                           "command": {
                             "type": "string",
-                            "description": "Such as workspace web. Without it, the shortcut is removed"
+                            "description": "Such as workspace web. Without it, the shortcut is removed. Only the settings file can make a shortcut start a program with run"
                           }
                         },
                         "additionalProperties": false
@@ -398,7 +414,11 @@ package enum OpenAPI {
                   "ms": {"type": "number"},
                   "active": {"type": "string"},
                   "displays": {"type": "array", "items": {"$ref": "#/components/schemas/Shown"}},
-                  "actions": {"type": "array", "items": {"type": "string"}},
+                  "actions": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "What happened to the windows, such as park 7, restore 7, move 7, assign 7 10, open 7, or close 7"
+                  },
                   "previous": {"type": "string"},
                   "focused": {"type": "integer"},
                   "calls": {"type": "array", "items": {"$ref": "#/components/schemas/Call"}}
@@ -429,25 +449,39 @@ package enum OpenAPI {
                 "properties": {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
+                  "commit": {"type": "string", "description": "The commit that the running manager was built from. Missing when the build does not know it"},
                   "status": {"type": "string"},
                   "problems": {"type": "array", "items": {"$ref": "#/components/schemas/Problem"}},
                   "windows": {"type": "integer"},
                   "displays": {"type": "integer"},
-                  "last_crash": {"type": "string", "format": "date-time"}
+                  "last_crash": {"type": "string", "format": "date-time"},
+                  "settings_file": {"type": "string", "description": "The path of the settings file. Missing when no manager is running"}
                 }
               },
               "Problem": {
                 "type": "object",
                 "required": ["code", "fix", "message"],
                 "properties": {
-                  "code": {"type": "string"},
+                  "code": {
+                    "type": "string",
+                    "enum": ["not_running", "no_permission", "other_manager", "repeated_crashes", "secure_input", "shortcuts_refused", "stage_manager", "not_saved", "invalid_settings", "program_failed", "apps_not_allowed", "apps_not_answering", "windows_misplaced"]
+                  },
                   "message": {"type": "string"},
                   "fix": {"type": "string"}
                 }
               },
+              "Diagnostics": {
+                "type": "object",
+                "required": ["ok", "text", "version"],
+                "properties": {
+                  "ok": {"type": "boolean"},
+                  "version": {"type": "string"},
+                  "text": {"type": "string", "description": "Markdown, to paste into a bug report"}
+                }
+              },
               "Settings": {
                 "type": "object",
-                "required": ["ok", "persistent", "rules", "shortcuts", "version"],
+                "required": ["check_updates", "file", "ok", "persistent", "rules", "shortcuts", "version"],
                 "properties": {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
@@ -459,11 +493,24 @@ package enum OpenAPI {
                   "shortcuts": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
-                    "description": "The command of each shortcut"
+                    "description": "The command or program of each shortcut"
                   },
                   "persistent": {
                     "type": "boolean",
-                    "description": "Whether a change stays after a restart"
+                    "description": "Whether a change stays after a restart or reload"
+                  },
+                  "unsaved": {
+                    "type": "string",
+                    "enum": ["declared", "comments", "edited", "read_only", "init"],
+                    "description": "Why a change does not stay after a restart or reload. Missing when persistent is true"
+                  },
+                  "check_updates": {
+                    "type": "boolean",
+                    "description": "Whether cajon asks GitHub once a day for a newer version"
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "The path of the settings file, also when it does not exist yet"
                   }
                 }
               },
@@ -472,7 +519,10 @@ package enum OpenAPI {
                 "required": ["error", "message", "ok"],
                 "properties": {
                   "ok": {"type": "boolean"},
-                  "error": {"type": "string"},
+                  "error": {
+                    "type": "string",
+                    "enum": ["bad_command", "bad_request", "unknown_operation", "invalid_workspace", "invalid_app", "invalid_shortcut", "program_not_allowed", "shortcut_refused", "invalid_settings", "not_saved", "window_not_found", "no_focused_window", "no_previous_workspace", "standby", "not_running", "no_reply"]
+                  },
                   "message": {"type": "string"}
                 }
               }

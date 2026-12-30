@@ -9,6 +9,7 @@ struct RequestTests {
     @Test(arguments: [
         ("state", Request.state),
         ("doctor", .doctor),
+        ("diagnostics", .diagnostics),
         ("events", .events(last: nil, debug: false)),
         ("events --last 20 --debug", .events(last: 20, debug: true)),
         ("workspace web", .command(.workspace(web))),
@@ -33,6 +34,8 @@ struct RequestTests {
         ("focus -1", .badCommand),
         ("events --last", .badCommand),
         ("events --last -1", .badCommand),
+        ("bind option+return run x", .programNotAllowed),
+        ("bind option+return run", .programNotAllowed),
     ])
     func refuses(_ line: String, _ error: RequestError) {
         #expect(throws: error) { try Request(line) }

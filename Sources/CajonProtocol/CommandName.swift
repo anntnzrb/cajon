@@ -6,7 +6,7 @@ package enum CommandName: String, CaseIterable, Sendable {
     case state, workspace, send, focus, events
     case settings, rule, bind, reload
     case checkSettings = "check-settings"
-    case doctor, guide, api, run, unregister
+    case doctor, diagnostics, guide, api, run, unregister
 
     /// One way to write a command, without the name of the program.
     package struct Form: Sendable {
@@ -54,12 +54,14 @@ package enum CommandName: String, CaseIterable, Sendable {
                 Form("bind <shortcut> <command>", "choose what a shortcut does, such as option+b"),
                 Form("bind <shortcut> --remove", "remove a shortcut"),
             ]
-        case .reload: [Form("reload", "read the settings file again, after you edit it")]
+        case .reload: [Form("reload", "read the settings file again, and start `init` again")]
         case .checkSettings: [Form("check-settings <file>", "check a file with settings")]
         case .doctor: [Form("doctor", "say what is wrong and how to fix it")]
+        case .diagnostics:
+            [Form("diagnostics", "print everything that helps to find a bug")]
         case .guide: [Form("guide", "explain to an agent how to use it, with examples")]
         case .run:
-            [Form("run [--settings <file>]", "manage windows until told to quit")]
+            [Form("run [--settings <file>] [--init <file>]", "manage windows until told to quit")]
         case .api:
             [
                 Form(
@@ -81,7 +83,8 @@ package enum CommandName: String, CaseIterable, Sendable {
     /// Whether `--json` changes what the command prints. `api` always prints JSON.
     package var takesJSON: Bool {
         switch self {
-        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .reload, .doctor:
+        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .reload, .doctor,
+            .diagnostics:
             true
         case .run, .checkSettings, .guide, .unregister, .api: false
         }
@@ -89,7 +92,7 @@ package enum CommandName: String, CaseIterable, Sendable {
 
     /// What `cajon --help` prints.
     package static let help = """
-        cajon \(version), workspaces for macOS.
+        cajon \(Installation.version), workspaces for macOS.
 
         usage: cajon <command>
 
@@ -102,7 +105,7 @@ package enum CommandName: String, CaseIterable, Sendable {
         It exits with 0 when it worked, with 1 when it was refused, and with 2 when the command was
         not valid.
 
-        The manual: https://github.com/anntnzrb/cajon/blob/main/docs/manual.md
+        The manual: \(Installation.page("docs/manual.md"))
         """
 
     /// What `cajon <command> --help` prints.
@@ -112,7 +115,7 @@ package enum CommandName: String, CaseIterable, Sendable {
 
         \(Self.lines(forms))\(takesJSON ? "\n\n  --json                       print the reply as JSON" : "")
 
-        More: https://github.com/anntnzrb/cajon/blob/main/docs/cli.md#cajon-\(rawValue)
+        More: \(Installation.page("docs/cli.md"))#cajon-\(rawValue)
         """
     }
 

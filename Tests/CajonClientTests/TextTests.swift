@@ -90,35 +90,96 @@ struct TextTests {
     }
 
     @Test func aChangeSaysWhatItDid() throws {
-        let kept = SettingsReport(.standard, persistent: true)
+        let file = "/tmp/settings.json"
+        let kept = SettingsReport(.standard, unsaved: nil, file: file)
         #expect(try text("rule a.b web", kept) == "New windows of a.b open in workspace web.")
         #expect(try text("rule a.b --remove", kept) == "a.b has no rule.")
         #expect(try text("bind option+b send web", kept) == "option+b runs `send web`.")
         #expect(
             try text("bind option+b --remove", kept) == "option+b is not a shortcut of cajon.")
-        let lost = SettingsReport(.standard, persistent: false)
-        #expect(try text("rule a.b web", lost).contains("until cajon restarts"))
+        for reason in SettingsReport.Unsaved.allCases {
+            let lost = SettingsReport(.standard, unsaved: reason, file: file)
+            let lines = try text("rule a.b web", lost).split(separator: "\n")
+            #expect(lines.count == 2)
+            #expect(lines[0] == "New windows of a.b open in workspace web.")
+            #expect(lines[1].contains("until cajon restarts or reloads"))
+        }
+        let declared = try text(
+            "rule a.b web", SettingsReport(.standard, unsaved: .declared, file: file))
+        #expect(declared.contains("Nix module or `--settings`"))
+        #expect(declared.contains("Change them there"))
+        let comments = try text(
+            "rule a.b web", SettingsReport(.standard, unsaved: .comments, file: file))
+        #expect(comments.contains("comments"))
+        #expect(comments.contains("cajon reload"))
+        let edited = try text(
+            "rule a.b web", SettingsReport(.standard, unsaved: .edited, file: file))
+        #expect(edited.contains("changed since cajon read it"))
+        #expect(edited.contains("cajon reload"))
+        let readOnly = try text(
+            "rule a.b web", SettingsReport(.standard, unsaved: .readOnly, file: file))
+        #expect(readOnly.contains("cannot write /tmp/settings.json"))
+        let fromInit = try text(
+            "rule a.b web", SettingsReport(.standard, unsaved: .`init`, file: file))
+        #expect(fromInit.contains("`init` made it"))
+        #expect(fromInit.contains("settings file"))
     }
 
     @Test func aReloadSaysHowMuchItRead() throws {
         #expect(
-            try text("reload", SettingsReport(.standard, persistent: true))
+            try text("reload", SettingsReport(.standard, unsaved: nil, file: "/tmp/settings.json"))
                 == "Read the settings again: 0 rules and 23 shortcuts.")
     }
 
     @Test func settingsAreTwoLists() throws {
-        let text = try text("settings", SettingsReport(.standard, persistent: true))
+        let file =
+            FileManager.default.homeDirectoryForCurrentUser.path + "/.config/cajon/settings.json"
+        let text = try text("settings", SettingsReport(.standard, unsaved: nil, file: file))
         #expect(text.hasPrefix("Rules:\n  none\n\nShortcuts:\n  option+0            workspace 0\n"))
-        #expect(text.hasSuffix("  option+tab          workspace previous"))
+        #expect(text.contains("  option+tab          workspace previous\n"))
+        #expect(text.hasSuffix("Settings file: ~/.config/cajon/settings.json"))
+        #expect(!text.contains("Update checks"))
+        #expect(!text.contains("until cajon restarts"))
+    }
+
+    @Test func settingsSayWhyAChangeDoesNotStay() throws {
+        let file = "/tmp/settings.json"
+        for reason in [SettingsReport.Unsaved.declared, .comments, .edited, .readOnly] {
+            let report = SettingsReport(.standard, unsaved: reason, file: file)
+            let changed = try text("rule a.b web", report)
+            let settings = try text("settings", report)
+            let sentence = changed.split(separator: "\n")[1]
+            #expect(settings.contains(sentence))
+            #expect(settings.contains("Settings file: /tmp/settings.json"))
+        }
+        let fromInit = SettingsReport(.standard, unsaved: .`init`, file: file)
+        #expect(!(try text("settings", fromInit)).contains("until cajon restarts"))
+    }
+
+    @Test func settingsSayWhenUpdatesAreOff() throws {
+        var settings = Settings.standard
+        settings.checksForUpdates = false
+        let report = SettingsReport(settings, unsaved: nil, file: "/tmp/settings.json")
+        let text = try text("settings", report)
+        #expect(text.contains("Update checks are off"))
+        #expect(text.contains("`check_updates`"))
+    }
+
+    @Test func diagnosticsPrintTheTextAsItIs() throws {
+        let markdown = "# cajon 0.2.0 (1b30a04)\n\n## Problems\n\nNone.\n"
+        #expect(try text("diagnostics", DiagnosticsReport(text: markdown)) == markdown)
+        let unsafe = DiagnosticsReport(text: "a\u{1B}[2J\nb\u{202E}c")
+        #expect(try text("diagnostics", unsafe) == "a[2J\nbc")
     }
 
     @Test func aDiagnosisSaysHowToFixIt() throws {
         func diagnosis(
-            _ status: String, _ problems: [Diagnosis.Problem], _ windows: Int, displays: Int = 1
+            _ status: String, _ problems: [Diagnosis.Problem], _ windows: Int, displays: Int = 1,
+            settingsFile: String? = nil
         ) -> Diagnosis {
             Diagnosis(
                 ok: problems.isEmpty, status: status, problems: problems, windows: windows,
-                displays: displays, lastCrash: nil)
+                displays: displays, lastCrash: nil, settingsFile: settingsFile)
         }
         #expect(
             try text("doctor", diagnosis("managing", [], 1)) == "cajon works. It manages 1 window.")
@@ -136,6 +197,22 @@ struct TextTests {
             try text("doctor", diagnosis("stopped", [.notRunning], 0)) == """
                 cajon is not running.
                   Fix: Open cajon.app, or run `open -a cajon`.
+                """)
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(
+            try text(
+                "doctor",
+                diagnosis(
+                    "managing", [], 1, settingsFile: home + "/.config/cajon/settings.json"))
+                    == """
+                    cajon works. It manages 1 window.
+                    Settings: ~/.config/cajon/settings.json
+                    """)
+        #expect(
+            try text("doctor", diagnosis("managing", [], 1, settingsFile: "/tmp/settings.json"))
+                == """
+                cajon works. It manages 1 window.
+                Settings: /tmp/settings.json
                 """)
     }
 

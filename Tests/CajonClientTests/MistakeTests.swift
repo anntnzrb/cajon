@@ -30,6 +30,16 @@ struct MistakeTests {
             "bind option+b state",
             "'state' is not valid. A shortcut runs `workspace`, `send`, or `focus`."
         ),
+        (
+            "bind option+return run ~/bin/my-script",
+            "Only the settings file can make a shortcut start a program. `cajon settings` shows "
+                + "where it is."
+        ),
+        (
+            "bind option+return run",
+            "Only the settings file can make a shortcut start a program. `cajon settings` shows "
+                + "where it is."
+        ),
         ("bind option+b workspace", "'workspace' needs <name>."),
     ])
     func namesTheWrongWord(_ line: String, _ message: String) throws {
@@ -46,6 +56,12 @@ struct MistakeTests {
     func explainsAValue(_ line: String, _ message: String) throws {
         let mistake = try mistake(line)
         #expect(mistake.message.hasPrefix(message))
+        #expect(mistake.usage.isEmpty)
+    }
+
+    @Test func aProgramNeedsTheSettingsFile() throws {
+        let mistake = try mistake("bind option+return run x")
+        #expect(!mistake.message.contains("option+return"))
         #expect(mistake.usage.isEmpty)
     }
 

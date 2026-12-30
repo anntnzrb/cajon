@@ -26,7 +26,7 @@ struct DocumentationTests {
         let files = try Self.settingsFiles()
         #expect(files.count > 3)
         for file in files {
-            #expect(throws: Never.self, "\(file)") { try DeclaredSettings.read(Data(file.utf8)) }
+            #expect(throws: Never.self, "\(file)") { try SettingsFile.read(Data(file.utf8)) }
         }
     }
 
@@ -179,11 +179,8 @@ struct DocumentationTests {
                     ["`\($0.rawValue)`", $0.message, $0.status.map { String($0) } ?? "None"]
                 })
         case "standard settings":
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            let text = String(decoding: try encoder.encode(SettingsText(.standard)), as: UTF8.self)
-            // Foundation writes a space before each colon.
-            return "```json\n\(text.replacing("\" : ", with: "\": "))\n```"
+            let empty = Settings(initialWorkspace: .first, rules: [:], shortcuts: [:])
+            return "```json\n\(SettingsFile.text(.standard, over: empty))```"
         default:
             let command = try #require(
                 CommandName.allCases.first { "cajon \($0.rawValue)" == name }, "\(name)")

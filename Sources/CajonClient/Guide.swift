@@ -66,10 +66,30 @@ package enum Guide {
           `0` to `9`, `f1` to `f20`, `tab`, `space`, `return`, `escape`, `delete`, `left`, `right`,
           `up`, `down`, `home`, `end`, `pageup`, `pagedown`, `minus`, `equal`, `leftbracket`,
           `rightbracket`, `semicolon`, `quote`, `comma`, `period`, `slash`, `backslash`, and `grave`.
-        - `reload` reads the settings file again after someone edited it. With a mistake in the file,
-          the old settings stay.
-        - Changes apply at once. With `persistent: true` in `settings`, they stay after a restart.
-          Otherwise a Nix module owns the settings, so change them there to keep them.
+        - The settings file is `~/.config/cajon/settings.json`, or
+          `$XDG_CONFIG_HOME/cajon/settings.json`. It holds only what differs from the standard
+          settings: `rules`, `shortcuts`, and `check_updates` (default `true`). All are optional,
+          and an unknown key is a mistake. It is JSON5, so comments and a comma after the last
+          entry are valid. `null` in `shortcuts` removes a standard shortcut.
+        - With a mistake in the file, cajon uses none of it: at the start the standard settings
+          apply, and on `cajon reload` the ones from before stay. `doctor` and the menu say so.
+        - A shortcut in the file can start a program: `"option+return": "run ~/bin/my-script"`.
+          cajon gives the line to `/bin/sh -c`, in the home folder, and never waits for it.
+          `cajon bind option+return run x` is refused with `program_not_allowed`: only the file can
+          do that.
+        - `~/.config/cajon/init` is an optional executable in any language. cajon starts it when it
+          begins to manage windows and on `cajon reload`, which first stops the one from before
+          with everything that it started. `cajon` is on its PATH. What it changes with `rule` and
+          `bind` is never saved. A `cajon reload` from inside `init` reads the settings and does not
+          start `init` again. `cajon run --init <file>` uses another file. Its error output goes to
+          `~/Library/Logs/cajon.log`, and `doctor` reports `program_failed`.
+        - `reload` reads the settings file again after someone edited it. With a mistake in the
+          file, the settings from before stay. It also starts `init` again.
+        - Changes apply at once. `settings` has `persistent`: `true` when a change stays after a
+          restart. Otherwise `unsaved` says why: `declared` (a Nix module or `--settings` has the
+          settings), `comments` (cajon would erase the comments in the file), `edited` (the file
+          changed since cajon read it), `read_only` (cajon cannot write the file), or `init` (the
+          program `init` made the change). `file` is the path of the settings file.
 
         ## Read the replies
 
@@ -91,7 +111,21 @@ package enum Guide {
 
         `--last` prints the last changes and ends. Each line says what changed, what caused it, and
         how long it took. `--debug` adds every call to macOS. Without `--last`, the command prints
-        the state, follows the changes, and does not end by itself.
+        the state, follows the changes, and does not end by itself. `actions` names what happened
+        to each window: `park 7` and `restore 7` move it off and back, `move 7` moves it to the
+        display of its workspace, `assign 7 10` is a drag, and `open 7` and `close 7` say that a
+        window appeared or is gone.
+
+        ## Report a bug
+
+        ```bash
+        cajon diagnostics --json
+        ```
+
+        `diagnostics` prints Markdown for a bug report in `text`: the versions, the problems, the
+        settings, the displays, the windows without their titles, the settings of macOS, the last
+        events with each call to macOS, and the end of the log. It is the same text that **Copy
+        Diagnostics** in the menu bar copies.
 
         ## Use it from another program
 
@@ -102,4 +136,17 @@ package enum Guide {
 
         The commands use HTTP on a Unix socket, and `openapi` describes every operation.
         """
+
+    /// The guide, and where the documents of this version are when the app has them.
+    package static func text(documents: String?) -> String {
+        guard let documents else { return text }
+        return text + """
+
+
+            ## Read more
+
+            The documents of this version are in `\(documents)`: `manual.md`, `configuration.md`,
+            and `cli.md`. The source is at \(Installation.page("Sources")).
+            """
+    }
 }
