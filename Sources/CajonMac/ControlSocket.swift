@@ -65,7 +65,12 @@ final class ControlServer {
             return
         }
         _ = fcntl(client, F_SETFL, O_NONBLOCK)
-        clients[client] = ControlClient(descriptor: client) { [weak self] request, client in
+        var process: pid_t = 0
+        var size = socklen_t(MemoryLayout<pid_t>.size)
+        // Without an answer, 0 belongs to no program. The size matches the value.
+        _ = unsafe getsockopt(client, SOL_LOCAL, LOCAL_PEERPID, &process, &size)
+        clients[client] = ControlClient(descriptor: client, process: process) {
+            [weak self] request, client in
             self?.answer(request, client)
         } closed: { [weak self] in
             self?.clients[client] = nil
@@ -80,6 +85,8 @@ final class ControlClient {
     private static let inputLimit = 16_384
 
     let descriptor: Int32
+    /// The program that asks.
+    let process: pid_t
     private let reader: any DispatchSourceRead
     private let writer: any DispatchSourceWrite
     /// The writer runs only while macOS cannot take more data.
@@ -95,10 +102,11 @@ final class ControlClient {
     private(set) var followsWithDebug: Bool?
 
     init(
-        descriptor: Int32, received: @escaping ControlServer.Answer,
+        descriptor: Int32, process: pid_t, received: @escaping ControlServer.Answer,
         closed: @escaping () -> Void
     ) {
         self.descriptor = descriptor
+        self.process = process
         self.received = received
         self.closed = closed
         reader = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: .main)

@@ -44,16 +44,18 @@ struct MenuContent: Equatable {
     ///   - displays: The name of each display, the main one first.
     ///   - app: The name of the app of a window.
     init(
-        state: State, shortcuts: [Shortcut: Command], displays: [String],
+        state: State, shortcuts: [Shortcut: Binding], displays: [String],
         app: (WindowID) -> String?
     ) {
         // Two shortcuts can do the same, so the choice must not depend on the order.
         let table = shortcuts.sorted { $0.key.name < $1.key.name }
-        func shortcut(_ command: Command) -> Shortcut? { table.first { $0.value == command }?.key }
+        func shortcut(_ command: Command) -> Shortcut? {
+            table.first { $0.value == .command(command) }?.key
+        }
 
         // An empty workspace is worth a row when it has a shortcut, because it is a known place.
         let bound = table.compactMap { entry -> Workspace? in
-            if case .workspace(let workspace) = entry.value { workspace } else { nil }
+            if case .command(.workspace(let workspace)) = entry.value { workspace } else { nil }
         }
         let workspaces = Set(state.windows.values.map(\.workspace) + state.shown + bound).sorted()
 

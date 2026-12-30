@@ -38,12 +38,16 @@ package final class Runner {
     /// Uses the settings of a file instead of the saved ones.
     package func declare(_ file: URL) throws { try manager.declare(file) }
 
+    /// Uses another program as `init`.
+    package func declareInit(_ file: URL) { manager.declareInit(file) }
+
     /// Runs until it is told to quit.
     package func run() -> Never {
         run(watchingOtherApps: true)
     }
 
     func run(watchingOtherApps: Bool) -> Never {
+        findCommandInPrograms()
         do {
             try storage.prepare()
             server = try ControlServer(path: storage.socket) { [weak self] request, client in
@@ -90,6 +94,19 @@ package final class Runner {
         wasLocked = isLocked
         manager.noteWindows()
         updateMenu()
+    }
+
+    private func checkForUpdate() {
+        updates.checkIfDue(isAllowed: manager.settings.checksForUpdates)
+    }
+
+    /// Lets `init` and the programs of the shortcuts run `cajon`, also when no folder of the PATH
+    /// has it.
+    private func findCommandInPrograms() {
+        guard let folder = Installation.programs?.path else { return }
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        // Nothing else reads the environment yet. It fails only for a name that is not valid.
+        _ = unsafe setenv("PATH", "\(folder):\(path)", 1)
     }
 
     private func quit() {
@@ -249,29 +266,39 @@ package final class Runner {
             refuse(error.rawValue, client)
             return
         }
+        let process = client.process
+        // The new settings must not get the changes of the `init` from before.
+        guard !manager.programs.isFromStoppedInit(process) else {
+            client.close()
+            return
+        }
+        // macOS does not say who a program was that is already gone. Its change does not stay.
+        let isFromInit =
+            process <= 0 || getpgid(process) == -1 || manager.programs.isFromInit(process)
         switch request {
+        case .diagnostics:
+            client.finish(encoded(DiagnosticsReport(text: manager.diagnostics())))
         case .openapi:
             client.finish(Data(OpenAPI.document.utf8))
         case .doctor:
             client.finish(encoded(manager.diagnose()))
         case .settings:
-            client.finish(
-                encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
+            client.finish(encoded(manager.settingsReport()))
         case .reload:
             do {
-                try manager.reload(cause: "client", trigger: request.line)
-                client.finish(
-                    encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
+                try manager.reload(
+                    cause: "client", trigger: request.line, isFromInit: isFromInit)
+                client.finish(encoded(manager.settingsReport()))
             } catch {
                 refuse(
                     Refusal.Reason.invalidSettings.rawValue, client,
-                    message: "Nothing changed. \(DeclaredSettings.explanation(of: error))")
+                    message: "Nothing changed. \(SettingsFile.explanation(of: error))")
             }
         case .change(let change):
             do {
-                try manager.change(change, trigger: request.line)
-                client.finish(
-                    encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
+                let unsaved = try manager.change(
+                    change, trigger: request.line, isFromInit: isFromInit)
+                client.finish(encoded(manager.settingsReport(unsaved: unsaved)))
             } catch {
                 refuse(error.rawValue, client)
             }

@@ -12,15 +12,16 @@ struct Main {
         switch (arguments.first.flatMap(CommandName.init), arguments.dropFirst()) {
         case (let command?, let options) where options.contains("--help") || options.contains("-h"):
             print(command.help)
-        case (.run, []):
+        case (.run, let options):
+            guard let files = files(options) else { exit(Client.send(arguments)) }
             prepareForLaunchd()
-            Runner.shared.run()
-        case (.run, let options) where options.count == 2 && options.first == "--settings":
-            prepareForLaunchd()
-            check(arguments[2]) { try Runner.shared.declare($0) }
+            if let file = files["--settings"] {
+                check(file) { try Runner.shared.declare($0) }
+            }
+            if let file = files["--init"] { Runner.shared.declareInit(URL(filePath: file)) }
             Runner.shared.run()
         case (.checkSettings, let files) where files.count == 1:
-            check(arguments[1]) { _ = try DeclaredSettings.read($0) }
+            check(arguments[1]) { _ = try SettingsFile.read(Data(contentsOf: $0)) }
         case (nil, _) where arguments.isEmpty && getppid() == 1:
             // `launchd` is the parent when the app is opened from Finder.
             LoginItem.keepLog()
@@ -47,6 +48,19 @@ struct Main {
         }
     }
 
+    /// The file of each option of `run`. `nil` when one is unknown, repeated, or without a file.
+    private static func files(_ options: ArraySlice<String>) -> [String: String]? {
+        var files: [String: String] = [:]
+        var rest = options
+        while let option = rest.popFirst() {
+            guard ["--settings", "--init"].contains(option), files[option] == nil,
+                let file = rest.popFirst()
+            else { return nil }
+            files[option] = file
+        }
+        return files
+    }
+
     private static func prepareForLaunchd() {
         guard getppid() == 1 else { return }
         LoginItem.keepLog()
@@ -58,7 +72,7 @@ struct Main {
         do {
             try read(URL(filePath: path))
         } catch {
-            Log.error("cannot use \(path). \(DeclaredSettings.explanation(of: error))")
+            Log.error("cannot use \(path). \(SettingsFile.explanation(of: error))")
             exit(2)
         }
     }

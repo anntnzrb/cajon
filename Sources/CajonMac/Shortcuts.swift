@@ -43,14 +43,14 @@ extension Shortcut {
 @safe final class ShortcutListener {
     private static let signature: OSType = 0x636A_6F6E  // "cjon"
 
-    private let table: [(Shortcut, Command)]
-    private let run: (Shortcut, Command) -> Void
+    private let table: [(Shortcut, Binding)]
+    private let run: (Shortcut, Binding) -> Void
     private var keys: [EventHotKeyRef] = unsafe []
     private var handler: EventHandlerRef?
     /// The shortcuts that macOS refused.
     private(set) var failed: [Shortcut] = []
 
-    init(table: [(Shortcut, Command)], run: @escaping (Shortcut, Command) -> Void) {
+    init(table: [(Shortcut, Binding)], run: @escaping (Shortcut, Binding) -> Void) {
         self.table = table
         self.run = run
         var pressed = EventTypeSpec(

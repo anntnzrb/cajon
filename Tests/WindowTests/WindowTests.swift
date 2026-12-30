@@ -194,10 +194,10 @@
         }
 
         func aShortcutRunsItsCommand() async throws {
-            var pressed: [Command] = []
+            var pressed: [Binding] = []
             // Another copy of the tests can hold the shortcut of the test below.
             guard let shortcut = Shortcut("control+option+f19") else { throw Failure("not valid") }
-            let table = [(shortcut, Command.previous)]
+            let table = [(shortcut, Binding.command(.previous))]
             let listener = ShortcutListener(table: table) { _, command in pressed.append(command) }
             expect(listener.failed.isEmpty, "\(listener.failed.map(\.name))")
             // Carbon receives the same event that a key press causes.
@@ -211,7 +211,7 @@
                 MemoryLayout<EventHotKeyID>.size, &key)
             _ = unsafe SendEventToEventTarget(event, GetApplicationEventTarget())
             unsafe ReleaseEvent(event)
-            expect(pressed == [.previous], "\(pressed)")
+            expect(pressed == [.command(.previous)], "\(pressed)")
         }
 
         func aChangedRuleAppliesAtOnceAndAfterARestart() async throws {
@@ -230,7 +230,7 @@
             manager.stop()
             let next = try await startedManager()
             expect(next.settings == manager.settings)
-            expect(next.settings.shortcuts == [shortcut: .previous])
+            expect(next.settings.shortcuts == [shortcut: .command(.previous)])
             try next.change(.shortcut(shortcut, nil), trigger: "test")
             expect(next.settings.shortcuts.isEmpty)
             next.stop()
@@ -947,6 +947,10 @@
             ),
             ("theMenuSwitchesSendsAndFocuses", WindowTests.theMenuSwitchesSendsAndFocuses),
             ("anEditedFileAppliesOnReload", WindowTests.anEditedFileAppliesOnReload),
+            (
+                "initRunsWhenItManagesAndAgainOnReload",
+                WindowTests.initRunsWhenItManagesAndAgainOnReload
+            ),
             ("aNormalQuitIsNotACrash", WindowTests.aNormalQuitIsNotACrash),
             ("aMinimizedWindowIsLeftAlone", WindowTests.aMinimizedWindowIsLeftAlone),
             (

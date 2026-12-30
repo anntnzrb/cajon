@@ -110,7 +110,11 @@ final class Manager {
     private var isReading = false
     /// The file of someone else that has the settings, such as a Nix module.
     private var declaredFile: URL?
-    var savesSettings: Bool { declaredFile == nil }
+    /// Another program to use as `init`.
+    private var declaredInit: URL?
+    private var hasStartedInit = false
+    let programs = Programs()
+    private let started = Date.now
     /// What is wrong with the settings file, since someone last tried to reload it.
     private var settingsMistake: String?
     /// The last save failed, for example because the disk is full.
@@ -294,6 +298,7 @@ final class Manager {
             work(cause: "manager", trigger: "start") {
                 manage(from: environment.storage.load())
             }
+            if !hasStartedInit { startInit() }
         }
     }
 
@@ -316,6 +321,9 @@ final class Manager {
 
     /// Restores every window. The caller ends the program.
     func stop() {
+        programs.stopInit()
+        // The program ends before the time that `init` has to end by itself.
+        defer { programs.killInit() }
         guard standby == nil else {
             updateSavedStarts([])
             return
@@ -403,8 +411,8 @@ final class Manager {
         shortcuts = nil
         let table = settings.shortcuts.sorted { $0.key.name < $1.key.name }
         shortcuts = ShortcutListener(table: table.map { ($0.key, $0.value) }) {
-            [weak self] shortcut, command in
-            self?.pressed(shortcut, command)
+            [weak self] shortcut, binding in
+            self?.pressed(shortcut, binding)
         }
     }
 
@@ -419,8 +427,16 @@ final class Manager {
 
     // MARK: - Commands
 
-    private func pressed(_ shortcut: Shortcut, _ command: Command) {
-        _ = try? perform(command, cause: "shortcut", trigger: shortcut.name)
+    private func pressed(_ shortcut: Shortcut, _ binding: Binding) {
+        switch binding {
+        case .command(let command):
+            _ = try? perform(command, cause: "shortcut", trigger: shortcut.name)
+        case .program(let line):
+            work(cause: "shortcut", trigger: shortcut.name, isReported: true) {
+                programs.run(line, for: shortcut.name)
+                    ? "ok" : Diagnosis.Problem.Code.programFailed.rawValue
+            }
+        }
     }
 
     /// Carries out a command and reports it in the journal.
@@ -1205,7 +1221,8 @@ final class Manager {
         }
         return MenuBar.Title(
             parts: parts,
-            hasProblem: cannotSave || settingsMistake != nil || System.secureInputHolder() != nil)
+            hasProblem: cannotSave || settingsMistake != nil || !programs.failures.isEmpty
+                || System.secureInputHolder() != nil)
     }
 
     /// `nil` while it is not managing windows.
@@ -1309,6 +1326,14 @@ final class Manager {
         if let holder = System.secureInputHolder() { problems.append(.secureInput(holder)) }
         if cannotSave { problems.append(.notSaved(environment.storage.directory.path)) }
         if let settingsMistake { problems.append(.invalidSettings(settingsMistake)) }
+        if !programs.failures.isEmpty {
+            problems.append(
+                .programFailed(
+                    programs.failures.sorted { $0.key < $1.key }.map { name, failure in
+                        name == Programs.initName
+                            ? "`init` \(failure)." : "The program of \(name) \(failure)."
+                    }))
+        }
         if System.hasStageManager() { problems.append(.stageManager) }
         if let failed = shortcuts?.failed, !failed.isEmpty {
             problems.append(.shortcutsRefused(failed.map(\.name)))
