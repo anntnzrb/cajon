@@ -113,7 +113,7 @@ package struct Refusal: Encodable {
             case .unknownOperation: "There is no such operation. Run `cajon api openapi`."
             case .invalidWorkspace:
                 "A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not "
-                    + "start with a hyphen."
+                    + "start with a hyphen. The name `previous` is taken."
             case .invalidApp:
                 "The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows "
                     + "it as app_id."
