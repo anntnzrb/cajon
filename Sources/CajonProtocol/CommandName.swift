@@ -77,12 +77,11 @@ package enum CommandName: String, CaseIterable, Sendable {
         }
     }
 
-    /// Whether the command prints text for people instead of JSON.
-    package var printsText: Bool {
+    /// Whether `--json` changes what the command prints. `api` always prints JSON.
+    package var takesJSON: Bool {
         switch self {
-        case .run, .checkSettings, .guide, .unregister: true
-        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .doctor, .api:
-            false
+        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .doctor: true
+        case .run, .checkSettings, .guide, .unregister, .api: false
         }
     }
 
@@ -92,19 +91,31 @@ package enum CommandName: String, CaseIterable, Sendable {
 
         usage: cajon <command>
 
-        \(allCases.flatMap(\.forms).map(line).joined(separator: "\n"))
+        \(lines(allCases.flatMap(\.forms)))
 
+          --json                       print the reply as JSON, for scripts and agents
+          <command> --help             explain one command
           --help, --version
 
-        Every command except \(textCommands) prints JSON. It exits
-        with 0 when it worked, with 1 when it was refused, and with 2 when it was not valid.
+        It exits with 0 when it worked, with 1 when it was refused, and with 2 when the command was
+        not valid.
 
         The manual: https://github.com/anntnzrb/cajon/blob/main/docs/manual.md
         """
 
-    private static var textCommands: String {
-        let names = allCases.filter(\.printsText).map(\.rawValue)
-        return names.dropLast().joined(separator: ", ") + ", and " + (names.last ?? "")
+    /// What `cajon <command> --help` prints.
+    package var help: String {
+        """
+        usage: cajon <command>
+
+        \(Self.lines(forms))\(takesJSON ? "\n\n  --json                       print the reply as JSON" : "")
+
+        More: https://github.com/anntnzrb/cajon/blob/main/docs/cli.md#cajon-\(rawValue)
+        """
+    }
+
+    private static func lines(_ forms: [Form]) -> String {
+        forms.map(line).joined(separator: "\n")
     }
 
     private static func line(_ form: Form) -> String {
