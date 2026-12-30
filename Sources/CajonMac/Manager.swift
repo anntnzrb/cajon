@@ -759,9 +759,14 @@ final class Manager {
 
     /// Moves a window that is on screen to its place, as if it had been parked.
     private func show(_ id: WindowID) {
-        parked.insert(id)
+        let wasParked = !parked.insert(id).inserted
         restore(id)
-        if !parked.contains(id) { moves.append("move \(id.rawValue)") }
+        if !parked.contains(id) {
+            moves.append("move \(id.rawValue)")
+        } else if !wasParked {
+            // The app refused, so the window is still on screen where it was.
+            parked.remove(id)
+        }
     }
 
     private func frame(of id: WindowID, _ element: Element, _ app: App) -> Frame? {
