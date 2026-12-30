@@ -54,6 +54,17 @@ struct DocumentationTests {
         }
     }
 
+    /// A pipe reads JSON, because the text for people can change.
+    @Test(arguments: pages)
+    func aPipeReadsJSON(_ page: String) throws {
+        for block in try Self.blocks("bash", in: page) {
+            for line in block.split(separator: "\n") where line.contains("jq") {
+                let hasJSON = line.contains(/cajon [a-z]+[^|]* --json[^|]* \|/)
+                #expect(hasJSON, "\(line)")
+            }
+        }
+    }
+
     /// The manual teaches what people use, and the guide what agents use.
     @Test func everyCommandIsTaught() throws {
         let manual = try Self.text("docs/manual.md") + Self.text("docs/configuration.md")

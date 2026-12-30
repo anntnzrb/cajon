@@ -41,9 +41,9 @@ publish() {
       >"$(brew --repository "$tap")/Casks/cajon.rb"
 }
 
-answers() { (cajon doctor || true) | jq -e '.status'; }
-ready() { cajon doctor | jq -e '.ok'; }
-window() { cajon state | jq -er '.windows[] | select(.app_id == "com.apple.TextEdit") | .id' | head -1; }
+answers() { (cajon doctor --json || true) | jq -e '.status'; }
+ready() { cajon doctor --json | jq -e '.ok'; }
+window() { cajon state --json | jq -er '.windows[] | select(.app_id == "com.apple.TextEdit") | .id' | head -1; }
 position() { "$work/position" "$id_of_window"; }
 version_is() { [ "$(defaults read /Applications/cajon.app/Contents/Info CFBundleShortVersionString)" = "$1" ]; }
 job() { launchctl print "gui/$(id -u)/$id"; }
@@ -111,7 +111,7 @@ brew upgrade --cask "$tap/cajon"
 version_is 0.0.2 || fail "the second version is not installed"
 eventually "it does not run after the update, or it lost the permission" ready
 eventually "launchd does not run it after the update" job
-cajon state | jq -e '.windows[] | select(.app_id == "com.apple.TextEdit") | .workspace == "2"' ||
+cajon state --json | jq -e '.windows[] | select(.app_id == "com.apple.TextEdit") | .workspace == "2"' ||
   fail "the window forgot its workspace"
 
 step "Uninstall"

@@ -21,13 +21,21 @@ struct GuideTests {
         let words = command.split(separator: " ", maxSplits: 2).map(String.init)
         #expect(words.first == "cajon")
         guard words[1] == "api" else {
-            _ = try Request(command.split(separator: " ").dropFirst().joined(separator: " "))
+            _ = try Client.read(command.split(separator: " ").dropFirst().map(String.init))
             return
         }
         // The only quotes are around the JSON.
         let parts = words[2].split(separator: "'").map(String.init)
         let arguments = parts[0].split(separator: " ").map(String.init) + parts.dropFirst()
         _ = try Request(try #require(Client.parse(arguments)))
+    }
+
+    /// An agent reads the replies, so it asks for JSON.
+    @Test(arguments: commands)
+    func everyReplyIsJSON(_ command: String) throws {
+        let words = command.split(separator: " ")
+        let name = try #require(CommandName(rawValue: String(words[1])))
+        #expect(words.contains("--json") == name.takesJSON)
     }
 
     @Test func namesEveryKey() {
