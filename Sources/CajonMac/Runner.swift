@@ -168,8 +168,24 @@ package final class Runner {
 
     private func askForPermission() {
         // Swift 6 refuses the constant for this key, because it is a mutable global.
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+        var options: [String: Any] = ["AXTrustedCheckOptionPrompt": true]
+        // From macOS 27.3 the question is about some apps or about all of them.
+        if let key = Self.text(named: "kAXTrustedCheckOptionTargetBundleIdentifier"),
+            let allApps = Self.text(named: "kAXTrustedCheckTargetAllApplications")
+        {
+            options[key] = allApps
+        }
+        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+    }
+
+    /// A constant that the SDK of the build does not have yet. `nil` on an older macOS.
+    static func text(named name: String) -> String? {
+        let bundle = CFBundleGetBundleWithIdentifier("com.apple.ApplicationServices" as CFString)
+        guard let bundle,
+            let address = unsafe CFBundleGetDataPointerForName(bundle, name as CFString)
+        else { return nil }
+        // The header declares it as a `CFStringRef`.
+        return unsafe address.load(as: CFString.self) as String
     }
 
     private func quitOnSignals() {
