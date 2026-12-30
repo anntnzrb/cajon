@@ -561,6 +561,22 @@
             manager.stop()
         }
 
+        func aWindowFilledJustBeforeItIsSentFillsTheOtherDisplay() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            guard let main = NSScreen.main?.visibleFrame else { throw Failure("no display") }
+            windows[0].setFrame(main, display: true)
+            try await settle()
+            try manager.run("send 10 --window \(id(0))")
+            try await settle()
+            let layout = System.layout()
+            if let frame = System.windowFrames()[WindowID(rawValue: id(0))] {
+                let usable = layout.displays[1].usable
+                expect(!layout.isTooSmall(frame, for: usable), "\(frame) in \(usable)")
+            }
+            manager.stop()
+        }
+
         func aCrashKeepsTheSizeForTheNextDisplay() async throws {
             guard let small = NSScreen.main?.visibleFrame else { throw Failure("no display") }
             try await connect()
@@ -891,6 +907,10 @@
             ),
             ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
             ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
+            (
+                "aWindowFilledJustBeforeItIsSentFillsTheOtherDisplay",
+                WindowTests.aWindowFilledJustBeforeItIsSentFillsTheOtherDisplay
+            ),
             (
                 "aCrashKeepsTheSizeForTheNextDisplay",
                 WindowTests.aCrashKeepsTheSizeForTheNextDisplay

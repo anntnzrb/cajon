@@ -983,6 +983,8 @@ final class Manager {
         let start = clock.now
         alarm(Self.workLimit)
         followDrags()
+        // A person can have moved or resized a window since the last piece of work.
+        if standby == nil, !isReading { rememberPlaces() }
         let result = body()
         if standby == nil { rememberPlaces() }
         alarm(0)
