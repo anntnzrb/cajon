@@ -8,6 +8,22 @@
     let
       system = "aarch64-darwin";
       pkgs = nixpkgs.legacyPackages.${system};
+      module = nixpkgs.lib.evalModules {
+        specialArgs = { inherit pkgs; };
+        modules = [
+          ./nix/module.nix
+          {
+            services.cajon = {
+              package = self.packages.${system}.default;
+              rules."org.mozilla.firefox" = "web";
+              shortcuts = {
+                "option+b" = "workspace web";
+                "option+tab" = null;
+              };
+            };
+          }
+        ];
+      };
     in
     {
       packages.${system} = rec {
@@ -36,23 +52,10 @@
         package = self.packages.${system}.default;
         inherit (self.packages.${system}) install uninstall;
         # The rest of the modules needs nix-darwin or Home Manager.
-        settings =
-          (nixpkgs.lib.evalModules {
-            specialArgs = { inherit pkgs; };
-            modules = [
-              ./nix/module.nix
-              {
-                services.cajon = {
-                  package = self.packages.${system}.default;
-                  rules."org.mozilla.firefox" = "web";
-                  shortcuts = {
-                    "option+b" = "workspace web";
-                    "option+tab" = null;
-                  };
-                };
-              }
-            ];
-          }).config.services.cajon.settingsFile;
+        settings = module.config.services.cajon.settingsFile;
+        documentation = pkgs.callPackage ./nix/documentation.nix {
+          options = module.options.services.cajon;
+        };
         lint = pkgs.callPackage ./nix/lint.nix { };
       };
     };
