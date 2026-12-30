@@ -73,7 +73,12 @@ final class Manager {
     private let clock = ContinuousClock()
     let journal: Journal
     private(set) var state: State
+    /// What applies now.
     private(set) var settings: Settings
+    /// What the file of the person says, without the changes that are not saved.
+    private var savedSettings: Settings
+    /// The file when it was last read or written. `nil` when there was none.
+    private var settingsContent: Data?
     private(set) var standby: Standby? = .noPermission
     private(set) var lastCrash: Date?
     private var unfinishedStarts: [Date] = []
@@ -122,10 +127,17 @@ final class Manager {
 
     init(environment: Environment) {
         self.environment = environment
-        let settings =
-            environment.storage.loadSettings()?.applied(to: environment.settings)
-            ?? environment.settings
+        var settings = environment.settings
+        do {
+            if let data = try environment.storage.readSettings() {
+                settings = try SettingsFile.read(data, over: environment.settings)
+                settingsContent = data
+            }
+        } catch {
+            settingsMistake = SettingsFile.explanation(of: error)
+        }
         self.settings = settings
+        savedSettings = settings
         state = State(active: settings.initialWorkspace)
         journal = Journal(file: environment.storage.journal)
         do {
@@ -133,46 +145,113 @@ final class Manager {
         } catch {
             Log.error("cannot limit the calls to apps: \(error.name)")
         }
+        programs.onEnd = { [weak self] name, failure in
+            guard failure != nil else { return }
+            self?.work(cause: "manager", trigger: "\(name) ended", isReported: true) {
+                Diagnosis.Problem.Code.programFailed.rawValue
+            }
+        }
     }
 
     /// Uses a file that belongs to someone else. A change of a client then ends with this run.
     func declare(_ file: URL) throws {
-        settings = try DeclaredSettings.read(file)
+        settings = try SettingsFile.read(Data(contentsOf: file), over: environment.settings)
+        settingsMistake = nil
         declaredFile = file
     }
 
-    /// The file with the settings. Without one, it writes the current settings first.
+    /// Uses another program as `init`.
+    func declareInit(_ file: URL) { declaredInit = file }
+
+    /// Starts `init`, after it stops the one from before.
+    private func startInit() {
+        hasStartedInit = true
+        programs.startInit(declaredInit ?? environment.storage.initFile)
+    }
+
+    /// The file with the settings, also when it does not exist yet.
+    private var settingsFile: URL { declaredFile ?? environment.storage.settingsFile }
+
+    /// Why a change does not go to the file. `nil` when it does.
+    private func unsaved(isFromInit: Bool = false) -> SettingsReport.Unsaved? {
+        if isFromInit { return .`init` }
+        if declaredFile != nil { return .declared }
+        guard let current = try? environment.storage.readSettings() else {
+            // Nobody can read it, or it is missing. Then only an earlier one would be lost.
+            let exists = FileManager.default.fileExists(atPath: settingsFile.path)
+            return exists ? .readOnly : settingsContent == nil ? nil : .edited
+        }
+        guard current == settingsContent else { return .edited }
+        guard SettingsFile.isPlain(current) else { return .comments }
+        return environment.storage.canWriteSettings ? nil : .readOnly
+    }
+
+    func settingsReport(unsaved: SettingsReport.Unsaved?) -> SettingsReport {
+        SettingsReport(settings, unsaved: unsaved, file: settingsFile.path)
+    }
+
+    func settingsReport() -> SettingsReport { settingsReport(unsaved: unsaved()) }
+
+    /// The file with the settings. Without one, it writes an empty one first.
     func settingsFileToEdit() throws -> URL {
         if let declaredFile { return declaredFile }
         let file = environment.storage.settingsFile
         if !FileManager.default.fileExists(atPath: file.path) {
-            try environment.storage.save(SettingsText(settings))
+            try write(environment.settings)
         }
         return file
     }
 
-    /// Reads the settings file again. With a mistake in it, the old settings stay.
-    func reload(cause: String, trigger: String) throws {
+    private func write(_ settings: Settings) throws {
+        // An editor can have saved the file since the last check.
+        guard try environment.storage.readSettings() == settingsContent else {
+            throw CocoaError(.fileWriteFileExists)
+        }
+        let data = Data(SettingsFile.text(settings, over: environment.settings).utf8)
+        try environment.storage.writeSettings(data)
+        settingsContent = data
+        savedSettings = settings
+    }
+
+    /// Reads the settings file again, and starts `init` again. With a mistake in the file, the old
+    /// settings stay.
+    ///
+    /// `init` itself can ask for this. It must not start again then, because that never ends.
+    func reload(cause: String, trigger: String, isFromInit: Bool = false) throws {
         var failure: (any Error)?
         work(cause: cause, trigger: trigger, isReported: true) {
             do {
                 if let declaredFile {
-                    settings = try DeclaredSettings.read(declaredFile)
+                    settings = try SettingsFile.read(
+                        Data(contentsOf: declaredFile), over: environment.settings)
                 } else {
+                    let data = try environment.storage.readSettings()
                     settings =
-                        try environment.storage.readSettings()?.applied(to: environment.settings)
+                        try data.map { try SettingsFile.read($0, over: environment.settings) }
                         ?? environment.settings
+                    savedSettings = settings
+                    settingsContent = data
                 }
                 settingsMistake = nil
                 listen()
                 return "ok"
             } catch {
-                settingsMistake = DeclaredSettings.explanation(of: error)
+                settingsMistake = SettingsFile.explanation(of: error)
                 failure = error
                 return Refusal.Reason.invalidSettings.rawValue
             }
         }
         if let failure { throw failure }
+        guard !isFromInit else { return }
+        programs.forgetFailures()
+        // In standby, it starts when the manager does.
+        if standby == nil {
+            startInit()
+        } else {
+            programs.stopInit()
+            hasStartedInit = false
+        }
+        onChange()
     }
 
     // MARK: - Starting and stopping
@@ -369,31 +448,38 @@ final class Manager {
         if let failure { throw failure }
     }
 
-    /// Changes a rule or a shortcut, now and for the next runs unless the settings are declared. This also works in standby.
-    func change(_ change: Change, trigger: String) throws(ChangeError) {
+    /// Changes a rule or a shortcut, now and for the next runs. It returns why the change does not
+    /// stay, if it does not. This also works in standby.
+    @discardableResult
+    func change(
+        _ change: Change, trigger: String, isFromInit: Bool = false
+    ) throws(ChangeError) -> SettingsReport.Unsaved? {
         var failure: ChangeError?
+        let unsaved = unsaved(isFromInit: isFromInit)
         work(cause: "client", trigger: trigger, isReported: true) {
             let before = settings
             settings.apply(change)
-            failure = applyChange(change)
+            failure = applyChange(change, isSaved: unsaved == nil)
             guard let failure else { return "ok" }
             settings = before
             listen()
             return failure.rawValue
         }
         if let failure { throw failure }
+        return unsaved
     }
 
-    private func applyChange(_ change: Change) -> ChangeError? {
+    private func applyChange(_ change: Change, isSaved: Bool) -> ChangeError? {
         if case .shortcut(let shortcut, _) = change {
             listen()
             if shortcuts?.failed.contains(shortcut) == true { return .shortcutRefused }
         }
-        guard savesSettings else { return nil }
+        guard isSaved else { return nil }
         do {
-            try environment.storage.save(SettingsText(settings))
-            // It wrote over the file with the mistake.
-            settingsMistake = nil
+            // Without the changes that must not stay, such as the ones of `init`.
+            var next = savedSettings
+            next.apply(change)
+            try write(next)
             return nil
         } catch {
             Log.error("cannot save the settings: \(error)")

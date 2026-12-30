@@ -9,9 +9,16 @@ import Testing
 final class FilesTests {
     // Short, because a socket path is limited to 103 bytes.
     private let directory = URL(filePath: "/tmp/cajon-\(UInt32.random(in: 0 ... .max))")
-    private var storage: Storage { Storage(directory: directory) }
+    private var storage: Storage {
+        Storage(directory: directory, configuration: directory.appending(path: "config"))
+    }
+
+    private let testApp: AppID
+    private let web: Workspace
 
     init() throws {
+        testApp = try #require(AppID("test.app"))
+        web = try #require(Workspace("web"))
         try storage.prepare()
     }
 
@@ -38,20 +45,128 @@ final class FilesTests {
         #expect(try permissions("") == 0o700)
     }
 
-    @Test func anEditedSettingsFileIsReadStrictly() throws {
-        #expect(try storage.readSettings() == nil)
-        let text = SettingsText(.standard)
-        try storage.save(text)
-        #expect(try storage.readSettings() == text)
+    /// A manager that waits for the permission. The settings work also then.
+    private func waitingManager() -> Manager {
+        let manager = Manager(
+            environment: .init(
+                storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
+                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
+        manager.start()
+        return manager
+    }
+
+    private func write(_ text: String) throws {
+        try storage.writeSettings(Data(text.utf8))
+    }
+
+    private var written: String {
+        get throws { String(decoding: try Data(contentsOf: storage.settingsFile), as: UTF8.self) }
+    }
+
+    @Test func aFileWithAMistakeIsNotUsedAndStaysAsItIs() throws {
         for wrong in [
-            #"{"rules": {}, "shortcuts": {"option+b": "dance"}}"#,
-            #"{"rules": {}, "shortcuts": {"option+b": null}}"#, "{", "",
+            #"{"rules": {"a.b": "web"}, "shortcuts": {"option+b": "dance"}}"#,
+            #"{"rule": {}}"#, "{", "",
         ] {
-            try Data(wrong.utf8).write(to: storage.settingsFile)
-            #expect(throws: (any Error).self, "\(wrong)") { try storage.readSettings() }
-            // The person still has to correct it.
-            #expect(try Data(contentsOf: storage.settingsFile) == Data(wrong.utf8))
+            try write(wrong)
+            let manager = waitingManager()
+            #expect(manager.settings == .standard, "\(wrong)")
+            #expect(manager.diagnose().problems.map(\.code).contains("invalid_settings"))
+            #expect(throws: (any Error).self) {
+                try manager.reload(cause: "client", trigger: "reload")
+            }
+            // A change works, and does not replace what the person still has to correct.
+            #expect(try manager.change(.rule(testApp, web), trigger: "test") == .edited)
+            #expect(manager.settings.rules["test.app"] == web)
+            #expect(try written == wrong)
         }
+    }
+
+    @Test func aChangeCreatesTheFileWithOnlyTheDifference() throws {
+        let manager = waitingManager()
+        #expect(manager.settingsReport().persistent)
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == nil)
+        let tab = try #require(Shortcut("option+tab"))
+        try manager.change(.shortcut(tab, nil), trigger: "test")
+        #expect(
+            try written == """
+                {
+                  "rules": {
+                    "test.app": "web"
+                  },
+                  "shortcuts": {
+                    "option+tab": null
+                  }
+                }
+
+                """)
+        #expect(try permissions("config/settings.json") == 0o600)
+        #expect(waitingManager().settings == manager.settings)
+    }
+
+    @Test func aCommentIsNeverErased() throws {
+        let text = "{\n  // Work\n  \"rules\": {\"other.app\": \"2\"},\n}\n"
+        try write(text)
+        let manager = waitingManager()
+        #expect(manager.settings.rules["other.app"]?.name == "2")
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == .comments)
+        #expect(manager.settings.rules["test.app"] == web)
+        #expect(try written == text)
+        try manager.reload(cause: "client", trigger: "reload")
+        #expect(manager.settings.rules["test.app"] == nil)
+    }
+
+    @Test func anEditThatNobodyReadIsNotLost() throws {
+        try write("{}")
+        let manager = waitingManager()
+        let edit = #"{"rules": {"other.app": "2"}}"#
+        try write(edit)
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == .edited)
+        #expect(try written == edit)
+        try manager.reload(cause: "client", trigger: "reload")
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == nil)
+        #expect(waitingManager().settings.rules.count == 2)
+    }
+
+    @Test func whatInitChangesIsNotSavedLater() throws {
+        let manager = waitingManager()
+        let other = try #require(AppID("other.app"))
+        #expect(
+            try manager.change(.rule(testApp, web), trigger: "test", isFromInit: true) == .`init`)
+        #expect(try manager.change(.rule(other, web), trigger: "test") == nil)
+        #expect(manager.settings.rules.count == 2)
+        #expect(waitingManager().settings.rules.keys.sorted() == ["other.app"])
+    }
+
+    /// The commands cannot add one, so they also must not lose one.
+    @Test func aProgramOfAShortcutStaysInTheFile() throws {
+        try write(#"{"shortcuts": {"option+return": "run open -a \"My App\""}}"#)
+        let manager = waitingManager()
+        try manager.change(.rule(testApp, web), trigger: "test")
+        let key = try #require(Shortcut("option+return"))
+        #expect(waitingManager().settings.shortcuts[key] == .program(#"open -a "My App""#))
+    }
+
+    @Test func theFileToEditExists() throws {
+        let file = try waitingManager().settingsFileToEdit()
+        #expect(file == storage.settingsFile)
+        #expect(try SettingsFile.read(Data(contentsOf: file)) == .standard)
+    }
+
+    @Test func theDiagnosticsFitInAReport() throws {
+        let journal = Journal(file: storage.journal)
+        for _ in 0..<900 { journal.append(entry(journal.nextNumber)) }
+        let text = waitingManager().diagnostics()
+        #expect(text.count <= Diagnostics.limit)
+        #expect(text.count > Diagnostics.limit / 2)
+        for part in [
+            "Problems", "Settings", "State", "Windows", "Apps", "Crashes", "Log", "Events",
+        ] {
+            #expect(text.contains("## \(part)\n"), "\(part)")
+        }
+        #expect(!text.contains(URL.homeDirectory.path))
+        // The newest changes matter most.
+        #expect(text.contains("\"seq\":\(journal.nextNumber - 1)"))
     }
 
     /// The parked windows of the first release return after an update.
@@ -122,28 +237,14 @@ final class FilesTests {
         #expect(try await ask(Request.state.http.data, at: storage.socket) == reply)
     }
 
-    @Test func settingsThatCannotBeReadAreKeptAside() throws {
-        try storage.save(SettingsText(.standard))
-        let file = directory.appending(path: "settings.json")
+    @Test func aFileThatCannotBeReadStaysAsItIs() throws {
+        try write("{}")
+        let file = storage.settingsFile
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
-        #expect(storage.loadSettings() == nil)
-        try storage.save(SettingsText(.standard))
-        let copy = directory.appending(path: "settings.damaged.json")
-        #expect(FileManager.default.fileExists(atPath: copy.path))
-    }
-
-    /// `docs/configuration.md` promises both, because a person can edit the file.
-    @Test func aMistakeInTheSettingsLosesAsLittleAsPossible() throws {
-        let file = directory.appending(path: "settings.json")
-        try Data(#"{"rules":{"a.b":"web","a.c":"WEB"},"shortcuts":{}}"#.utf8).write(to: file)
-        let settings = try #require(storage.loadSettings()).applied(to: .standard)
-        #expect(settings.rules.mapValues(\.name) == ["a.b": "web"])
-        #expect(settings.shortcuts.isEmpty)
-
-        try Data(#"{"rules":{},"shortcuts":{"option+tab":null}}"#.utf8).write(to: file)
-        #expect(storage.loadSettings() == nil)
-        let copy = directory.appending(path: "settings.damaged.json")
-        #expect(FileManager.default.fileExists(atPath: copy.path))
+        let manager = waitingManager()
+        #expect(manager.diagnose().problems.map(\.code).contains("invalid_settings"))
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == .readOnly)
+        #expect(try permissions("config/settings.json") == 0)
     }
 
     @Test func aFolderInTheWayIsNotDeleted() throws {
@@ -235,27 +336,16 @@ final class FilesTests {
         #expect(System.processNames().contains(ProcessInfo.processInfo.processName))
     }
 
-    @Test func theSettingsAreReadBackAndPrivate() throws {
-        #expect(storage.loadSettings() == nil)
-        try storage.save(SettingsText(.standard))
-        #expect(storage.loadSettings() == SettingsText(.standard))
-        #expect(try permissions("settings.json") == 0o600)
-    }
-
     @Test func aChangeOfDeclaredSettingsIsNotSaved() throws {
-        try storage.save(SettingsText(.standard))
-        let manager = Manager(
-            environment: .init(
-                storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
-                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
-        manager.start()
-        let app = try #require(AppID("test.app"))
+        try write("{}")
+        let manager = waitingManager()
         let declared = directory.appending(path: "declared.json")
-        try Data(#"{"rules": {"other.app": "2"}, "shortcuts": {}}"#.utf8).write(to: declared)
+        try Data(#"{"rules": {"other.app": "2"}}"#.utf8).write(to: declared)
         try manager.declare(declared)
-        try manager.change(.rule(app, Workspace("web")), trigger: "test")
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == .declared)
         #expect(manager.settings.rules["test.app"]?.name == "web")
-        #expect(storage.loadSettings() == SettingsText(.standard))
+        #expect(manager.settingsReport().file == declared.path)
+        #expect(try written == "{}")
         // Reading the file again undoes the change.
         try manager.reload(cause: "client", trigger: "reload")
         #expect(manager.settings.rules.mapValues(\.name) == ["other.app": "2"])
@@ -267,30 +357,37 @@ final class FilesTests {
         }
     }
 
-    /// Home Manager can link a file from the Nix store, where nothing can be written.
+    /// Home Manager links a file from the Nix store, where nothing can be written.
     @Test func aReadOnlySettingsFileStaysAsItIs() throws {
         let store = directory.appending(path: "store")
         let file = store.appending(path: "settings.json")
-        let link = directory.appending(path: "settings.json")
         let files = FileManager.default
         try files.createDirectory(at: store, withIntermediateDirectories: true)
-        try JSON.line(SettingsText(.standard)).write(to: file)
+        try files.createDirectory(at: storage.configuration, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: file)
         try files.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path)
         try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: store.path)
         defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: store.path) }
+        let link = storage.settingsFile
         try files.createSymbolicLink(at: link, withDestinationURL: file)
-        let manager = Manager(
-            environment: .init(
-                storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
-                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
-        manager.start()
-        let app = try #require(AppID("test.app"))
-        #expect(throws: ChangeError.notSaved) {
-            try manager.change(.rule(app, Workspace("web")), trigger: "test")
-        }
-        #expect(manager.settings.rules["test.app"] == nil)
+        let manager = waitingManager()
+        #expect(manager.settingsReport().unsaved == .readOnly)
+        #expect(try manager.change(.rule(testApp, web), trigger: "test") == .readOnly)
+        #expect(manager.settings.rules["test.app"] == web)
         #expect(try files.destinationOfSymbolicLink(atPath: link.path) == file.path)
-        #expect(storage.loadSettings() == SettingsText(.standard))
+        #expect(try written == "{}")
+    }
+
+    @Test func aWritableLinkIsFollowed() throws {
+        let file = directory.appending(path: "dotfiles.json")
+        let files = FileManager.default
+        try files.createDirectory(at: storage.configuration, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: file)
+        try files.createSymbolicLink(at: storage.settingsFile, withDestinationURL: file)
+        #expect(try waitingManager().change(.rule(testApp, web), trigger: "test") == nil)
+        #expect(
+            try files.destinationOfSymbolicLink(atPath: storage.settingsFile.path) == file.path)
+        #expect(try String(contentsOf: file, encoding: .utf8).contains("test.app"))
     }
 
     private func permissions(_ name: String) throws -> Int? {

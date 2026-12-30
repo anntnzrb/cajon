@@ -35,7 +35,9 @@
             try? FileManager.default.removeItem(at: directory)
         }
 
-        private var storage: Storage { Storage(directory: directory) }
+        private var storage: Storage {
+            Storage(directory: directory, configuration: directory.appending(path: "config"))
+        }
 
         func aHundredSwitchesLeaveEveryWindowInPlace() async throws {
             let manager = try await startedManager()
@@ -237,7 +239,7 @@
         func anEditedFileAppliesOnReload() async throws {
             let manager = try await startedManager()
             let file = storage.settingsFile
-            try Data(#"{"rules": {"test": "web"}, "shortcuts": {}}"#.utf8).write(to: file)
+            try storage.writeSettings(Data(#"{"rules": {"test": "web"}}"#.utf8))
             try manager.reload(cause: "client", trigger: "reload")
             windows.append(makeWindow(x: 400, y: 300))
             try await settle()

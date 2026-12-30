@@ -72,9 +72,18 @@ struct SavedState: Codable, Equatable {
 /// The files of the manager, readable only by the user.
 struct Storage {
     let directory: URL
+    /// The folder with the settings file and `init`, which belong to the person.
+    let configuration: URL
 
     static var standard: Storage {
-        Storage(directory: LocalSocket.standardDirectory)
+        let variable = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] ?? ""
+        // The specification says to ignore a relative path.
+        let parent =
+            variable.hasPrefix("/")
+            ? URL(filePath: variable) : .homeDirectory.appending(path: ".config")
+        return Storage(
+            directory: LocalSocket.standardDirectory,
+            configuration: parent.appending(path: "cajon"))
     }
 
     var socket: String { LocalSocket.path(in: directory) }
@@ -86,52 +95,66 @@ struct Storage {
             attributes: [.posixPermissions: 0o700])
     }
 
-    func save(_ value: SavedState) throws { try write(value, to: "state") }
-
-    func save(_ value: SettingsText) throws { try write(value, to: "settings") }
-
-    /// `nil` when there is nothing to restore.
-    func load() -> SavedState? { read("state") }
-
-    /// `nil` when no client has changed the settings.
-    func loadSettings() -> SettingsText? { read("settings") }
-
-    var settingsFile: URL { directory.appending(path: "settings.json") }
-
-    /// Reads the settings that a person may have edited. Unlike `loadSettings`, it refuses a file
-    /// with a mistake, and leaves it where it is. `nil` when there is none.
-    func readSettings() throws -> SettingsText? {
-        do {
-            return try SettingsText.read(Data(contentsOf: settingsFile))
-        } catch CocoaError.fileReadNoSuchFile {
-            return nil
-        }
+    func save(_ value: SavedState) throws {
+        try Self.write(JSON.line(value), to: directory.appending(path: "state.json"))
     }
 
-    private func write(_ value: some Encodable, to name: String) throws {
-        // An atomic write would replace a link, for example one from Home Manager.
-        let file = directory.appending(path: "\(name).json").resolvingSymlinksInPath()
-        try JSON.line(value).write(to: file, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-    }
-
-    /// Reads a file. A damaged one is kept beside the new one.
-    private func read<T: Decodable>(_ name: String) -> T? {
-        let file = directory.appending(path: "\(name).json")
+    /// `nil` when there is nothing to restore. A damaged file is kept beside the new one.
+    func load() -> SavedState? {
+        let file = directory.appending(path: "state.json")
         do {
-            return try JSON.decoder.decode(T.self, from: Data(contentsOf: file))
+            return try JSON.decoder.decode(SavedState.self, from: Data(contentsOf: file))
         } catch CocoaError.fileReadNoSuchFile {
             return nil
         } catch {
-            let copy = directory.appending(path: "\(name).damaged.json")
-            Log.error("cannot read \(name).json, so it moves to \(copy.path): \(error)")
+            let copy = directory.appending(path: "state.damaged.json")
+            Log.error("cannot read state.json, so it moves to \(copy.path): \(error)")
             do {
                 try Self.replace(copy, with: file)
             } catch {
-                Log.error("cannot move \(name).json: \(error)")
+                Log.error("cannot move state.json: \(error)")
             }
             return nil
         }
+    }
+
+    // MARK: - The files of the person
+
+    var settingsFile: URL { configuration.appending(path: "settings.json") }
+
+    /// The program that starts with the manager, if there is one.
+    var initFile: URL { configuration.appending(path: Programs.initName) }
+
+    /// `nil` when there is no settings file.
+    func readSettings() throws -> Data? {
+        do {
+            return try Data(contentsOf: settingsFile)
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    /// Whether `writeSettings` can work. A file from Home Manager is a link to the Nix store.
+    var canWriteSettings: Bool {
+        let file = settingsFile.resolvingSymlinksInPath()
+        let files = FileManager.default
+        guard files.fileExists(atPath: file.path) else { return true }
+        return files.isWritableFile(atPath: file.path)
+            && files.isWritableFile(atPath: file.deletingLastPathComponent().path)
+    }
+
+    func writeSettings(_ data: Data) throws {
+        try FileManager.default.createDirectory(
+            at: configuration, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        try Self.write(data, to: settingsFile)
+    }
+
+    private static func write(_ data: Data, to file: URL) throws {
+        // An atomic write would replace a link, for example one to a folder with dotfiles.
+        let file = file.resolvingSymlinksInPath()
+        try data.write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
 
     /// Moves a file over an older one. Unlike `FileManager`, it never deletes a directory.
