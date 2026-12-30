@@ -49,8 +49,10 @@ A change is finished when the program, the help, the guide, and the documents sa
 1. Write facts once, in the code. The help and the parts of `docs/` between `<!-- generated: name -->` and `<!-- end -->` come from it. Write them again with:
 
    ```bash
-   UPDATE_DOCS=1 swift test --disable-xctest --filter DocumentationTests
+   UPDATE_DOCS=1 swift test --disable-xctest --filter CajonClientTests
    ```
+
+   This also writes the man page and the completions in `packaging/`.
 
 2. Read what you changed in the program, and correct the prose about it. No test understands prose. Search `README.md`, `docs/`, `Guide.swift`, `OpenAPI.swift`, and `nix/module.nix` for the old words, names, and numbers. This table says where to look first:
 

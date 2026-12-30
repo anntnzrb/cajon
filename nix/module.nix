@@ -125,6 +125,8 @@ in
     commandPackage = pkgs.runCommand "cajon-command" { } ''
       mkdir -p "$out/bin"
       ln -s ${lib.getExe cfg.package} "$out/bin/cajon"
+      # The man page and the completions of the shells.
+      ln -s ${cfg.package}/share "$out/share"
     '';
     settingsFile =
       if cfg.rules == { } && cfg.shortcuts == { } && cfg.checkForUpdates then

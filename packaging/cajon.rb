@@ -12,6 +12,10 @@ cask "cajon" do
 
   app "cajon.app"
   binary "#{appdir}/cajon.app/Contents/MacOS/cajon"
+  manpage "#{appdir}/cajon.app/Contents/Resources/cajon.1"
+  bash_completion "#{appdir}/cajon.app/Contents/Resources/completions/cajon.bash"
+  zsh_completion "#{appdir}/cajon.app/Contents/Resources/completions/_cajon"
+  fish_completion "#{appdir}/cajon.app/Contents/Resources/completions/cajon.fish"
 
   # Apple has not notarized the app, so macOS would refuse to open it.
   postflight_steps do

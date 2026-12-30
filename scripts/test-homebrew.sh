@@ -54,7 +54,8 @@ job() { launchctl print "gui/$(id -u)/$id"; }
 permission() { sudo sqlite3 "$system_permissions" "select auth_value from access where client = '$id'" | grep .; }
 leftovers() {
   find "$HOME/Library" "$HOME/Applications" "$HOME/.config" /Applications /Library \
-    "$(brew --prefix)/bin" "$(brew --prefix)/Caskroom" -iname '*cajon*' -not -path '*/Trash/*' \
+    "$(brew --prefix)/bin" "$(brew --prefix)/Caskroom" "$(brew --prefix)/share" \
+    "$(brew --prefix)/etc" -iname '*cajon*' -not -path '*/Trash/*' \
     2>/dev/null | grep -v -e "/Taps/" -e '/Library/Caches/Homebrew/' || true
 }
 
@@ -101,6 +102,10 @@ brew style "$tap"
 brew install --cask "$tap/cajon"
 codesign -dr - /Applications/cajon.app
 version_is 0.0.1 || fail "the first version is not installed"
+man -w cajon || fail "the man page is missing"
+for file in etc/bash_completion.d/cajon share/fish/vendor_completions.d/cajon.fish share/zsh/site-functions/_cajon; do
+  [ -s "$(brew --prefix)/$file" ] || fail "$file is missing"
+done
 
 step "Open without the permission"
 open -a cajon

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" width="128" alt="cajon">
+<img src="docs/assets/logo.svg" width="160" alt="cajon">
 
 <h1>cajon</h1>
 
@@ -9,7 +9,7 @@
 Workspaces for macOS, in the style of dwm and i3, without tiling.
 
 [![CI](https://github.com/anntnzrb/cajon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anntnzrb/cajon/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/anntnzrb/cajon?color=D98E4A)](https://github.com/anntnzrb/cajon/releases)
+[![Release](https://img.shields.io/github/v/release/anntnzrb/cajon?color=1C9A8C)](https://github.com/anntnzrb/cajon/releases)
 [![macOS 27.2 or later](https://img.shields.io/badge/macOS-27.2%2B-000000?logo=apple&logoColor=white)](docs/install.md)
 [![Built with Nix](https://img.shields.io/badge/built_with-Nix-5277C3?logo=nixos&logoColor=white)](https://builtwithnix.org)
 [![Homebrew](https://img.shields.io/badge/brew-anntnzrb%2Ftap-FBB040?logo=homebrew&logoColor=white)](#install)

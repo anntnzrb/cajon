@@ -4,7 +4,9 @@ This page describes every command. [The manual](manual.md) shows how to use them
 
 `cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. The commands print text for people. With `--json`, they print JSON for scripts and agents, one object per line. The JSON is stable, and the text can change. [JSON](#json) describes it.
 
-`cajon <command> --help` explains one command.
+`cajon <command> --help` explains one command, `cajon --version` or `cajon -V` prints the version.
+
+Homebrew and the Nix modules also install a man page, which `man cajon` opens, and completions for bash, zsh, and fish. Write `cajon `, press <kbd>Tab</kbd>, and the shell shows the commands.
 
 <!-- generated: commands -->
 

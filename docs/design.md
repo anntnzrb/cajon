@@ -181,6 +181,10 @@ It writes problems to `~/Library/Logs/cajon.log`, with the error output of `init
 
 Once a day, cajon asks `api.github.com` for the last release. This is its only use of the network, and `check_updates` turns it off.
 
+## The app
+
+`Info.plist` says what macOS shows about cajon, and `LSUIElement` keeps it out of the Dock. The icon comes from `docs/assets/logo.svg` in each build. The app carries its license, its documents, its man page, and the completions of the shells, and Homebrew and the Nix modules link the last two to where the shells look.
+
 ## Starting and quitting
 
 The app contains its own login item, so nothing stays behind when you delete the app. Opening the app registers it with macOS. `launchd` then runs it at login, and again after a crash. After a normal quit it stays closed until the next login.

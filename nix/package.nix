@@ -7,6 +7,9 @@
   apple-sdk_27,
   darwinMinVersionHook,
   cctools,
+  installShellFiles,
+  libicns,
+  librsvg,
   commit ? null,
 }:
 
@@ -23,11 +26,13 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     fileset = lib.fileset.unions [
       ../.swift-format
       ../Bench
+      ../COPYING
       ../Info.plist
       ../LoginItem.plist
       ../Package.swift
       ../Sources
       ../Tests
+      ../packaging
       # The tests compare these with the program, and the app carries them.
       ../README.md
       (lib.fileset.difference ../docs ../docs/research)
@@ -39,6 +44,9 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     swift
     swiftpm
     swift-format
+    installShellFiles
+    libicns
+    librsvg
   ];
   buildInputs = [
     apple-sdk_27
@@ -90,6 +98,16 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     cp README.md "$contents/Resources/README.md"
     cp docs/*.md "$contents/Resources/docs/"
     cp -R docs/assets docs/decisions "$contents/Resources/docs/"
+    cp COPYING packaging/cajon.1 "$contents/Resources/"
+    cp -R packaging/completions "$contents/Resources/completions"
+    # macOS makes the smaller ones itself. It put a grey box around the icon when they were here.
+    for size in 128 256 512 1024; do
+      rsvg-convert --width "$size" --height "$size" docs/assets/logo.svg --output "icon-$size.png"
+    done
+    png2icns "$contents/Resources/cajon.icns" icon-*.png
+    installManPage packaging/cajon.1
+    installShellCompletion --bash packaging/completions/cajon.bash \
+      --fish packaging/completions/cajon.fish --zsh packaging/completions/_cajon
     ln -s "$contents/MacOS/cajon" "$out/bin/cajon"
     runHook postInstall
   '';
@@ -102,6 +120,9 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     [ "$("$out/bin/cajon" --version)" = "$expected" ]
     diff -r docs "$contents/Resources/docs"
     cmp README.md "$contents/Resources/README.md"
+    grep -A1 -F '<key>CFBundleIconFile</key>' "$contents/Info.plist" | grep -qF '<string>cajon</string>'
+    icns2png --list "$contents/Resources/cajon.icns" | grep -qF 1024x1024
+    bash -n "$out/share/bash-completion/completions/cajon.bash"
     grep -A1 -F '<key>CajonCommit</key>' "$contents/Info.plist" |
       grep -qF '<string>${commitText}</string>'
     runHook postInstallCheck
