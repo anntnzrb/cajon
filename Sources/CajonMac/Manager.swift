@@ -1272,7 +1272,7 @@ final class Manager {
     // MARK: - Reports
 
     /// Everything a client can know about the windows, the workspaces, and the displays.
-    func report() -> StateReport {
+    func report(hasTitles: Bool = true) -> StateReport {
         noteWindows()
         let actual = System.windowFrames()
         let layout = System.layout()
@@ -1296,7 +1296,8 @@ final class Manager {
                 : frame(of: id, item.element, app) ?? actual[id]
             return StateReport.WindowReport(
                 id: id.rawValue, appId: window.appID, app: app.info.name,
-                title: call("title", app, window: id) { try item.element.title() } ?? "",
+                title: hasTitles
+                    ? call("title", app, window: id) { try item.element.title() } ?? "" : "",
                 pid: item.pid, workspace: window.workspace.name,
                 display: display(of: window.workspace), focused: state.focused == id,
                 parked: parked.contains(id), setAside: window.isSetAside,
@@ -1349,7 +1350,58 @@ final class Manager {
         return Diagnosis(
             ok: problems.isEmpty, status: standby == nil ? "managing" : "standby",
             problems: problems, windows: state.windows.count,
-            displays: System.layout().displays.count, lastCrash: lastCrash)
+            displays: System.layout().displays.count, lastCrash: lastCrash,
+            settingsFile: settingsFile.path)
+    }
+
+    /// Everything that helps to find a bug, without the titles of the windows.
+    func diagnostics() -> String {
+        Diagnostics(
+            started: started, settings: settingsReport(), diagnosis: diagnose(),
+            state: standby == nil ? report(hasTitles: false) : nil,
+            facts: [
+                ("Permission", environment.isTrusted() ? "yes" : "no"),
+                ("Other window manager", environment.otherManager() ?? "none"),
+                ("Screen is locked", environment.isLocked() ? "yes" : "no"),
+                ("Standby", standby.map { "\($0)" } ?? "no"),
+                ("Settings file", Diagnostics.describe(settingsFile)),
+                (
+                    "Program `init`",
+                    Diagnostics.describe(declaredInit ?? environment.storage.initFile)
+                ),
+            ], windows: windowDetails(), apps: appDetails(), journal: journal.entries
+        ).text
+    }
+
+    /// What `state` does not say about each window.
+    private func windowDetails() -> [String] {
+        guard standby == nil else { return [] }
+        let layout = System.layout()
+        let actual = System.windowFrames()
+        let wrong = Set(misplaced(in: layout))
+        return state.focusOrder.map { id in
+            let notes = [
+                parked.contains(id) ? "parked" : nil,
+                unplaced.contains(id) ? "not placed yet" : nil,
+                wrong.contains(id) ? "MISPLACED" : nil,
+                tracked[id].map { "\($0.corrections) corrections" },
+                tracked[id] == nil ? "NOT TRACKED" : nil,
+            ].compactMap(\.self)
+            return "\(id.rawValue): is at \(Diagnostics.describe(actual[id])), returns to "
+                + "\(Diagnostics.describe(destination(of: id, in: layout))), "
+                + notes.joined(separator: ", ")
+        }
+    }
+
+    private func appDetails() -> [String] {
+        apps.values.sorted { $0.info.pid < $1.info.pid }.map { app in
+            let notes = [
+                app.observer == nil ? "not observed" : "observed",
+                app.isDenied ? "NOT ALLOWED" : nil,
+                isPaused(app) ? "NOT ANSWERING for \(app.pause)" : nil,
+            ].compactMap(\.self)
+            return "\(app.info.pid): \(app.info.bundleID), \(notes.joined(separator: ", "))"
+        }
     }
 }
 

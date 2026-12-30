@@ -227,6 +227,14 @@ final class FilesTests {
         #expect(read == Array((201 - read.count)...200))
     }
 
+    @Test func aVeryLongShortcutDoesNotMakeTheDiagnosticsTooLong() throws {
+        let line = String(repeating: "x", count: 70_000)
+        try write(#"{"shortcuts": {"option+return": "run \#(line)"}}"#)
+        let text = waitingManager().diagnostics()
+        #expect(text.count <= Diagnostics.limit)
+        #expect(text.contains("The rest is cut"))
+    }
+
     @Test func aClientGetsAReplyLargerThanTheSocketBuffer() async throws {
         let reply = Data(repeating: UInt8(ascii: "x"), count: 300_000) + Data("\n".utf8)
         let server = try ControlServer(path: storage.socket) { request, client in

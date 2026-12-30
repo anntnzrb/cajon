@@ -10,6 +10,14 @@ package enum LoginItem {
     /// The agents of the nix-darwin and the Home Manager module.
     private static let modules = ["org.nixos.cajon", "org.nix-community.home.cajon"]
 
+    /// Where the messages go, because `launchd` drops them.
+    static let log = URL.libraryDirectory.appending(path: "Logs/cajon.log")
+
+    /// Whether a Nix module started this program.
+    static var isFromModule: Bool {
+        modules.contains(ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] ?? "")
+    }
+
     /// Lets `launchd` start the manager, now and at every login.
     ///
     /// Returns `false` when it did not, for example because the user turned the login item off.
@@ -32,8 +40,7 @@ package enum LoginItem {
 
     /// Removes the login item when a Nix module starts the manager, so that only one of them does.
     package static func leaveToModule() {
-        let label = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] ?? ""
-        guard modules.contains(label), agent.status == .enabled else { return }
+        guard isFromModule, agent.status == .enabled else { return }
         do {
             try agent.unregister()
         } catch {
@@ -62,10 +69,9 @@ package enum LoginItem {
         }
     }
 
-    /// Writes messages to a file, because `launchd` drops them.
+    /// Writes messages to a file.
     package static func keepLog() {
-        let file = URL.libraryDirectory.appending(path: "Logs/cajon.log")
         // Without a log, the manager still works.
-        _ = unsafe freopen(file.path(percentEncoded: false), "a", stderr)
+        _ = unsafe freopen(log.path(percentEncoded: false), "a", stderr)
     }
 }

@@ -150,15 +150,9 @@ package final class Runner {
         }
     }
 
-    /// What a bug report needs: the diagnosis and the last changes. It has no window titles.
-    private func copyReport() {
-        let system = ProcessInfo.processInfo.operatingSystemVersionString
-        let entries = manager.journal.entries.suffix(20).map { line($0, debug: true) }
-        let lines = [encoded(manager.diagnose())] + entries
-        let text = lines.map { String(decoding: $0, as: UTF8.self) }.joined()
+    private func copyDiagnostics() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(
-            "cajon \(version), macOS \(system)\n\(text)", forType: .string)
+        NSPasteboard.general.setString(manager.diagnostics(), forType: .string)
     }
 
     private func askForPermission() {
