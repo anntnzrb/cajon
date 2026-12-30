@@ -94,6 +94,18 @@ struct Storage {
     /// `nil` when no client has changed the settings.
     func loadSettings() -> SettingsText? { read("settings") }
 
+    var settingsFile: URL { directory.appending(path: "settings.json") }
+
+    /// Reads the settings that a person may have edited. Unlike `loadSettings`, it refuses a file
+    /// with a mistake, and leaves it where it is. `nil` when there is none.
+    func readSettings() throws -> SettingsText? {
+        do {
+            return try SettingsText.read(Data(contentsOf: settingsFile))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
     private func write(_ value: some Encodable, to name: String) throws {
         // An atomic write would replace a link, for example one from Home Manager.
         let file = directory.appending(path: "\(name).json").resolvingSymlinksInPath()

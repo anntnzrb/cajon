@@ -17,9 +17,10 @@ struct Main {
             Runner.shared.run()
         case (.run, let options) where options.count == 2 && options.first == "--settings":
             prepareForLaunchd()
-            Runner.shared.run(declared: settings(in: arguments[2]))
+            check(arguments[2]) { try Runner.shared.declare($0) }
+            Runner.shared.run()
         case (.checkSettings, let files) where files.count == 1:
-            _ = settings(in: arguments[1])
+            check(arguments[1]) { _ = try DeclaredSettings.read($0) }
         case (nil, _) where arguments.isEmpty && getppid() == 1:
             // `launchd` is the parent when the app is opened from Finder.
             LoginItem.keepLog()
@@ -52,9 +53,10 @@ struct Main {
         LoginItem.leaveToModule()
     }
 
-    private static func settings(in path: String) -> Settings {
+    /// Reads a settings file, or ends the program with an explanation.
+    private static func check(_ path: String, _ read: (URL) throws -> Void) {
         do {
-            return try DeclaredSettings.read(URL(filePath: path))
+            try read(URL(filePath: path))
         } catch {
             Log.error("cannot use \(path). \(DeclaredSettings.explanation(of: error))")
             exit(2)

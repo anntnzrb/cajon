@@ -1,6 +1,7 @@
 import AppKit
-package import CajonCore
+import CajonCore
 import CajonProtocol
+package import Foundation
 
 /// The running program: the manager, its menu, its socket, and what macOS reports.
 package final class Runner {
@@ -34,9 +35,11 @@ package final class Runner {
         return true
     }
 
-    /// Runs until it is told to quit. Declared settings replace the saved ones.
-    package func run(declared: Settings? = nil) -> Never {
-        if let declared { manager.declare(declared) }
+    /// Uses the settings of a file instead of the saved ones.
+    package func declare(_ file: URL) throws { try manager.declare(file) }
+
+    /// Runs until it is told to quit.
+    package func run() -> Never {
         run(watchingOtherApps: true)
     }
 
@@ -212,6 +215,16 @@ package final class Runner {
         case .settings:
             client.finish(
                 encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
+        case .reload:
+            do {
+                try manager.reload(cause: "client", trigger: request.line)
+                client.finish(
+                    encoded(SettingsReport(manager.settings, persistent: manager.savesSettings)))
+            } catch {
+                refuse(
+                    Refusal.Reason.invalidSettings.rawValue, client,
+                    message: "Nothing changed. \(DeclaredSettings.explanation(of: error))")
+            }
         case .change(let change):
             do {
                 try manager.change(change, trigger: request.line)
@@ -248,8 +261,8 @@ package final class Runner {
         }
     }
 
-    private func refuse(_ error: String, _ client: ControlClient) {
-        let refusal = Refusal(error)
+    private func refuse(_ error: String, _ client: ControlClient, message: String? = nil) {
+        let refusal = Refusal(error, message: message)
         client.finish(encoded(refusal), status: refusal.status)
     }
 

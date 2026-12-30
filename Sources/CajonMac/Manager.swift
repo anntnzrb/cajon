@@ -101,11 +101,14 @@ final class Manager {
     private var needsRecovery = true
     /// While it reads which windows exist, it moves none.
     private var isReading = false
-    /// `false` when the settings belong to someone else, such as a Nix module.
-    private(set) var savesSettings = true
+    /// The file of someone else that has the settings, such as a Nix module.
+    private var declaredFile: URL?
+    var savesSettings: Bool { declaredFile == nil }
     /// The last save failed, for example because the disk is full.
     private(set) var cannotSave = false
     private var calls: [CallRecord] = []
+    /// What the current piece of work did, beside parking and restoring.
+    private var moves: [String] = []
     private var isWorking = false
 
     /// Called after each piece of work that did something.
@@ -128,10 +131,32 @@ final class Manager {
         }
     }
 
-    /// Uses settings that belong to someone else. A change of a client then ends with this run.
-    func declare(_ settings: Settings) {
-        self.settings = settings
-        savesSettings = false
+    /// Uses a file that belongs to someone else. A change of a client then ends with this run.
+    func declare(_ file: URL) throws {
+        settings = try DeclaredSettings.read(file)
+        declaredFile = file
+    }
+
+    /// Reads the settings file again. With a mistake in it, the old settings stay.
+    func reload(cause: String, trigger: String) throws {
+        var failure: (any Error)?
+        work(cause: cause, trigger: trigger, isReported: true) {
+            do {
+                if let declaredFile {
+                    settings = try DeclaredSettings.read(declaredFile)
+                } else {
+                    settings =
+                        try environment.storage.readSettings()?.applied(to: environment.settings)
+                        ?? environment.settings
+                }
+                listen()
+                return "ok"
+            } catch {
+                failure = error
+                return Refusal.Reason.invalidSettings.rawValue
+            }
+        }
+        if let failure { throw failure }
     }
 
     // MARK: - Starting and stopping
@@ -305,7 +330,7 @@ final class Manager {
     /// Carries out a command and reports it in the journal.
     func perform(_ command: Command, cause: String, trigger: String) throws(CommandError) {
         var failure: CommandError?
-        work(cause: cause, trigger: trigger, isCommand: true) {
+        work(cause: cause, trigger: trigger, isReported: true) {
             do throws(CommandError) {
                 // Otherwise it would take the last window, while the person is on the desktop.
                 if case .send(_, nil) = command, isKeyboardOnDesktop { throw .noFocusedWindow }
@@ -322,7 +347,7 @@ final class Manager {
     /// Changes a rule or a shortcut, now and for the next runs unless the settings are declared. This also works in standby.
     func change(_ change: Change, trigger: String) throws(ChangeError) {
         var failure: ChangeError?
-        work(cause: "client", trigger: trigger, isCommand: true) {
+        work(cause: "client", trigger: trigger, isReported: true) {
             let before = settings
             settings.apply(change)
             failure = applyChange(change)
@@ -892,7 +917,7 @@ final class Manager {
     }
 
     private func work(cause: String, trigger: String, _ body: () -> Void) {
-        work(cause: cause, trigger: trigger, isCommand: false) {
+        work(cause: cause, trigger: trigger, isReported: false) {
             body()
             return "ok"
         }
@@ -900,8 +925,10 @@ final class Manager {
 
     /// Runs one piece of work. macOS ends the program if the work never finishes, and `launchd`
     /// starts it again.
+    ///
+    /// The journal gets it when it changed something, when a call failed, or when `isReported`.
     private func work(
-        cause: String, trigger: String, isCommand: Bool, _ body: () -> String
+        cause: String, trigger: String, isReported: Bool, _ body: () -> String
     ) {
         guard !isWorking else {
             _ = body()
