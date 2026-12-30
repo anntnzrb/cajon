@@ -64,6 +64,17 @@ print(CGRect(dictionaryRepresentation: list[0]["kCGWindowBounds"] as! CFDictiona
 SWIFT
 swiftc -o "$work/position" "$work/position.swift"
 
+# It asks macOS whether a program that init starts has the permission. A compiled binary,
+# because the CI image gives the permission to shells.
+cat >"$work/init.swift" <<SWIFT
+import ApplicationServices
+import Foundation
+
+let text = AXIsProcessTrusted() ? "true" : "false"
+try! text.write(toFile: "$work/init-result", atomically: true, encoding: .utf8)
+SWIFT
+swiftc -o "$work/init" "$work/init.swift"
+
 step "Install"
 brew tap-new --no-git "$tap" >/dev/null
 mkdir -p "$(brew --repository "$tap")/Casks"
@@ -93,6 +104,14 @@ sudo killall tccd || true
 osascript -l JavaScript -e 'ObjC.import("Foundation");
   $.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObject("com.apple.accessibility.api", $())'
 eventually "the permission has no effect" ready
+
+step "The init program does not get the permission"
+mkdir -p "$HOME/.config/cajon"
+install -m 755 "$work/init" "$HOME/.config/cajon/init"
+rm -f "$work/init-result"
+cajon reload
+eventually "init did not write its result" test -s "$work/init-result"
+[ "$(cat "$work/init-result")" = false ] || fail "init has the permission to control windows"
 
 step "Hide a real window"
 echo test >"$work/note.txt"
