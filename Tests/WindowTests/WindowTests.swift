@@ -557,6 +557,20 @@
             manager.stop()
         }
 
+        func aRuleMovesAnOpenWindowWhenItStarts() async throws {
+            try await connect()
+            let ten = Workspace("10")
+            let manager = try await startedManager(
+                environment(rules: ten.map { ["test": $0] } ?? [:]))
+            try await settle()
+            manager.noteWindows()
+            for index in 0..<3 {
+                expect(workspace(index, manager) == "10", workspace(index, manager))
+                expect(display(index) == 1, "\(position(index))")
+            }
+            manager.stop()
+        }
+
         func aShortDisconnectionIsNotADrag() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -923,6 +937,7 @@
                 WindowTests.theWindowsMoveToANewMainDisplayAndFillIt
             ),
             ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
+            ("aRuleMovesAnOpenWindowWhenItStarts", WindowTests.aRuleMovesAnOpenWindowWhenItStarts),
             ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
             (
                 "aWindowFilledJustBeforeItIsSentFillsTheOtherDisplay",
