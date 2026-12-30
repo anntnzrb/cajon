@@ -20,4 +20,6 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Print text for people and JSON on request](0016-print-text-for-people.md)
 - [Give each display its own workspace](0017-give-each-display-a-workspace.md)
 - [List the workspaces in the menu bar](0018-list-the-workspaces-in-the-menu.md)
+- [Keep the settings in one file of the person](0019-keep-the-settings-in-one-file-of-the-person.md)
+- [Run programs instead of a configuration language](0020-run-programs-instead-of-a-language.md)
 - [Publish each new version by itself](0021-publish-each-new-version.md)

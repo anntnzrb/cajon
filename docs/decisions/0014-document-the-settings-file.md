@@ -1,6 +1,6 @@
 # Document the settings file
 
-Accepted on 2026-12-29. It changes the first point of [0010](0010-change-settings-with-commands.md).
+Accepted on 2026-12-29. It changes the first point of [0010](0010-change-settings-with-commands.md). Replaced by [0019](0019-keep-the-settings-in-one-file-of-the-person.md).
 
 ## Context
 

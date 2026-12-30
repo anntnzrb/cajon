@@ -19,8 +19,8 @@ The server is `cajon run`. It owns the windows. Every other command is a client:
 | `CajonCore` | Workspaces, windows, rules, commands, and geometry. It imports nothing, so its tests need no display |
 | `CajonProtocol` | What both sides share: requests, replies, events, HTTP, JSON, the list of commands with their help, the OpenAPI description, the version, and the address of the socket |
 | `CajonClient` | Sends a request, prints the reply as text or as JSON, explains a mistake, and gives the exit status. It also has the guide |
-| `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, and files |
-| `MacPrivate` | The declaration of the only private call, `_AXUIElementGetWindow`, which gives a window its number |
+| `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, files, the programs of the person, and the question for a newer version |
+| `MacPrivate` | The two private calls. `_AXUIElementGetWindow` gives a window its number, and `responsibility_spawnattrs_setdisclaim` starts a program without the permission of cajon |
 | `cajon` | The entry point. It starts the server or the client |
 | `window-tests` | Moves real windows of its own. Not installed |
 | `bench` | Measures any window manager. Not installed |
@@ -117,25 +117,38 @@ macOS reports a display change several times and moves windows during it. cajon 
 | Another window manager starts | Within about 5 seconds, every window returns. cajon waits until the other one quits |
 | The permission is taken away | Parked windows have to stay where they are. They return when the permission does |
 | It crashed, and cannot manage at the next start | It only returns the windows that were left parked, and then waits |
+| The settings file has a mistake | cajon uses none of it. The settings from before stay, or the standard ones when it starts. `doctor` and the menu bar report it |
+| `init` or the program of a shortcut fails | `doctor` and the menu bar report how it ended. Everything else continues |
 | It is opened twice | The second one quits. A lock on `control.sock.lock` decides |
 
 The menu is a normal menu of macOS, built each time that it opens. `MenuContent` decides what it lists, and its items run the same commands as a client. The window titles are read only when the **Windows** part opens, because that asks every app.
 
 Two problems have no repair in software, so `doctor` and the menu bar show them: the missing permission, and Secure Input, which blocks shortcuts that use only Option and Shift.
 
+## Programs of the person
+
+`init` starts when cajon begins to manage windows, and again on `cajon reload`. A shortcut in the settings file can start a program too. cajon starts both in the home folder and in a process group of their own, and never waits for them.
+
+- cajon recognizes a request from `init` by that process group, and does not save what it changes. A reload that `init` asks for does not start it again.
+- A reload and a quit end the whole group of `init`, first with SIGTERM and then with SIGKILL. On a reload it has 2 seconds for that, and cajon no longer answers it. The programs of shortcuts continue.
+- They do not have the permission to control windows. They ask cajon.
+
 ## Files
 
-All in `~/Library/Application Support/cajon`, readable only by the user:
+The person owns `settings.json` and `init`, in `$XDG_CONFIG_HOME/cajon` or `~/.config/cajon`. [Configuration](configuration.md) describes them. cajon reads them when it starts and on `cajon reload`. It writes `settings.json` only for `cajon rule`, `cajon bind`, and **Open Settings File**, and [never over something that it would lose](configuration.md#what-cajon-saves). If the file is a link, it writes to the target.
+
+The rest is in `~/Library/Application Support/cajon`, readable only by the user:
 
 | File | Contents |
 | --- | --- |
 | `state.json` | The workspaces, which one the main display shows, and the frames of the windows for each set of displays |
-| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. A person can edit it, and cajon reads it when it starts and on `cajon reload`. It then replaces the standard ones. A Nix module that sets rules or shortcuts replaces both. If the file is a link, cajon writes to its target, and refuses a change when the target is read-only |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
 | `control.sock.lock` | Shows that a manager is running. Only one can hold it |
 
-It writes problems to `~/Library/Logs/cajon.log`.
+It writes problems to `~/Library/Logs/cajon.log`, with the error output of `init` and of the programs of shortcuts.
+
+Once a day, cajon asks `api.github.com` for the last release. This is its only use of the network, and `check_updates` turns it off.
 
 ## Starting and quitting
 
@@ -149,5 +162,5 @@ A quit from the menu, a signal, a logout, and Homebrew all return every window f
 
 - A display beside the main one shows one fixed workspace, and a workspace cannot be assigned to a display.
 - One point of a parked window stays visible in a corner. macOS has no public way to hide one window of another app.
-- It has no tiling, resizing by command, gaps, borders, animations, sticky windows, or scripting, and its settings are only rules and shortcuts. [Configuration](configuration.md) describes them.
+- It has no tiling, resizing by command, gaps, borders, animations, sticky windows, or language of its own. [`init`](configuration.md#init) can be a program in any language.
 - Zoom keeps its parked window fully off screen, because it moves back otherwise.

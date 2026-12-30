@@ -8,6 +8,7 @@ Workspaces for macOS, in the style of dwm and i3, without tiling. Each window li
 - Send apps to their workspace when they open.
 - See and open every workspace from the menu bar.
 - Control everything from the command line, and follow every change. Add `--json` for scripts and agents.
+- Configure it with commands, with a small file, or with a program in any language.
 - Give each display its own workspace. The main one switches, and the others stay.
 - Keep every window, even when the program crashes.
 
@@ -15,7 +16,7 @@ It leaves your windows where you put them. It resizes one only when it filled a 
 
 ## Status
 
-Version 0.1 is new. The logic, the files, the socket, and the control of real windows are tested, but few people have used it for daily work. Keep your current window manager at hand, and [report](https://github.com/anntnzrb/cajon/issues) what goes wrong.
+cajon is new, and a new version can change the commands and the settings. The logic, the files, the socket, and the control of real windows are tested, but few people have used it for daily work. Keep your current window manager at hand, and [report](https://github.com/anntnzrb/cajon/issues) what goes wrong.
 
 It needs macOS 27.2 or later on Apple silicon, and the permission to control windows.
 
@@ -50,7 +51,7 @@ cajon bind option+b workspace web
 cajon rule org.mozilla.firefox web
 ```
 
-There are no rules until you add one.
+There are no rules until you add one. The same settings can be in `~/.config/cajon/settings.json`, with comments, where a shortcut can also start a program. An executable `~/.config/cajon/init`, in any language, can do the rest. [Configuration](docs/configuration.md) describes both.
 
 ## Command line
 
@@ -60,6 +61,7 @@ cajon workspace web           # switch
 cajon send web --window 6011  # send a window without changing the focus
 cajon events --debug          # follow every change and every call to macOS
 cajon doctor                  # say what is wrong and how to fix it
+cajon diagnostics             # print everything that a bug report needs
 cajon guide                   # everything an agent needs to use it
 cajon api openapi             # describe the HTTP API for other programs
 ```

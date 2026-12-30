@@ -51,7 +51,7 @@ You now know all the standard shortcuts:
 | Option + Shift + - | Sends the focused window to workspace 10 |
 | Option + Tab | Opens the previous workspace |
 
-To stop, choose **Quit cajon** in the menu bar. Every window returns to the screen, so you can try it without risk.
+To stop, choose **Quit** in the menu bar. Every window returns to the screen, so you can try it without risk.
 
 ## Workspaces
 
@@ -141,7 +141,7 @@ Know these details:
 - A rule applies when a window appears. It does not move the windows that are already open, so use `cajon send` for those.
 - A rule applies once per window. If you send the window somewhere else, it stays there.
 - A rule does not switch the workspace. If you open Firefox from workspace 1, its window goes to `web`, and you stay in 1.
-- A rule is for the whole app. It cannot look at the title of a window.
+- A rule is for the whole app. To look at the title of a window, use [a script](#choose-the-workspace-by-the-title).
 - A dialog follows the last window that you used of its app, not the rule.
 
 A window of an app without a rule stays where it opens, in the workspace of that display.
@@ -167,7 +167,7 @@ To see what you have:
 cajon settings
 ```
 
-A change applies at once, and stays after a restart. If you edit the settings file yourself, run `cajon reload`. [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write all of it in a file instead.
+A change applies at once, and stays after a restart. If you edit [the settings file](configuration.md#the-settings-file) yourself, run `cajon reload`. In that file, a shortcut can also [start a program](configuration.md#programs). [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write comments.
 
 ### Option types characters on some keyboards
 
@@ -197,11 +197,13 @@ Click it to open the menu:
 | The workspaces | Opens the one that you choose. Each one shows its apps and its shortcut. With several displays, they are grouped by display. A check mark means that the workspace has the keyboard, and a dash that another display shows it |
 | **Send Window To** | Sends the window that you were using to a workspace, and you stay |
 | **Windows** | Lists every window by workspace, with its title. Choose one to go to it. This is the fastest way to find a lost window |
-| **Reload Settings** | Reads the settings file again, as `cajon reload` does. If the file has a mistake, the old settings stay and `⚠︎` appears |
+| **Reload Settings** | Reads the settings file again and starts `init` again, as `cajon reload` does. If the file has a mistake, the old settings stay and `⚠︎` appears |
 | **Open Settings File** | Opens the [settings file](configuration.md#the-settings-file) in your editor, and creates it if there is none. With a Nix module, it opens the file of the module, which you cannot change there |
-| **Copy Report** | Copies what a [bug report](#when-something-is-wrong) needs |
-| **Manual** | Opens this page |
-| **Quit cajon** | Returns every window to the screen, and stops cajon |
+| **Copy Diagnostics** | Copies everything that a [bug report](#when-something-is-wrong) needs, as `cajon diagnostics` does |
+| **Manual** | Opens this page, for your version |
+| **Update Available** | Appears when there is a newer version, and says how to get it. cajon asks GitHub once a day, and [you can turn that off](configuration.md#updates) |
+| **Version** | The version, and the commit that it was built from |
+| **Quit** | Returns every window to the screen, and stops cajon |
 
 The list has every workspace that is on screen, has windows, or has a shortcut.
 
@@ -271,7 +273,7 @@ A script reads the replies with `--json`, because the text for people can change
 cajon send web && cajon workspace web
 ```
 
-A cajon shortcut runs one command, so it cannot do both. Bind these two commands in a tool that can run a script.
+To do both with one shortcut, write it in [the settings file](configuration.md#programs) as `"option+control+b": "run cajon send web && cajon workspace web"`.
 
 ### Go to an app wherever it is
 
@@ -321,9 +323,24 @@ done
 
 Replace `echo` with the command of your bar.
 
+### Choose the workspace by the title
+
+An event says `open 6011` when a window appears. This script sends the windows of a project to their own workspace:
+
+```bash
+cajon events --json | jq --unbuffered -r '.actions[]? | select(startswith("open ")) | .[5:]' | while read -r id; do
+  title="$(cajon state --json | jq -r ".windows[] | select(.id == $id) | .title")"
+  case "$title" in
+    *client-a*) cajon send client-a --window "$id" ;;
+  esac
+done
+```
+
+Put it in [`init`](configuration.md#init), after the line `#!/bin/sh`, and it starts with cajon.
+
 ### Set everything up with a script
 
-This is the style of bspwm: a script with one command per line. Run it once on each Mac. You can run it again, because a rule or a shortcut replaces the one before:
+This is the style of bspwm: a script with one command per line. As [`init`](configuration.md#init), it runs each time that cajon starts, in any language, and it can decide something for each Mac:
 
 ```bash
 cajon rule org.mozilla.firefox web
@@ -366,9 +383,9 @@ cajon does only the part about workspaces. This is the same action in each one:
 These things are different:
 
 - There is no tiling, no layout, and no gaps. Your windows stay where you put them.
-- There are no binding modes, and a shortcut cannot start a program.
+- There are no binding modes. A shortcut can [start a program](configuration.md#programs).
 - Only the main display switches workspaces. The other displays keep one each, like the workspaces that i3 assigns to an output.
-- The settings are commands or a small [JSON file](configuration.md#the-settings-file), not a language.
+- The settings are commands or a small [JSON file](configuration.md#the-settings-file). For anything that needs a language, [`init`](configuration.md#init) is a program in the language that you like, as in bspwm and river.
 
 If you want tiling, use one of the others. cajon does not plan to add it.
 
@@ -390,6 +407,7 @@ cajon doctor
 | A rule does nothing | Check the ID with `cajon state`. The rule applies only to windows that open after you add it |
 | A command says that cajon is not running | Run `open -a cajon` |
 | You forgot how to write a command | Add `--help`, for example `cajon bind --help` |
-| Your changes disappear after a restart | A Nix module or `--settings` owns the settings. `cajon settings` then says so |
+| Your changes disappear after a restart | cajon did not save them, for example because it would erase the comments in your file. `cajon settings` says why |
+| `init` or a shortcut does not start your program | `cajon doctor` says how it ended, and `~/Library/Logs/cajon.log` has what it wrote. At login, a program finds only the commands of macOS and `cajon`, so write full paths |
 
-[Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) and paste what **Copy Report** in the menu copies. In a terminal, `cajon doctor` and `cajon events --last 20 --debug` give the same. It has no window titles. It does show the names of your workspaces and the IDs of the apps that you open, so read it first.
+[Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) and paste what **Copy Diagnostics** in the menu copies. In a terminal, `cajon diagnostics` prints the same. It has the versions, the problems, your settings, the displays, where each window is and must be, the last changes with each call to macOS, and the end of the log. cajon leaves the window titles out. It does show the names of your workspaces, the IDs of the apps that you open, what your shortcuts run, and what your own programs wrote to the log, so read it first.
