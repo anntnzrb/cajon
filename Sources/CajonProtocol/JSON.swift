@@ -26,6 +26,10 @@ package enum JSON {
 /// Messages for people, on standard error. `launchd` keeps them.
 package enum Log {
     package static func error(_ message: String) {
-        FileHandle.standardError.write(Data("cajon: \(message)\n".utf8))
+        FileHandle.standardError.write(Data("error: \(message)\n".utf8))
+    }
+
+    package static func warning(_ message: String) {
+        FileHandle.standardError.write(Data("warning: \(message)\n".utf8))
     }
 }
