@@ -127,9 +127,14 @@
             try await settle()
             let opened = WindowID(rawValue: id(3))
             expect(manager.state.windows[opened] != nil)
+            let actions = { manager.journal.entries.flatMap(\.actions) }
+            expect(actions().contains("open \(opened.rawValue)"), "\(actions())")
+            // The others were there before.
+            expect(!actions().contains("open \(id(0))"), "\(actions())")
             windows.removeLast().close()
             try await settle()
             expect(manager.state.windows[opened] == nil)
+            expect(actions().contains("close \(opened.rawValue)"), "\(actions())")
             manager.stop()
         }
 

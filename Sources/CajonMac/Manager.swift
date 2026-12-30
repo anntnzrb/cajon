@@ -122,6 +122,8 @@ final class Manager {
     private var calls: [CallRecord] = []
     /// What the current piece of work did, beside parking and restoring.
     private var moves: [String] = []
+    /// The windows that a client already knows, to report the new ones and the closed ones.
+    private var knownWindows: Set<WindowID> = []
     private var isWorking = false
 
     /// Called after each piece of work that did something.
@@ -402,6 +404,8 @@ final class Manager {
             add(app)
         }
         sentByRule = [:]
+        // These are not new.
+        knownWindows = Set(state.windows.keys)
     }
 
     /// Registers the shortcuts of the settings.
@@ -1117,6 +1121,7 @@ final class Manager {
         calls = []
         moves = []
         let before = state
+        knownWindows = Set(before.windows.keys)
         let parkedBefore = parked
         let placesBefore = places
         let start = clock.now
@@ -1143,8 +1148,14 @@ final class Manager {
     private func record(
         cause: String, trigger: String, result: String, ms: Double, parkedBefore: Set<WindowID>
     ) {
+        let current = Set(state.windows.keys)
+        func list(_ action: String, _ windows: Set<WindowID>) -> [String] {
+            windows.map(\.rawValue).sorted().map { "\(action) \($0)" }
+        }
         let actions =
-            parked.subtracting(parkedBefore).map { "park \($0.rawValue)" }.sorted()
+            list("open", current.subtracting(knownWindows))
+            + list("close", knownWindows.subtracting(current))
+            + parked.subtracting(parkedBefore).map { "park \($0.rawValue)" }.sorted()
             + parkedBefore.subtracting(parked).map { "restore \($0.rawValue)" }.sorted() + moves
         let entry = Entry(
             seq: journal.nextNumber, time: .now, cause: cause, trigger: trigger, result: result,
