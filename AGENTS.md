@@ -25,7 +25,7 @@ nix flake check                                             # what CI runs, exce
 
 - Run `git add` on new files before any `nix` command, because a flake sees only tracked files.
 - Run `window-tests` after changing `CajonMac`. A desktop session is enough.
-- Run `nix flake check` before you finish a change to Swift, Nix, or scripts. Only its optimized build catches some errors, such as an object that is freed too early.
+- Run `nix flake check` before you finish any change, also to documents. Only its optimized build catches some errors, such as an object that is freed too early.
 
 ## Architecture
 
@@ -40,7 +40,34 @@ A change goes through these steps, all on the main thread:
 
 Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
 
-A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI` in the protocol, the usage text in `Sources/cajon/Main.swift`, `Guide.swift`, and `docs/cli.md`. If people use it, it also touches `docs/manual.md`. A new kind of reply also touches `Runner.answer`.
+For a new command, start with a case in `CommandName` in the protocol. The compiler and the tests then ask for the rest, except its behavior in `State` and `Runner.answer`.
+
+## Keep everything current
+
+A change is finished when the program, the help, the guide, and the documents say the same. Do these steps in the same change:
+
+1. Write facts once, in the code. The help and the parts of `docs/` between `<!-- generated: name -->` and `<!-- end -->` come from it. Write them again with:
+
+   ```bash
+   UPDATE_DOCS=1 swift test --disable-xctest --filter DocumentationTests
+   ```
+
+2. Read what you changed in the program, and correct the prose about it. No test understands prose. Search `README.md`, `docs/`, `Guide.swift`, `OpenAPI.swift`, and `nix/module.nix` for the old words, names, and numbers. This table says where to look first:
+
+   | You change | Read |
+   | --- | --- |
+   | What a command or a shortcut does | `docs/manual.md`, `docs/cli.md`, `Guide.swift` |
+   | Which windows are managed, or where they go | `docs/manual.md` from "What happens to each kind of window", `docs/design.md` |
+   | A time, a limit, or a file | `docs/design.md`, `docs/configuration.md` |
+   | Rules, shortcuts, or `settings.json` | `docs/configuration.md`, `docs/install.md`, `nix/module.nix` |
+   | Installing, signing, or removing | `docs/install.md`, `docs/release.md`, `packaging/cajon.rb`, `scripts/uninstall.sh` |
+   | The status or the requirements | `README.md`, `docs/install.md` |
+
+3. Delete what the change replaces: code, tests, options, and text.
+4. Run `nix flake check`. It fails when a generated part is old, a command, a refusal, a problem, or a field of a reply has no description, an example is not valid, a link is broken, or a Nix option, a target, or a decision is not listed.
+5. In your report, name the documents that you read and did not have to change.
+
+If a document was wrong and no check noticed, add the check to `DocumentationTests` or `nix/documentation.nix` when a program can decide it.
 
 ## Rules
 
@@ -50,7 +77,7 @@ A new command touches `State` in the core, `Request`, `Operation`, and `OpenAPI`
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
 - Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration language were rejected.
 - Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
-- `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. `DocumentationTests` runs their commands and settings files through the parser, so write commands in `bash` blocks, and forms with placeholders in `text` blocks.
+- `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. Tests run their examples, so write commands in `bash` blocks and settings files in `json` blocks.
 - Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
 
 ## The user's Mac

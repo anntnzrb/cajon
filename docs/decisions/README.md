@@ -16,3 +16,4 @@ One file for each decision. A decision is not rewritten. A new one replaces it, 
 - [Publish with Homebrew](0012-publish-with-homebrew.md)
 - [Declare rules and shortcuts in Nix](0013-declare-settings-in-nix.md)
 - [Document the settings file](0014-document-the-settings-file.md)
+- [Check the documents against the program](0015-check-the-documents.md)
