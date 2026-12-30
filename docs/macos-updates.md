@@ -55,7 +55,7 @@ A test compares this table with the code, so a new call needs a place here.
 
 The history of other window managers says where to look first:
 
-- **Permissions.** macOS 27.3 replaced the Accessibility setting for apps like cajon, and [AeroSpace had to adapt](https://github.com/nikitabobko/AeroSpace/discussions/2403). Apple says that a permission from before the update stays. cajon asks for all apps with the new option, but nobody has seen that question on a new installation yet.
+- **Permissions.** macOS 27.3 renamed the setting for apps like cajon, and added steps to it, and [AeroSpace had to adapt](https://github.com/nikitabobko/AeroSpace/discussions/2403). The call that asked for the permission shows nothing since then, [with or without its new option for all apps](https://winpin.app/posts/macos-27-3-override-permission-measured). A permission from before the update stays.
 - **Shortcuts.** macOS 15 [refused shortcuts with only Option on purpose](https://developer.apple.com/forums/thread/763878), and a later version allowed them again.
 - **Private calls and native Spaces.** yabai changes a program of Apple, and its [changelog](https://github.com/asmvik/yabai/blob/master/CHANGELOG.md) has a correction for almost every version. cajon uses neither, except for the two private calls above. Keep it that way.
 

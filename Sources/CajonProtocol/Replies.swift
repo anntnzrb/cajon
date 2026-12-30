@@ -347,10 +347,26 @@ package struct Diagnosis: Codable {
 }
 
 extension Diagnosis.Problem {
-    package static let noPermission = Self(
-        code: .noPermission, message: "macOS does not let cajon control windows.",
-        fix: "Allow cajon in System Settings, Privacy & Security. The setting is called "
-            + "Accessibility, or System & App Protection Override from macOS 27.3.")
+    package static var noPermission: Self {
+        if #available(macOS 27.3, *) {
+            noPermission(hasSwitch: false)
+        } else {
+            noPermission(hasSwitch: true)
+        }
+    }
+
+    /// macOS 27.3 renamed the setting, and replaced the switch of each app with a list.
+    package static func noPermission(hasSwitch: Bool) -> Self {
+        Self(
+            code: .noPermission, message: "macOS does not let cajon control windows.",
+            fix: hasSwitch
+                ? "Turn on cajon in System Settings, Privacy & Security, Device Control and Data "
+                    + "Access."
+                : "In \(override), click +, choose cajon, and then Override System Protections.")
+    }
+
+    private static let override =
+        "System Settings, Privacy & Security, System & App Protection Override"
 
     package static let repeatedCrashes = Self(
         code: .repeatedCrashes,
@@ -413,7 +429,8 @@ extension Diagnosis.Problem {
         Self(
             code: .appsNotAllowed,
             message: "macOS does not let cajon control: \(names.joined(separator: ", ")).",
-            fix: "Allow these apps for cajon in System Settings, Privacy & Security.")
+            fix: "In \(override), remove cajon. Then add it again, and choose Override System "
+                + "Protections.")
     }
 
     package static func appsNotAnswering(_ names: [String]) -> Self {

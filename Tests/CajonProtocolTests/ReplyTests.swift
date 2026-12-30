@@ -30,4 +30,16 @@ struct ReplyTests {
 
                 """)
     }
+
+    /// The names in System Settings. Nobody finds a setting that has another name.
+    @Test func thePermissionHasTheNameOfItsMacOS() {
+        #expect(
+            Diagnosis.Problem.noPermission(hasSwitch: true).fix
+                == "Turn on cajon in System Settings, Privacy & Security, "
+                + "Device Control and Data Access.")
+        #expect(
+            Diagnosis.Problem.noPermission(hasSwitch: false).fix
+                == "In System Settings, Privacy & Security, System & App Protection Override, "
+                + "click +, choose cajon, and then Override System Protections.")
+    }
 }

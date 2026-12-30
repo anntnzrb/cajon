@@ -49,7 +49,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     private static let releases = "https://github.com/anntnzrb/cajon/releases/latest"
     private static let permission =
-        "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+        + "?Privacy_Accessibility"
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let source: Source
@@ -121,7 +122,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
                 systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Problem")
             menu.addItem(line)
         }
-        if problems.contains(where: { $0.code == Diagnosis.Problem.Code.noPermission.rawValue }) {
+        let permissions: [Diagnosis.Problem.Code] = [.noPermission, .appsNotAllowed]
+        if problems.contains(where: { permissions.map(\.rawValue).contains($0.code) }) {
             menu.addItem(button("Open System Settings…") { Self.open(Self.permission) })
         }
         menu.addItem(.separator())

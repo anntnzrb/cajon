@@ -127,9 +127,15 @@ macOS ties the permission to the terminal here, so every program in that termina
 
 ## Allow it to control windows
 
-Open **System Settings > Privacy & Security**, then open **Accessibility**. From macOS 27.3, the setting is called **System & App Protection Override**. Turn on **cajon**.
+On macOS 27.2, open **System Settings > Privacy & Security > Device Control and Data Access**, and turn on **cajon**.
 
-From macOS 27.3 you can allow only some apps. cajon leaves the others alone, and `cajon doctor` lists the ones that refused.
+macOS 27.3 does not ask by itself, and has more steps. If you allowed cajon before the update, skip them, because the permission stays.
+
+1. Open **System Settings > Privacy & Security > System & App Protection Override**. **Open System Settings…** in the menu of cajon also goes there.
+2. Click **+**, and choose **cajon**. It is under **Recently Requested**, or in the folder with your apps.
+3. Choose **Override System Protections**. With **Choose Apps**, cajon leaves every app alone that you do not add, and `cajon doctor` lists the ones that refused.
+4. Read the warnings, and confirm each one. They describe what macOS allows any app with this permission. [How it works](design.md) says what cajon does.
+5. Choose **Allow System & App Protection Override**, and enter your password.
 
 Then check it:
 
@@ -187,7 +193,7 @@ A certificate, or a link that you made for the `cajon` command, stays, so delete
 | What you see | What to do |
 | --- | --- |
 | Anything strange | Run `cajon doctor`. It says what is wrong and how to fix it |
-| The permission is on, and cajon still asks for it | Turn it off and on. If that is not enough, run `tccutil reset Accessibility io.github.anntnzrb.cajon` and allow it again |
+| The permission is on, and cajon still asks for it | In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
 | Option + a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
 | A window is stuck in a corner after you removed cajon | Quit and reopen that app |
 | The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |

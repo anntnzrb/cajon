@@ -34,8 +34,9 @@ cask "cajon" do
       ]
 
   caveats <<~EOS
-    Open cajon once. It asks for the permission to control windows, and starts at every login:
+    Open cajon once, and allow it to control windows. It starts at every login:
       open -a cajon
+      https://github.com/anntnzrb/cajon/blob/main/docs/install.md#allow-it-to-control-windows
 
     To remove it with its settings and its permission:
       brew uninstall --zap cajon
