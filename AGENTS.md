@@ -82,7 +82,7 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 - `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. Tests run their examples, so write commands in `bash` blocks and settings files in `json` blocks.
 - A command prints text for people, and `--json` prints the stable reply for programs. Read JSON in every script, workflow, and example with a pipe.
 - An error goes to standard error, names the wrong word, and says what to do. Add the words to `Mistake.swift`.
-- Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
+- `docs/` says what is true now. Record a decision in `docs/decisions/`, and correct or delete the ones that it changes, as its README says. Do not link to an old commit of this repository, or name something that is gone. Only `docs/research/` is history: each page has its date, and nobody updates it.
 
 ## The user's Mac
 

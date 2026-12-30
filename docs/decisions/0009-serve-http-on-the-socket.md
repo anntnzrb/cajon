@@ -1,10 +1,10 @@
 # Serve HTTP on the socket
 
-Accepted on 2026-12-29. Replaces the request format of [0004](0004-one-line-in-json-out.md).
+Accepted on 2026-12-29.
 
 ## Context
 
-More features and more clients are expected, such as a status bar. A line of text has no status, no description that a program can read, and no room for new fields.
+Agents, scripts, and other programs such as a status bar control cajon. The first version read one line of text from a Unix socket. A line of text has no status, no description that a program can read, and no room for new fields.
 
 OpenCode serves HTTP, describes it with OpenAPI, and has an `api` command that calls any operation.
 

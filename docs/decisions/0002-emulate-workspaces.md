@@ -13,5 +13,3 @@ Keep one Space and move the windows of other workspaces to a corner. Each window
 ## Consequences
 
 One point of each parked window stays visible. A crash can leave windows in the corner, so their frames are saved before they move.
-
-Notes: [02-tags-vs-workspaces.md](../research/02-tags-vs-workspaces.md)

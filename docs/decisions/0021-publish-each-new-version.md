@@ -1,6 +1,6 @@
 # Publish each new version by itself
 
-Accepted on 2026-12-30. It extends [0012](0012-publish-with-homebrew.md).
+Accepted on 2026-12-30.
 
 ## Context
 

@@ -13,5 +13,3 @@ Build a manager that has only workspaces, app rules, and remote control. Another
 ## Consequences
 
 The code is small enough to read whole. A new feature needs a time when it was missed.
-
-Notes: [08-build-or-adopt.md](../research/08-build-or-adopt.md)

@@ -1,10 +1,10 @@
 # Give each display its own workspace
 
-Accepted on 2026-12-30. It replaces a part of [Remember positions for each set of displays](0011-remember-each-set-of-displays.md): the displays no longer share one workspace, and a window can change its size.
+Accepted on 2026-12-30.
 
 ## Context
 
-The first use with an external monitor showed two problems. The windows stayed on the laptop when the monitor became the main display, and a switch changed both displays. A person who works on the monitor wants it to switch, and the laptop to stay.
+At first, all displays shared one workspace. The first use with an external monitor showed two problems. The windows stayed on the laptop when the monitor became the main display, and a switch changed both displays. A person who works on the monitor wants it to switch, and the laptop to stay.
 
 Other managers solve this in three ways:
 

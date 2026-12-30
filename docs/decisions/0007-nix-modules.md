@@ -10,7 +10,7 @@ The app cannot start from the Nix store. Each build there has another signature,
 
 ## Decision
 
-Export `darwinModules.default` and `homeModules.default`. Both have the options `enable`, `package`, and `signingIdentity` under `services.cajon`, from one shared file.
+Export `darwinModules.default` and `homeModules.default`. Both have the same options under `services.cajon`, from one shared file.
 
 Only one can be enabled. The Home Manager module reads the nix-darwin configuration around it and stops the build if both are on.
 
@@ -20,4 +20,4 @@ The launchd agent signs a copy in `~/Applications` when the build changes, and t
 
 Home Manager cannot see a nix-darwin configuration that is built apart from it. In that case the second copy finds the socket of the first one and quits.
 
-nix-darwin and Home Manager are not inputs of the flake, so CI builds the scripts but does not evaluate the modules in a full system. The modules do not set the shortcuts and the rules. Commands change them.
+nix-darwin and Home Manager are not inputs of the flake, so CI builds the scripts but does not evaluate the modules in a full system.

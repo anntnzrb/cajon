@@ -1,6 +1,6 @@
 # Keep the settings in one file of the person
 
-Accepted on 2026-12-30. It replaces [0014](0014-document-the-settings-file.md), and the first point of [0010](0010-change-settings-with-commands.md).
+Accepted on 2026-12-30.
 
 ## Context
 
@@ -23,7 +23,7 @@ These formats were compared:
 - It is JSON5, and it has only what differs from the standard settings. `null` removes a standard shortcut. The Nix modules write the same format.
 - A mistake refuses the whole file. The menu bar shows it, and the settings from before stay. A file that works in part hides the mistake.
 - cajon never loses what a person wrote. It does not write over a file with comments, with changes that it has not read, or without permission. The change then works until the next restart, and the reply says why.
-- The old file is not read any more. cajon is new, and one format is worth more than a migration.
+- The names in the file are an interface, so a change to them breaks the settings of people.
 
 ## Consequences
 

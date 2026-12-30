@@ -1,6 +1,6 @@
 # Print text for people and JSON on request
 
-Accepted on 2026-12-29. It changes the output of [0004](0004-one-line-in-json-out.md).
+Accepted on 2026-12-29.
 
 ## Context
 
@@ -31,6 +31,4 @@ A choice of formats was rejected, because there are only two.
 
 ## Consequences
 
-A script without `--json` breaks. No version was published yet.
-
-The text can change at any time, and the JSON cannot. The HTTP API is the same.
+The text can change at any time, and the JSON cannot.
