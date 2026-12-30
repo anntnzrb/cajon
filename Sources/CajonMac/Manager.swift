@@ -3,7 +3,7 @@ import CajonCore
 import CajonProtocol
 
 /// Why a change of the settings was refused.
-enum ChangeError: String, Error {
+enum ChangeError: String, Error, CaseIterable {
     case shortcutRefused = "shortcut_refused"
     case notSaved = "not_saved"
 }

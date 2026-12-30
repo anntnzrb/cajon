@@ -113,7 +113,7 @@ package enum Request: Equatable, Sendable {
 }
 
 /// Why a request could not be read.
-package enum RequestError: String, Error, Equatable, Sendable {
+package enum RequestError: String, Error, CaseIterable, Sendable {
     case badCommand = "bad_command"
     case badRequest = "bad_request"
     case unknownOperation = "unknown_operation"

@@ -35,7 +35,7 @@ public enum Action: Equatable, Sendable {
 }
 
 /// Why a command was refused. A refused command changes nothing.
-public enum CommandError: String, Error, Equatable, Sendable {
+public enum CommandError: String, Error, CaseIterable, Sendable {
     case noFocusedWindow = "no_focused_window"
     case noPreviousWorkspace = "no_previous_workspace"
     case windowNotFound = "window_not_found"

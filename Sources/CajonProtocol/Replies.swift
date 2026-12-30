@@ -89,60 +89,125 @@ package struct SettingsReport: Encodable {
 
 /// The reply to a request that was refused.
 package struct Refusal: Encodable {
+    /// Why it was refused. `docs/cli.md` lists each one.
+    package enum Reason: String, CaseIterable, Sendable {
+        case badCommand = "bad_command"
+        case badRequest = "bad_request"
+        case unknownOperation = "unknown_operation"
+        case invalidWorkspace = "invalid_workspace"
+        case invalidApp = "invalid_app"
+        case invalidShortcut = "invalid_shortcut"
+        case shortcutRefused = "shortcut_refused"
+        case notSaved = "not_saved"
+        case windowNotFound = "window_not_found"
+        case noFocusedWindow = "no_focused_window"
+        case noPreviousWorkspace = "no_previous_workspace"
+        case standby
+        case notRunning = "not_running"
+        case noReply = "no_reply"
+
+        package var message: String {
+            switch self {
+            case .badCommand: "The command is not valid. Run `cajon --help`."
+            case .badRequest: "The request is not valid. Run `cajon api openapi`."
+            case .unknownOperation: "There is no such operation. Run `cajon api openapi`."
+            case .invalidWorkspace:
+                "A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not "
+                    + "start with a hyphen."
+            case .invalidApp:
+                "The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows "
+                    + "it as app_id."
+            case .invalidShortcut:
+                "A shortcut is a key after control, option, or command, such as option+shift+b. "
+                    + "Run `cajon guide`."
+            case .shortcutRefused:
+                "macOS refused the shortcut, so nothing changed. Choose another one."
+            case .notSaved: "The settings could not be saved, so nothing changed."
+            case .windowNotFound: "No managed window has that number. Run `cajon state`."
+            case .noFocusedWindow: "No managed window has the keyboard."
+            case .noPreviousWorkspace: "No other workspace has been active yet."
+            case .standby: "cajon is not managing windows. Run `cajon doctor`."
+            case .notRunning: "cajon is not running. Open cajon.app, or run `open -a cajon`."
+            case .noReply: "cajon stopped before it answered. Run `cajon doctor`."
+            }
+        }
+
+        /// The HTTP status. `nil` when the client says it, because no manager answered.
+        package var status: Int? {
+            switch self {
+            case .badCommand, .badRequest, .invalidWorkspace, .invalidApp, .invalidShortcut: 400
+            case .unknownOperation, .windowNotFound: 404
+            case .noFocusedWindow, .noPreviousWorkspace, .shortcutRefused: 409
+            case .notSaved: 500
+            case .standby: 503
+            case .notRunning, .noReply: nil
+            }
+        }
+    }
+
     package let ok = false
     package let error: String
     package let message: String
+    private let reason: Reason?
 
     package init(_ error: String) {
         self.error = error
-        message =
-            switch error {
-            case "bad_command": "The command is not valid. Run `cajon --help`."
-            case "bad_request": "The request is not valid. Run `cajon api openapi`."
-            case "unknown_operation": "There is no such operation. Run `cajon api openapi`."
-            case "invalid_workspace":
-                "A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not "
-                    + "start with a hyphen."
-            case "invalid_app":
-                "The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows "
-                    + "it as app_id."
-            case "invalid_shortcut":
-                "A shortcut is a key after control, option, or command, such as option+shift+b. "
-                    + "Run `cajon guide`."
-            case "shortcut_refused":
-                "macOS refused the shortcut, so nothing changed. Choose another one."
-            case "not_saved": "The settings could not be saved, so nothing changed."
-            case "window_not_found": "No managed window has that number. Run `cajon state`."
-            case "no_focused_window": "No managed window has the keyboard."
-            case "no_previous_workspace": "No other workspace has been active yet."
-            case "standby": "cajon is not managing windows. Run `cajon doctor`."
-            case "not_running": "cajon is not running. Open cajon.app, or run `open -a cajon`."
-            default: "The request failed."
-            }
+        reason = Reason(rawValue: error)
+        message = reason?.message ?? "The request failed."
     }
 
     /// The HTTP status.
-    package var status: Int {
-        switch error {
-        case "bad_command", "bad_request", "invalid_workspace", "invalid_app", "invalid_shortcut":
-            400
-        case "unknown_operation", "window_not_found": 404
-        case "no_focused_window", "no_previous_workspace", "shortcut_refused": 409
-        case "standby": 503
-        default: 500
-        }
+    package var status: Int { reason?.status ?? 500 }
+
+    private enum CodingKeys: CodingKey {
+        case ok, error, message
     }
 }
 
 /// The reply to `doctor`.
 package struct Diagnosis: Encodable {
     package struct Problem: Encodable {
+        /// What can be wrong. `docs/cli.md` lists each one.
+        package enum Code: String, CaseIterable, Sendable {
+            case notRunning = "not_running"
+            case noPermission = "no_permission"
+            case otherManager = "other_manager"
+            case repeatedCrashes = "repeated_crashes"
+            case secureInput = "secure_input"
+            case shortcutsRefused = "shortcuts_refused"
+            case stageManager = "stage_manager"
+            case notSaved = "not_saved"
+            case appsNotAllowed = "apps_not_allowed"
+            case appsNotAnswering = "apps_not_answering"
+            case windowsMisplaced = "windows_misplaced"
+
+            package var meaning: String {
+                switch self {
+                case .notRunning: "The manager is not running"
+                case .noPermission: "macOS does not let cajon control windows"
+                case .otherManager: "Another window manager runs, so cajon waits"
+                case .repeatedCrashes:
+                    "It crashed three times in a minute, so it returned every window and stopped"
+                case .secureInput:
+                    "An app blocks the shortcuts that use only Option and Shift, usually for a "
+                        + "password field"
+                case .shortcutsRefused:
+                    "macOS refused some shortcuts, usually because another app has them"
+                case .stageManager: "Stage Manager is on"
+                case .notSaved: "cajon cannot write its files, so it leaves windows on screen"
+                case .appsNotAllowed: "macOS does not let cajon control some apps"
+                case .appsNotAnswering: "Some apps are frozen. cajon tries again by itself"
+                case .windowsMisplaced: "Some windows did not move where they had to"
+                }
+            }
+        }
+
         package let code: String
         package let message: String
         package let fix: String
 
-        package init(code: String, message: String, fix: String) {
-            self.code = code
+        package init(code: Code, message: String, fix: String) {
+            self.code = code.rawValue
             self.message = message
             self.fix = fix
         }
@@ -166,68 +231,68 @@ package struct Diagnosis: Encodable {
 
 extension Diagnosis.Problem {
     package static let noPermission = Self(
-        code: "no_permission", message: "macOS does not let cajon control windows.",
+        code: .noPermission, message: "macOS does not let cajon control windows.",
         fix: "Allow cajon in System Settings, Privacy & Security. The setting is called "
             + "Accessibility, or System & App Protection Override from macOS 27.3.")
 
     package static let repeatedCrashes = Self(
-        code: "repeated_crashes",
+        code: .repeatedCrashes,
         message: "cajon crashed three times in a minute, so it returned every window and stopped.",
         fix: "Look at `cajon events --last 20 --debug`, then quit cajon and start it again.")
 
     package static func otherManager(_ name: String) -> Self {
         Self(
-            code: "other_manager", message: "\(name) also manages windows, so cajon waits.",
+            code: .otherManager, message: "\(name) also manages windows, so cajon waits.",
             fix: "Quit \(name).")
     }
 
     package static func secureInput(_ app: String) -> Self {
         Self(
-            code: "secure_input",
+            code: .secureInput,
             message: "\(app) has Secure Input on, so macOS blocks the Option shortcuts.",
             fix: "Leave the password field, or quit \(app). The commands still work.")
     }
 
     package static func notSaved(_ directory: String) -> Self {
         Self(
-            code: "not_saved",
+            code: .notSaved,
             message: "cajon cannot write its files, so it leaves windows on screen.",
             fix: "Free some disk space, and check that you can write to \(directory).")
     }
 
     package static let stageManager = Self(
-        code: "stage_manager",
+        code: .stageManager,
         message: "Stage Manager is on, and it moves the same windows as cajon.",
         fix: "Turn it off in System Settings, Desktop & Dock.")
 
     package static func shortcutsRefused(_ names: [String]) -> Self {
         Self(
-            code: "shortcuts_refused", message: "macOS refused: \(names.joined(separator: ", ")).",
+            code: .shortcutsRefused, message: "macOS refused: \(names.joined(separator: ", ")).",
             fix: "Remove the same shortcut from other apps, or bind another one with `cajon bind`.")
     }
 
     package static func appsNotAllowed(_ names: [String]) -> Self {
         Self(
-            code: "apps_not_allowed",
+            code: .appsNotAllowed,
             message: "macOS does not let cajon control: \(names.joined(separator: ", ")).",
             fix: "Allow these apps for cajon in System Settings, Privacy & Security.")
     }
 
     package static func appsNotAnswering(_ names: [String]) -> Self {
         Self(
-            code: "apps_not_answering",
+            code: .appsNotAnswering,
             message: "These apps do not answer: \(names.joined(separator: ", ")).",
             fix: "cajon tries again by itself. Quit the app if it stays frozen.")
     }
 
     package static func windowsMisplaced(_ ids: [UInt32]) -> Self {
         Self(
-            code: "windows_misplaced",
+            code: .windowsMisplaced,
             message: "Not where they must be: \(ids.map(String.init).joined(separator: ", ")).",
             fix: "Run the command again. If it stays, the app refuses to move the window.")
     }
 
     package static let notRunning = Self(
-        code: "not_running", message: "cajon is not running.",
+        code: .notRunning, message: "cajon is not running.",
         fix: "Open cajon.app, or run `open -a cajon`.")
 }

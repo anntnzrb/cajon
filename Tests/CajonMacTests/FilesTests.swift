@@ -210,6 +210,12 @@ final class FilesTests {
         #expect(storage.loadSettings() == SettingsText(.standard))
     }
 
+    @Test func everyRefusedChangeHasItsReason() {
+        for error in ChangeError.allCases {
+            #expect(Refusal.Reason(rawValue: error.rawValue) != nil, "\(error)")
+        }
+    }
+
     /// Home Manager can link a file from the Nix store, where nothing can be written.
     @Test func aReadOnlySettingsFileStaysAsItIs() throws {
         let store = directory.appending(path: "store")
