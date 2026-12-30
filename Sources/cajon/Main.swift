@@ -38,9 +38,9 @@ struct Main {
         case (.unregister, []):
             exit(LoginItem.unregister() ? 0 : 1)
         case (.guide, []):
-            print(Guide.text)
+            print(Guide.text(documents: Installation.documents))
         case (nil, _) where arguments == ["--version"]:
-            print(version)
+            print(Installation.version)
         case (.api, let rest):
             exit(Client.api(Array(rest)))
         default:

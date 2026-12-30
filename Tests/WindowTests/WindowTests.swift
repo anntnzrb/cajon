@@ -264,7 +264,8 @@
                     content: { manager.menuContent() }, problems: { [.stageManager] },
                     windows: { manager.menuWindows() },
                     perform: { _ = try? manager.perform($0, cause: "menu", trigger: "test") },
-                    reload: {}, openSettings: {}, copyReport: {}, quit: {}))
+                    reload: {}, openSettings: {}, copyDiagnostics: {},
+                    update: { .init(version: "9.9.9", how: "Test") }, quit: {}))
             menu.show(manager.menuTitle())
             func choose(_ prefix: String, in submenu: String? = nil) {
                 menu.menuNeedsUpdate(menu.menu)
@@ -291,7 +292,40 @@
             expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "1")
             expect(!isReachable(0))
             expect(menu.menu.items.first?.title.hasPrefix("Stage Manager is on") == true)
-            expect(menu.menu.items.last?.title == "Quit cajon")
+            let titles = menu.menu.items.map(\.title)
+            expect(titles.last == "Quit", "\(titles)")
+            expect(titles.contains("Update Available: 9.9.9"), "\(titles)")
+            expect(titles.contains("Version \(Installation.version)"), "\(titles)")
+            expect(titles.contains("Copy Diagnostics"), "\(titles)")
+            manager.stop()
+        }
+
+        func initRunsWhenItManagesAndAgainOnReload() async throws {
+            let result = directory.appending(path: "result")
+            let program = "#!/bin/sh\necho started >> '\(result.path)'\n"
+            try storage.writeSettings(Data("{}".utf8))
+            try Data(program.utf8).write(to: storage.initFile)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: storage.initFile.path)
+            func starts() -> Int {
+                let text = try? String(contentsOf: result, encoding: .utf8)
+                return text?.split(separator: "\n").count ?? 0
+            }
+            let manager = try await startedManager()
+            expect(starts() == 1, "\(starts())")
+            // It would never end if `init` started itself again.
+            try manager.reload(cause: "client", trigger: "reload", isFromInit: true)
+            try await settle()
+            expect(starts() == 1, "\(starts())")
+            try manager.reload(cause: "client", trigger: "reload")
+            try await settle()
+            expect(starts() == 2, "\(starts())")
+            try Data("#!/bin/sh\nexit 3\n".utf8).write(to: storage.initFile)
+            try manager.reload(cause: "client", trigger: "reload")
+            try await settle()
+            let problems = manager.diagnose().problems
+            expect(problems.first?.message == "`init` ended with status 3.", "\(problems)")
+            expect(manager.menuTitle().hasProblem)
             manager.stop()
         }
 

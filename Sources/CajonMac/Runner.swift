@@ -10,6 +10,7 @@ package final class Runner {
 
     private let storage: Storage
     private let manager: Manager
+    private let updates = Updates(current: version)
     private var server: ControlServer?
     private var menu: MenuBar?
     /// Counts the reports of a wake or a display change.
@@ -78,6 +79,7 @@ package final class Runner {
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.checkStatus()
+                if watchingOtherApps { self?.checkForUpdate() }
             }
         }
         timer.tolerance = 2
@@ -134,8 +136,17 @@ package final class Runner {
                 _ = try? self?.manager.reload(cause: "menu", trigger: Request.reload.line)
             },
             openSettings: { [weak self] in self?.openSettings() },
-            copyReport: { [weak self] in self?.copyReport() },
+            copyDiagnostics: { [weak self] in self?.copyDiagnostics() },
+            update: { [weak self] in
+                self?.updates.newer.map { MenuBar.Update(version: $0, how: Self.howToUpdate) }
+            },
             quit: { [weak self] in self?.quit() })
+    }
+
+    private static var howToUpdate: String {
+        if LoginItem.isFromModule { return "Update the cajon input of your flake, and rebuild" }
+        if Installation.app == "/Applications/cajon.app" { return "Run brew upgrade cajon" }
+        return "Run nix run github:anntnzrb/cajon#install"
     }
 
     private func openSettings() {

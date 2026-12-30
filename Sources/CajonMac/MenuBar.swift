@@ -20,6 +20,13 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let hasProblem: Bool
     }
 
+    /// A newer version of the program.
+    struct Update {
+        let version: String
+        /// What to do to get it, which depends on who installed the app.
+        let how: String
+    }
+
     /// What the menu needs from the manager when it opens.
     struct Source {
         let content: () -> MenuContent?
@@ -29,7 +36,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let perform: (Command) -> Void
         let reload: () -> Void
         let openSettings: () -> Void
-        let copyReport: () -> Void
+        let copyDiagnostics: () -> Void
+        let update: () -> Update?
         let quit: () -> Void
     }
 
@@ -39,7 +47,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         init(_ run: @escaping () -> Void) { self.run = run }
     }
 
-    private static let manual = "https://github.com/anntnzrb/cajon/blob/main/docs/manual.md"
+    private static let releases = "https://github.com/anntnzrb/cajon/releases/latest"
     private static let permission =
         "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
@@ -107,8 +115,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let problems = source.problems()
         guard !problems.isEmpty else { return }
         for problem in problems {
-            let line = label(problem.message)
-            line.subtitle = problem.fix
+            let line = label(Self.plain(problem.message))
+            line.subtitle = Self.plain(problem.menuFix ?? problem.fix)
             line.image = NSImage(
                 systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Problem")
             menu.addItem(line)
@@ -118,6 +126,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
     }
+
+    /// The marks around a command are for a terminal.
+    private static func plain(_ text: String) -> String { text.replacing("`", with: "") }
 
     private func addWorkspaces(to menu: NSMenu) {
         guard let content = source.content() else { return }
@@ -159,11 +170,16 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private func addTools(to menu: NSMenu) {
         menu.addItem(button("Reload Settings", source.reload))
         menu.addItem(button("Open Settings File", source.openSettings))
-        menu.addItem(button("Copy Report", source.copyReport))
-        menu.addItem(button("Manual") { Self.open(Self.manual) })
+        menu.addItem(button("Copy Diagnostics", source.copyDiagnostics))
+        menu.addItem(button("Manual") { Self.open(Installation.page("docs/manual.md")) })
         menu.addItem(.separator())
-        menu.addItem(label("cajon \(CajonProtocol.version)"))
-        menu.addItem(button("Quit cajon", source.quit))
+        if let update = source.update() {
+            let item = button("Update Available: \(update.version)") { Self.open(Self.releases) }
+            item.subtitle = update.how
+            menu.addItem(item)
+        }
+        menu.addItem(label("Version \(Installation.version)"))
+        menu.addItem(button("Quit", source.quit))
     }
 
     private func button(
