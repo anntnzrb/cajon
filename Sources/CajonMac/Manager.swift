@@ -328,6 +328,7 @@ final class Manager {
         }
         standby = reason
         letGo()
+        onChange()
     }
 
     /// Restores every window. The caller ends the program.
