@@ -59,11 +59,20 @@ public struct Frame: Hashable, Sendable {
             let shown = parked.filter { !$0.isReachable(on: displays) }
                 .map { $0.part(on: display) }
                 .filter { $0.width > 0 && $0.width <= 4 && $0.height > 0 }
-            // The parts in one corner differ only in their height, and the tallest covers all.
-            return Dictionary(grouping: shown) { $0.x }.values
-                .compactMap { $0.min { ($0.y, -$0.width) < ($1.y, -$1.width) } }
+            // The parts in one corner all reach the same edge of the display.
+            return Dictionary(grouping: shown) { $0.x == display.x }.values
+                .compactMap { parts in
+                    parts.dropFirst().reduce(parts.first) { $0?.union($1) }
+                }
                 .sorted { $0.x < $1.x }
         }
+    }
+
+    private func union(_ other: Frame) -> Frame {
+        let (left, top) = (min(x, other.x), min(y, other.y))
+        return Frame(
+            x: left, y: top, width: max(maxX, other.maxX) - left,
+            height: max(maxY, other.maxY) - top)
     }
 
     private func part(on display: Frame) -> Frame {

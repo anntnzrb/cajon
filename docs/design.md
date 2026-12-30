@@ -53,15 +53,15 @@ A Space, with a capital S, is the native feature of macOS. cajon does not use it
 
 Windows arrive before others leave, so the screen is never empty on the way. Only the position changes. The size changes only when a window goes [to another display](#displays).
 
-The frame of a leaving window comes from the window server, which answers also when the app is slow. cajon asks the app only when the window server does not show the window on a display and there is no older frame.
+The frame of a leaving window comes from the window server, which answers also when the app is slow. cajon asks the app only when the window server does not show the window on a display and there is no older frame. The window server learns a new frame a moment after the app, so a switch at the very moment of a move can keep the frame from before.
 
 Only the main display switches. When you open the workspace of another display, only the keyboard moves.
 
 ## The cover
 
-macOS tells an app when nobody can see its window, and many apps then stop drawing. One visible point is enough to keep them drawing, so cajon puts a small window over what is left in the corner. It is opaque, it ignores the mouse, and it never gets the keyboard.
+macOS tells an app when nobody can see its window, and many apps then stop drawing. One visible point is enough to keep them drawing, so cajon puts a small window over what is left in the corner. It is opaque, it ignores the mouse, and it never gets the keyboard. macOS shows it in your other Spaces too.
 
-- There is one for each corner with parked windows, as high as the highest strip there.
+- There is one for each corner with parked windows, as large as all the strips there together.
 - It covers only strips up to 4 points wide. When a window did not go to its corner, nothing covers it.
 - It follows the real position of the windows, which it reads after each change and every 5 seconds. After a switch, it can take 300 ms to appear.
 - It belongs to cajon, so it is gone when cajon ends.

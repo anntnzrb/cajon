@@ -21,12 +21,12 @@ struct FrameTests {
         #expect(window.parked(on: [main], sliver: 0).x == 1_000)
     }
 
-    @Test func findsTheTallestStripInACorner() {
-        let short = Frame(x: 999, y: 768, width: 400, height: 300)
-        let tall = Frame(x: 999, y: 734, width: 200, height: 500)
+    @Test(arguments: [997.0, -397.0]) func coversEveryStripInACorner(x: Double) {
+        let wide = Frame(x: x, y: 768, width: 400, height: 300)
+        let tall = Frame(x: x + (x > 0 ? 2 : -2), y: 734, width: 400, height: 500)
         #expect(
-            Frame.strips(of: [short, tall], on: [main])
-                == [Frame(x: 999, y: 734, width: 1, height: 66)])
+            Frame.strips(of: [wide, tall], on: [main])
+                == [Frame(x: max(x, 0), y: 734, width: 3, height: 66)])
     }
 
     @Test func findsTheStripsOfEachDisplay() {
