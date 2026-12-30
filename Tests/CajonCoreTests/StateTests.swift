@@ -4,6 +4,7 @@ import Testing
 
 private let one = Workspace(known: "1")
 private let two = Workspace(known: "2")
+private let ten = Workspace(known: "10")
 private let web = Workspace(known: "web")
 private let rules = ["terminal": two]
 
@@ -18,6 +19,15 @@ private func example() -> State {
         _ = state.handle(.opened(id, appID: app, in: nil), rules: rules)
     }
     _ = state.handle(.focused(second), rules: rules)
+    return state
+}
+
+/// The same with a second display: `first` focused in 1, and `second` in 10 on the other display.
+private func docked() -> State {
+    var state = example()
+    _ = state.handle(.displaysChanged(2), rules: rules)
+    _ = state.handle(.dragged(second, to: 1), rules: rules)
+    _ = state.handle(.focused(first), rules: rules)
     return state
 }
 
@@ -111,6 +121,83 @@ struct StateTests {
         var state = State(active: one)
         #expect(throws: error) { try state.perform(command) }
         #expect(state == State(active: one))
+    }
+
+    @Test func theOtherDisplayKeepsItsWorkspaceWhileTheMainOneSwitches() throws {
+        var state = docked()
+        let actions = try state.perform(.workspace(two))
+        #expect(actions == [.restore(terminal), .focus(terminal), .park(first)])
+        #expect(state.shown == [two, ten])
+        #expect(state.isVisible(second))
+    }
+
+    @Test func openingTheWorkspaceOfTheOtherDisplayMovesOnlyTheKeyboard() throws {
+        var state = docked()
+        #expect(try state.perform(.workspace(ten)) == [.focus(second)])
+        #expect(state.shown == [one, ten])
+        #expect(try state.perform(.previous) == [.focus(first)])
+        _ = state.handle(.closed(second), rules: rules)
+        #expect(try state.perform(.workspace(ten)) == [.releaseKeyboard])
+    }
+
+    @Test func leavingTheOtherDisplayForAnEmptyWorkspaceReleasesTheKeyboard() throws {
+        var state = docked()
+        _ = state.handle(.focused(second), rules: rules)
+        #expect(try state.perform(.workspace(web)) == [.releaseKeyboard, .park(first)])
+        #expect(state.focused == nil)
+    }
+
+    @Test func sendingToAWorkspaceOnAnotherDisplayMovesTheWindow() throws {
+        var state = docked()
+        #expect(try state.perform(.send(ten, nil)) == [.move(first), .releaseKeyboard])
+        #expect(state.active == one)
+        #expect(try state.perform(.send(two, first)) == [.park(first)])
+    }
+
+    @Test func aWindowTakesTheWorkspaceOfTheDisplayWhereItOpens() {
+        var state = docked()
+        let new = WindowID(rawValue: 4)
+        let ruled = WindowID(rawValue: 5)
+        #expect(state.handle(.opened(new, appID: "notes", in: nil, on: 1), rules: rules).isEmpty)
+        #expect(state.windows[new]?.workspace == ten)
+        // The rule wins over the place.
+        let actions = state.handle(
+            .opened(ruled, appID: "web", in: nil, on: 1), rules: ["web": one])
+        #expect(actions == [.move(ruled)])
+    }
+
+    @Test func aDraggedWindowJoinsTheWorkspaceOfTheDisplay() {
+        var state = docked()
+        #expect(state.handle(.dragged(first, to: 1), rules: rules).isEmpty)
+        #expect(state.windows[first]?.workspace == ten)
+        #expect(state.active == ten)
+        #expect(state.shown == [one, ten])
+    }
+
+    @Test func unpluggingParksTheOtherWorkspaceAndPluggingInShowsIt() {
+        var state = docked()
+        let before = state
+        #expect(state.handle(.displaysChanged(1), rules: rules) == [.park(second)])
+        #expect(state.handle(.displaysChanged(2), rules: rules) == [.restore(second)])
+        #expect(state == before)
+    }
+
+    @Test func unpluggingKeepsTheWorkspaceInUse() throws {
+        var state = docked()
+        _ = state.handle(.focused(second), rules: rules)
+        #expect(state.handle(.displaysChanged(1), rules: rules) == [.park(first)])
+        #expect(state.shown == [ten])
+        // The main display cannot show it as well.
+        #expect(state.handle(.displaysChanged(2), rules: rules) == [.restore(first)])
+        #expect(state.shown == [one, ten])
+        #expect(state.active == ten)
+    }
+
+    @Test func withoutAnyDisplayNothingChanges() {
+        var state = docked()
+        let before = state
+        #expect(state.handle(.displaysChanged(0), rules: rules).isEmpty)
+        #expect(state == before)
     }
 
     @Test func aSavedWorkspaceWinsOverTheRules() {

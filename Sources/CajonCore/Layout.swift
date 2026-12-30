@@ -4,41 +4,97 @@ public struct Display: Hashable, Sendable {
     public let id: String
     /// Where the display is.
     public let frame: Frame
+    /// The part without the menu bar and the Dock.
+    public let usable: Frame
+    /// The name that macOS shows.
+    public let name: String
 
     /// Creates a display.
-    public init(id: String, frame: Frame) {
+    public init(id: String, frame: Frame, usable: Frame? = nil, name: String = "") {
         self.id = id
         self.frame = frame
+        self.usable = usable ?? frame
+        self.name = name
     }
+
+    /// The Dock can change its size, and the display is still the same.
+    public static func == (one: Display, other: Display) -> Bool {
+        one.id == other.id && one.frame == other.frame
+    }
+
+    /// Uses the same values as `==`.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(frame)
+    }
+
+    /// Whether a frame takes the whole width of the usable part.
+    fileprivate func isFilledAcross(by frame: Frame) -> Bool {
+        abs(frame.x - usable.x) <= Self.tolerance
+            && abs(frame.width - usable.width) <= Self.tolerance
+    }
+
+    /// Whether a frame takes the whole height of the usable part.
+    fileprivate func isFilledDown(by frame: Frame) -> Bool {
+        abs(frame.y - usable.y) <= Self.tolerance
+            && abs(frame.height - usable.height) <= Self.tolerance
+    }
+
+    /// Enough for the gaps that other programs leave around a window.
+    private static let tolerance = 16.0
 }
 
-/// The displays in use at one time: which ones, where, and how large. The main one is first.
+/// The displays in use at one time: which ones, where, and how large.
+///
+/// The main one is first. The others have a fixed order, so each one keeps its workspace.
 public struct Layout: Hashable, Sendable {
     /// The displays, without the copies that mirroring makes.
     public let displays: [Display]
 
     /// Creates a layout from every display that macOS lists.
     public init(_ displays: [Display]) {
-        self.displays = displays.reduce(into: []) { kept, display in
+        let distinct: [Display] = displays.reduce(into: []) { kept, display in
             if !kept.contains(where: { $0.frame == display.frame }) { kept.append(display) }
         }
+        let others = distinct.dropFirst().sorted {
+            ($0.id, $0.frame.x, $0.frame.y) < ($1.id, $1.frame.x, $1.frame.y)
+        }
+        self.displays = distinct.prefix(1) + others
     }
 
     /// Where the displays are.
     public var frames: [Frame] { displays.map(\.frame) }
 
-    /// Where a frame of this layout goes in another one.
+    /// The display that shows most of a frame. `nil` when none shows enough of it.
+    public func display(under frame: Frame) -> Int? {
+        let most = displays.indices.max {
+            frame.area(on: [displays[$0].frame]) < frame.area(on: [displays[$1].frame])
+        }
+        return most.flatMap { frame.isReachable(on: [displays[$0].frame]) ? $0 : nil }
+    }
+
+    /// Whether a window has to become larger to fill its display like `place` does.
+    public func isTooSmall(_ frame: Frame, for place: Frame) -> Bool {
+        guard let display = display(under: place).map({ displays[$0] }) else { return false }
+        return display.isFilledAcross(by: place) && !display.isFilledAcross(by: frame)
+            || display.isFilledDown(by: place) && !display.isFilledDown(by: frame)
+    }
+
+    /// Where a frame of this layout goes in another one, or on another display.
     ///
-    /// A window stays on its display, or goes to the main one if its display is gone. It keeps
-    /// its distance from the edges, in proportion when the size of the display is different.
-    public func translate(_ frame: Frame, to other: Layout) -> Frame {
+    /// Without a display, a window stays on its own, or goes to the main one if its own is gone.
+    /// It keeps its distance from the edges, in proportion when the size of the display is
+    /// different. A window that filled its display fills the new one.
+    public func translate(_ frame: Frame, to other: Layout, display: Int? = nil) -> Frame {
         guard let main = other.displays.first,
-            let old = displays.max(by: { frame.area(on: [$0.frame]) < frame.area(on: [$1.frame]) }),
-            frame.isReachable(on: [old.frame])
+            let old = self.display(under: frame).map({ displays[$0] })
         else { return frame.reachable(on: other.frames) }
         // Two monitors of the same model can have the same identity.
         let same = other.displays.filter { $0.id == old.id }
-        let new = same.first { $0.frame == old.frame } ?? same.first ?? main
+        let own = same.first { $0.frame == old.frame } ?? same.first ?? main
+        let new =
+            display.map { other.displays.indices.contains($0) ? other.displays[$0] : main }
+            ?? own
         var moved = frame
         moved.x = Self.scale(
             frame.x - old.frame.x, from: old.frame.width - frame.width,
@@ -48,6 +104,12 @@ public struct Layout: Hashable, Sendable {
             to: new.frame.height - frame.height, isSame: old.frame.height == new.frame.height)
         moved.x += new.frame.x
         moved.y += new.frame.y
+        if old.isFilledAcross(by: frame) {
+            (moved.x, moved.width) = (new.usable.x, new.usable.width)
+        }
+        if old.isFilledDown(by: frame) {
+            (moved.y, moved.height) = (new.usable.y, new.usable.height)
+        }
         return moved.reachable(on: other.frames)
     }
 
@@ -84,12 +146,17 @@ public struct Places: Equatable, Sendable {
         layouts.first { $0.layout == layout }?.frames[id]
     }
 
-    /// Where a window goes in a layout: its place there, or its last one translated.
-    public func destination(of id: WindowID, in layout: Layout) -> Frame? {
-        if let known = frame(of: id, in: layout) { return known.reachable(on: layout.frames) }
+    /// Where a window goes on a display of a layout: its place there, or its last one translated.
+    public func destination(of id: WindowID, in layout: Layout, display: Int) -> Frame? {
+        if let known = frame(of: id, in: layout) {
+            let isThere = layout.display(under: known) ?? display == display
+            return isThere
+                ? known.reachable(on: layout.frames)
+                : layout.translate(known, to: layout, display: display)
+        }
         guard let last = layouts.first(where: { $0.frames[id] != nil }), let frame = last.frames[id]
         else { return nil }
-        return last.layout.translate(frame, to: layout)
+        return last.layout.translate(frame, to: layout, display: display)
     }
 
     /// Stores the frames of some windows. The others keep theirs.

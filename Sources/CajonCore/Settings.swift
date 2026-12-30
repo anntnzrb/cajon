@@ -9,7 +9,7 @@ public struct Settings: Equatable, Sendable {
 
     /// The settings of the program until someone changes one.
     public static let standard = Settings(
-        initialWorkspace: Workspace(known: "1"),
+        initialWorkspace: .first,
         // Which app goes where is up to the person.
         rules: [:],
         shortcuts: (0...9).reduce(
@@ -20,6 +20,15 @@ public struct Settings: Equatable, Sendable {
             shortcuts[Shortcut(modifiers: [.option], key: key)] = .workspace(workspace)
             shortcuts[Shortcut(modifiers: [.option, .shift], key: key)] = .send(workspace, nil)
         }
+        .merging(
+            // The second display, with the key after 0.
+            Workspace.ofOtherDisplays(1).flatMap { workspace in
+                [
+                    (Shortcut(modifiers: [.option], key: "minus"), .workspace(workspace)),
+                    (Shortcut(modifiers: [.option, .shift], key: "minus"), .send(workspace, nil)),
+                ]
+            }
+        ) { $1 }
     )
 
     /// Creates settings with other values.

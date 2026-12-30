@@ -27,7 +27,7 @@ struct SettingsTests {
 
     @Test func theStandardShortcutsAreComplete() {
         let shortcuts = Settings.standard.shortcuts
-        #expect(shortcuts.count == 21)
+        #expect(shortcuts.count == 23)
         for shortcut in shortcuts.keys { #expect(Shortcut(shortcut.name) == shortcut) }
     }
 
@@ -42,6 +42,6 @@ struct SettingsTests {
         settings.apply(.rule(app, nil))
         settings.apply(.shortcut(shortcut, nil))
         #expect(settings.rules == Settings.standard.rules)
-        #expect(settings.shortcuts.count == 20)
+        #expect(settings.shortcuts.count == 22)
     }
 }

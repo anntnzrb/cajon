@@ -23,6 +23,24 @@ public struct Workspace: Hashable, Sendable {
         self.name = name
     }
 
+    /// Numbers come first, in their order, so 10 follows 9.
+    public static func < (one: Workspace, other: Workspace) -> Bool {
+        switch (Int(one.name), Int(other.name)) {
+        case (let a?, let b?): (a, one.name) < (b, other.name)
+        case (_?, nil): true
+        case (nil, _?): false
+        case (nil, nil): one.name < other.name
+        }
+    }
+
+    /// The workspace that is active when nothing else says which one.
+    public static let first = Workspace(known: "1")
+
+    /// The workspaces of the displays beside the main one: 10 for the first of them, then 11.
+    static func ofOtherDisplays(_ count: Int) -> [Workspace] {
+        (0..<max(0, count)).compactMap { Workspace(String(10 + $0)) }
+    }
+
     /// For names written in this module, which the tests check.
     init(known name: StaticString) {
         self.name = name.description
