@@ -167,7 +167,7 @@ To see what you have:
 cajon settings
 ```
 
-A change applies at once, and stays after a restart. [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write all of it in a file instead.
+A change applies at once, and stays after a restart. If you edit the settings file yourself, run `cajon reload`. [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write all of it in a file instead.
 
 ### Option types characters on some keyboards
 
