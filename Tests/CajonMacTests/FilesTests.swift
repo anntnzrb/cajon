@@ -38,6 +38,21 @@ final class FilesTests {
         #expect(try permissions("") == 0o700)
     }
 
+    @Test func anEditedSettingsFileIsReadStrictly() throws {
+        #expect(try storage.readSettings() == nil)
+        let text = SettingsText(.standard)
+        try storage.save(text)
+        #expect(try storage.readSettings() == text)
+        for wrong in [
+            #"{"rules": {}, "shortcuts": {"option+b": "dance"}}"#,
+            #"{"rules": {}, "shortcuts": {"option+b": null}}"#, "{", "",
+        ] {
+            try Data(wrong.utf8).write(to: storage.settingsFile)
+            #expect(throws: (any Error).self, "\(wrong)") { try storage.readSettings() }
+            // The person still has to correct it.
+            #expect(try Data(contentsOf: storage.settingsFile) == Data(wrong.utf8))
+        }
+    }
     @Test func theRunOfMacOSHasAName() {
         #expect(UUID(uuidString: Storage.bootSession) != nil)
     }
@@ -218,10 +233,15 @@ final class FilesTests {
                 isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
         manager.start()
         let app = try #require(AppID("test.app"))
-        manager.declare(.standard)
+        let declared = directory.appending(path: "declared.json")
+        try Data(#"{"rules": {"other.app": "2"}, "shortcuts": {}}"#.utf8).write(to: declared)
+        try manager.declare(declared)
         try manager.change(.rule(app, Workspace("web")), trigger: "test")
         #expect(manager.settings.rules["test.app"]?.name == "web")
         #expect(storage.loadSettings() == SettingsText(.standard))
+        // Reading the file again undoes the change.
+        try manager.reload(cause: "client", trigger: "reload")
+        #expect(manager.settings.rules.mapValues(\.name) == ["other.app": "2"])
     }
 
     @Test func everyRefusedChangeHasItsReason() {

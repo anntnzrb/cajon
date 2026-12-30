@@ -220,6 +220,27 @@
             next.stop()
         }
 
+        func anEditedFileAppliesOnReload() async throws {
+            let manager = try await startedManager()
+            let file = storage.settingsFile
+            try Data(#"{"rules": {"test": "web"}, "shortcuts": {}}"#.utf8).write(to: file)
+            try manager.reload(cause: "client", trigger: "reload")
+            windows.append(makeWindow(x: 400, y: 300))
+            try await settle()
+            let opened = WindowID(rawValue: id(3))
+            expect(manager.state.windows[opened]?.workspace.name == "web")
+            let before = manager.settings
+            try Data("{".utf8).write(to: file)
+            var isRefused = false
+            do {
+                try manager.reload(cause: "client", trigger: "reload")
+            } catch {
+                isRefused = true
+            }
+            expect(isRefused && manager.settings == before)
+            manager.stop()
+        }
+
         /// Serves its own windows, to try the commands without the permission.
         func serve() -> Never {
             for (window, title) in zip(windows, ["Invoice.pdf", "Budget 2027", "Team chat"]) {
@@ -609,6 +630,7 @@
                 "aChangedRuleAppliesAtOnceAndAfterARestart",
                 WindowTests.aChangedRuleAppliesAtOnceAndAfterARestart
             ),
+            ("anEditedFileAppliesOnReload", WindowTests.anEditedFileAppliesOnReload),
             ("aNormalQuitIsNotACrash", WindowTests.aNormalQuitIsNotACrash),
             ("aMinimizedWindowIsLeftAlone", WindowTests.aMinimizedWindowIsLeftAlone),
             (
