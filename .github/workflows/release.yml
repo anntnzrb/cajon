@@ -72,6 +72,8 @@ jobs:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # The Nix action saves the token of this job there, and git prefers it to the one above.
+          rm -f ~/.netrc
           gh auth setup-git
           gh repo clone anntnzrb/homebrew-tap tap
           scripts/make-cask.sh "$VERSION" cajon.zip > tap/Casks/cajon.rb
