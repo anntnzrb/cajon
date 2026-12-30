@@ -2,9 +2,11 @@
 
 A tag starts [release.yml](../.github/workflows/release.yml). It builds the app, signs it, installs and removes it with Homebrew on a test Mac, publishes `cajon.zip`, and updates the cask in [anntnzrb/homebrew-tap](https://github.com/anntnzrb/homebrew-tap).
 
-## Before the first release
+## The certificate and the token
 
-macOS ties the permission to control windows to the certificate. Create one, and use it for every release:
+Both are already secrets of the repository. Follow this section only to replace one, for example when the token expires.
+
+macOS ties the permission to control windows to the certificate, so every release needs the same one. A new one means that everyone has to allow cajon again. To create it:
 
 ```bash
 export CERTIFICATE_PASSWORD="$(openssl rand -hex 16)"
