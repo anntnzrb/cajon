@@ -85,7 +85,7 @@ They add to the standard shortcuts, and `null` removes one. A mistake stops the 
 
 When you set one of them, Nix owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart, so you can try something before you write it down.
 
-The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login. macOS can ask for your password to use the certificate.
+The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login.
 
 ## nix run
 
@@ -137,6 +137,8 @@ Only the ways with Nix need one. macOS ties the permission to control windows to
 4. Turn on **Let me override defaults**, and choose **Continue**.
 5. Enter `7300` as the validity period in days, which is 20 years. The default is one year, and a new certificate means that you have to allow cajon again.
 6. Keep the other defaults until the certificate is created.
+
+The first time that cajon is signed, macOS asks for the password of your keychain. Choose **Always Allow**, so that updates do not ask again.
 
 ## Update
 
