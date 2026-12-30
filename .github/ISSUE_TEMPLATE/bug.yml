@@ -1,0 +1,21 @@
+name: Bug
+description: Something does not work as the manual says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Add the steps, if you can repeat it.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Paste what **Copy Diagnostics** in the menu copies, or what `cajon diagnostics` prints. It has
+        no window titles, but it names your workspaces and the apps that you open, so read it first.
+      render: text
+    validations:
+      required: true

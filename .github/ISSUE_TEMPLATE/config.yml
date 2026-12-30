@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Manual
+    url: https://github.com/anntnzrb/cajon/blob/main/docs/manual.md#when-something-is-wrong
+    about: The usual problems, and what to do
+  - name: Security problem
+    url: https://github.com/anntnzrb/cajon/security/advisories/new
+    about: Report it in private

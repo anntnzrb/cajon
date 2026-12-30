@@ -13,8 +13,10 @@ runCommand "cajon-documentation"
       fileset = lib.fileset.unions [
         ../.github/workflows
         ../AGENTS.md
+        ../CONTRIBUTING.md
         ../COPYING
         ../README.md
+        ../SECURITY.md
         ../Sources
         ../docs
         ../nix
@@ -50,7 +52,7 @@ runCommand "cajon-documentation"
       echo "error: link to what the repository has now" >&2
       failed=1
     fi
-    lychee --offline --include-fragments --no-progress README.md AGENTS.md 'docs/**/*.md' || failed=1
+    lychee --offline --include-fragments --no-progress README.md AGENTS.md CONTRIBUTING.md SECURITY.md 'docs/**/*.md' || failed=1
     [ "$failed" = 0 ]
     touch "$out"
   ''

@@ -1,0 +1,11 @@
+name: Idea
+description: Something that you missed while you used cajon
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you want to do, and what do you do now instead?
+      description: cajon does not tile or resize windows. Your own programs can do much with `init`.
+    validations:
+      required: true
