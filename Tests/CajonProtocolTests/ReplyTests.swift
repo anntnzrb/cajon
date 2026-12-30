@@ -6,13 +6,17 @@ struct ReplyTests {
     /// Clients depend on these exact lines.
     @Test func aStateIsOneLineWithTheVersion() throws {
         let report = StateReport(
-            active: "web", previous: nil, focused: 7, workspaces: ["web"], displays: [],
+            active: "web", previous: nil, focused: 7,
+            workspaces: [
+                .init(name: "web", display: "x", visible: true, active: true, windows: [7])
+            ],
+            displays: [],
             windows: [])
         let line = String(decoding: try JSON.line(report), as: UTF8.self)
         #expect(
             line == """
                 {"active":"web","displays":[],"focused":7,"ok":true,"version":"\(version)","windows":[],\
-                "workspaces":["web"]}
+                "workspaces":[{"active":true,"display":"x","name":"web","visible":true,"windows":[7]}]}
 
                 """)
     }

@@ -10,6 +10,8 @@ package struct StateReport: Codable {
         package let title: String
         package let pid: Int32
         package let workspace: String
+        /// The `id` of the display that shows the workspace, or that would show it.
+        package let display: String?
         package let focused: Bool
         package let parked: Bool
         /// Minimized, in native fullscreen, or in a hidden app.
@@ -19,7 +21,7 @@ package struct StateReport: Codable {
 
         package init(
             id: UInt32, appId: String, app: String, title: String, pid: Int32, workspace: String,
-            focused: Bool, parked: Bool, setAside: Bool, frame: WindowFrame?
+            display: String?, focused: Bool, parked: Bool, setAside: Bool, frame: WindowFrame?
         ) {
             self.id = id
             self.appId = appId
@@ -27,6 +29,7 @@ package struct StateReport: Codable {
             self.title = title
             self.pid = pid
             self.workspace = workspace
+            self.display = display
             self.focused = focused
             self.parked = parked
             self.setAside = setAside
@@ -37,28 +40,66 @@ package struct StateReport: Codable {
     package struct DisplayReport: Codable {
         /// The same each time the display is connected.
         package let id: String
+        /// The name that macOS shows.
+        package let name: String
+        package let main: Bool
+        /// The workspace that it shows.
+        package let workspace: String
         package let frame: WindowFrame
+        /// The part without the menu bar and the Dock.
+        package let usable: WindowFrame
 
-        package init(id: String, frame: WindowFrame) {
+        package init(
+            id: String, name: String, main: Bool, workspace: String, frame: WindowFrame,
+            usable: WindowFrame
+        ) {
             self.id = id
+            self.name = name
+            self.main = main
+            self.workspace = workspace
             self.frame = frame
+            self.usable = usable
+        }
+    }
+
+    package struct WorkspaceReport: Codable {
+        package let name: String
+        /// The `id` of the display that shows it, or that would show it.
+        package let display: String?
+        /// Whether a display shows it now.
+        package let visible: Bool
+        /// Whether it has the keyboard.
+        package let active: Bool
+        /// The numbers of its windows, most recently focused first.
+        package let windows: [UInt32]
+
+        package init(
+            name: String, display: String?, visible: Bool, active: Bool, windows: [UInt32]
+        ) {
+            self.name = name
+            self.display = display
+            self.visible = visible
+            self.active = active
+            self.windows = windows
         }
     }
 
     package let ok: Bool
     /// The version of the running manager, which can be older than the command.
     package let version: String
+    /// The workspace with the keyboard.
     package let active: String
     package let previous: String?
     package let focused: UInt32?
-    package let workspaces: [String]
+    /// Those with windows, and those on a display.
+    package let workspaces: [WorkspaceReport]
     /// The main one first. Mirrored displays count as one.
     package let displays: [DisplayReport]
     /// Most recently focused first.
     package let windows: [WindowReport]
 
     package init(
-        active: String, previous: String?, focused: UInt32?, workspaces: [String],
+        active: String, previous: String?, focused: UInt32?, workspaces: [WorkspaceReport],
         displays: [DisplayReport], windows: [WindowReport]
     ) {
         ok = true
@@ -223,14 +264,18 @@ package struct Diagnosis: Codable {
     package let status: String
     package let problems: [Problem]
     package let windows: Int
+    package let displays: Int
     package let lastCrash: Date?
 
-    package init(ok: Bool, status: String, problems: [Problem], windows: Int, lastCrash: Date?) {
+    package init(
+        ok: Bool, status: String, problems: [Problem], windows: Int, displays: Int, lastCrash: Date?
+    ) {
         self.ok = ok
         version = CajonProtocol.version
         self.status = status
         self.problems = problems
         self.windows = windows
+        self.displays = displays
         self.lastCrash = lastCrash
     }
 }

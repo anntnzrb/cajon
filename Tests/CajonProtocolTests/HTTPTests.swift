@@ -148,8 +148,13 @@ struct OpenAPITests {
     @Test func describesEveryField() throws {
         let frame = WindowFrame(Frame(x: 0, y: 0, width: 1, height: 1))
         let window = StateReport.WindowReport(
-            id: 1, appId: "a", app: "a", title: "a", pid: 1, workspace: "1", focused: true,
-            parked: false, setAside: false, frame: frame)
+            id: 1, appId: "a", app: "a", title: "a", pid: 1, workspace: "1", display: "x",
+            focused: true, parked: false, setAside: false, frame: frame)
+        let workspace = StateReport.WorkspaceReport(
+            name: "1", display: "x", visible: true, active: true, windows: [1])
+        let display = StateReport.DisplayReport(
+            id: "x", name: "a", main: true, workspace: "1", frame: frame, usable: frame)
+        let shown = Entry.Shown(id: "x", workspace: "1")
         let call = CallRecord(call: "a", window: 1, pid: 1, result: "ok", ms: 1)
         try expect("Frame", frame)
         try expect("Window", window)
@@ -157,20 +162,24 @@ struct OpenAPITests {
         try expect(
             "State",
             StateReport(
-                active: "1", previous: "2", focused: 1, workspaces: ["1"],
-                displays: [
-                    .init(id: "x", frame: WindowFrame(Frame(x: 0, y: 0, width: 1, height: 1)))
-                ],
+                active: "1", previous: "2", focused: 1, workspaces: [workspace],
+                displays: [display],
                 windows: [window]))
         try expect(
             "Event",
             Entry(
                 seq: 1, time: .now, cause: "client", trigger: "a", result: "ok", ms: 1,
-                active: "1", previous: "2", focused: 1, actions: [], calls: [call]))
+                active: "1", previous: "2", focused: 1, displays: [shown], actions: [],
+                calls: [call]))
+        try expect("Shown", shown)
+        try expect("Workspace", workspace)
+        try expect("Display", display)
         try expect("Problem", Diagnosis.Problem.notRunning)
         try expect(
             "Diagnosis",
-            Diagnosis(ok: true, status: "managing", problems: [], windows: 0, lastCrash: .now))
+            Diagnosis(
+                ok: true, status: "managing", problems: [], windows: 0, displays: 1, lastCrash: .now
+            ))
         try expect("Settings", SettingsReport(.standard, persistent: true))
         try expect("Refusal", Refusal("standby"))
     }

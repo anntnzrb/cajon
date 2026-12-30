@@ -303,7 +303,7 @@ package enum OpenAPI {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
                   "active": {"type": "string"},
-                  "workspaces": {"type": "array", "items": {"type": "string"}},
+                  "workspaces": {"type": "array", "items": {"$ref": "#/components/schemas/Workspace"}},
                   "displays": {"type": "array", "items": {"$ref": "#/components/schemas/Display"}},
                   "windows": {"type": "array", "items": {"$ref": "#/components/schemas/Window"}},
                   "previous": {"type": "string"},
@@ -312,10 +312,25 @@ package enum OpenAPI {
               },
               "Display": {
                 "type": "object",
-                "required": ["frame", "id"],
+                "required": ["frame", "id", "main", "name", "usable", "workspace"],
                 "properties": {
-                  "id": {"type": "string"},
-                  "frame": {"$ref": "#/components/schemas/Frame"}
+                  "id": {"type": "string", "description": "The same each time the display is connected"},
+                  "name": {"type": "string"},
+                  "main": {"type": "boolean"},
+                  "workspace": {"type": "string", "description": "The workspace that it shows"},
+                  "frame": {"$ref": "#/components/schemas/Frame"},
+                  "usable": {"$ref": "#/components/schemas/Frame"}
+                }
+              },
+              "Workspace": {
+                "type": "object",
+                "required": ["active", "name", "visible", "windows"],
+                "properties": {
+                  "name": {"type": "string"},
+                  "display": {"type": "string", "description": "The id of the display that shows it, or that would show it"},
+                  "visible": {"type": "boolean", "description": "Whether a display shows it now"},
+                  "active": {"type": "boolean", "description": "Whether it has the keyboard"},
+                  "windows": {"type": "array", "items": {"type": "integer"}}
                 }
               },
               "Window": {
@@ -338,6 +353,7 @@ package enum OpenAPI {
                   "title": {"type": "string"},
                   "pid": {"type": "integer"},
                   "workspace": {"type": "string"},
+                  "display": {"type": "string", "description": "The id of the display of its workspace"},
                   "focused": {"type": "boolean"},
                   "parked": {"type": "boolean"},
                   "set_aside": {"type": "boolean"},
@@ -365,10 +381,19 @@ package enum OpenAPI {
                   "result": {"type": "string"},
                   "ms": {"type": "number"},
                   "active": {"type": "string"},
+                  "displays": {"type": "array", "items": {"$ref": "#/components/schemas/Shown"}},
                   "actions": {"type": "array", "items": {"type": "string"}},
                   "previous": {"type": "string"},
                   "focused": {"type": "integer"},
                   "calls": {"type": "array", "items": {"$ref": "#/components/schemas/Call"}}
+                }
+              },
+              "Shown": {
+                "type": "object",
+                "required": ["id", "workspace"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "workspace": {"type": "string"}
                 }
               },
               "Call": {
@@ -384,13 +409,14 @@ package enum OpenAPI {
               },
               "Diagnosis": {
                 "type": "object",
-                "required": ["ok", "problems", "status", "version", "windows"],
+                "required": ["displays", "ok", "problems", "status", "version", "windows"],
                 "properties": {
                   "ok": {"type": "boolean"},
                   "version": {"type": "string"},
                   "status": {"type": "string"},
                   "problems": {"type": "array", "items": {"$ref": "#/components/schemas/Problem"}},
                   "windows": {"type": "integer"},
+                  "displays": {"type": "integer"},
                   "last_crash": {"type": "string", "format": "date-time"}
                 }
               },
