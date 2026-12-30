@@ -180,7 +180,8 @@
 
         func aShortcutRunsItsCommand() async throws {
             var pressed: [Command] = []
-            guard let shortcut = Shortcut("control+option+f20") else { throw Failure("not valid") }
+            // Another copy of the tests can hold the shortcut of the test below.
+            guard let shortcut = Shortcut("control+option+f19") else { throw Failure("not valid") }
             let table = [(shortcut, Command.previous)]
             let listener = ShortcutListener(table: table) { _, command in pressed.append(command) }
             expect(listener.failed.isEmpty, "\(listener.failed.map(\.name))")
