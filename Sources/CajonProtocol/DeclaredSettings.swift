@@ -12,7 +12,10 @@ package struct DeclaredSettings: Decodable {
         let reason: RequestError
 
         package var description: String {
-            "\"\(name)\" is not valid (\(reason.rawValue))"
+            let message =
+                reason == .badCommand
+                ? Request.boundCommands : Refusal.Reason(rawValue: reason.rawValue)?.message
+            return "\"\(name)\" is not valid. \(message ?? "")"
         }
     }
 
@@ -44,6 +47,25 @@ package struct DeclaredSettings: Decodable {
                 })
         }
         return settings
+    }
+
+    /// What is wrong with a file, for a person.
+    package static func explanation(of error: any Error) -> String {
+        switch error {
+        case let error as InvalidEntry: error.description
+        case DecodingError.keyNotFound(let key, _): "\"\(key.stringValue)\" is missing."
+        case DecodingError.typeMismatch(_, let context),
+            DecodingError.valueNotFound(_, let context):
+            context.codingPath.isEmpty
+                ? "It is not a JSON object."
+                : "\"\(context.codingPath.map(\.stringValue).joined(separator: "."))\" has a value "
+                    + "of the wrong type."
+        case DecodingError.dataCorrupted(let context):
+            "It is not valid JSON. "
+                + ((context.underlyingError as NSError?)?.userInfo[NSDebugDescriptionErrorKey]
+                    as? String ?? context.debugDescription)
+        default: error.localizedDescription
+        }
     }
 
     private static func entry(

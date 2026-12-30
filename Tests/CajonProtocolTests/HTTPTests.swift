@@ -110,6 +110,23 @@ struct DeclaredSettingsTests {
     func refusesAMistake(_ text: String) {
         #expect(throws: DeclaredSettings.InvalidEntry.self) { try read(text) }
     }
+
+    @Test(arguments: [
+        ("{", "It is not valid JSON."), (#"{"rules":{}}"#, #""shortcuts" is missing."#),
+        (
+            #"{"rules":{"a.b":1},"shortcuts":{}}"#,
+            #""rules.a.b" has a value of the wrong type."#
+        ),
+        ("[]", "It is not a JSON object."),
+        (
+            #"{"rules":{},"shortcuts":{"option+b":"dance"}}"#,
+            #""option+b" is not valid. A shortcut runs `workspace`, `send`, or `focus`."#
+        ),
+    ])
+    func explainsAMistake(_ text: String, _ message: String) throws {
+        let error = try #require(throws: (any Error).self) { try read(text) }
+        #expect(DeclaredSettings.explanation(of: error).hasPrefix(message))
+    }
 }
 
 struct OpenAPITests {

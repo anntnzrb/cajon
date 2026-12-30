@@ -100,6 +100,8 @@ package enum Request: Equatable, Sendable {
         return shortcut
     }
 
+    package static let boundCommands = "A shortcut runs `workspace`, `send`, or `focus`."
+
     /// The command of a shortcut. It must change the windows, so `state` is refused.
     static func bound(_ line: String) throws(RequestError) -> Command {
         guard case .command(let command) = try Request(line) else { throw .badCommand }
