@@ -228,6 +228,7 @@ package struct Diagnosis: Codable {
             case shortcutsRefused = "shortcuts_refused"
             case stageManager = "stage_manager"
             case notSaved = "not_saved"
+            case invalidSettings = "invalid_settings"
             case appsNotAllowed = "apps_not_allowed"
             case appsNotAnswering = "apps_not_answering"
             case windowsMisplaced = "windows_misplaced"
@@ -246,6 +247,8 @@ package struct Diagnosis: Codable {
                     "macOS refused some shortcuts, usually because another app has them"
                 case .stageManager: "Stage Manager is on"
                 case .notSaved: "cajon cannot write its files, so it leaves windows on screen"
+                case .invalidSettings:
+                    "The settings file has a mistake, so the old settings stay"
                 case .appsNotAllowed: "macOS does not let cajon control some apps"
                 case .appsNotAnswering: "Some apps are frozen. cajon tries again by itself"
                 case .windowsMisplaced: "Some windows did not move where they had to"
@@ -314,6 +317,13 @@ extension Diagnosis.Problem {
             code: .notSaved,
             message: "cajon cannot write its files, so it leaves windows on screen.",
             fix: "Free some disk space, and check that you can write to \(directory).")
+    }
+
+    package static func invalidSettings(_ mistake: String) -> Self {
+        Self(
+            code: .invalidSettings,
+            message: "The settings file has a mistake, so the old settings stay. \(mistake)",
+            fix: "Correct the file, then run `cajon reload`.")
     }
 
     package static let stageManager = Self(

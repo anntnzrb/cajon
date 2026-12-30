@@ -104,6 +104,8 @@ final class Manager {
     /// The file of someone else that has the settings, such as a Nix module.
     private var declaredFile: URL?
     var savesSettings: Bool { declaredFile == nil }
+    /// What is wrong with the settings file, since someone last tried to reload it.
+    private var settingsMistake: String?
     /// The last save failed, for example because the disk is full.
     private(set) var cannotSave = false
     private var calls: [CallRecord] = []
@@ -149,9 +151,11 @@ final class Manager {
                         try environment.storage.readSettings()?.applied(to: environment.settings)
                         ?? environment.settings
                 }
+                settingsMistake = nil
                 listen()
                 return "ok"
             } catch {
+                settingsMistake = DeclaredSettings.explanation(of: error)
                 failure = error
                 return Refusal.Reason.invalidSettings.rawValue
             }
@@ -367,6 +371,8 @@ final class Manager {
         guard savesSettings else { return nil }
         do {
             try environment.storage.save(SettingsText(settings))
+            // It wrote over the file with the mistake.
+            settingsMistake = nil
             return nil
         } catch {
             Log.error("cannot save the settings: \(error)")
@@ -1084,6 +1090,7 @@ final class Manager {
         }
         if let holder = System.secureInputHolder() { problems.append(.secureInput(holder)) }
         if cannotSave { problems.append(.notSaved(environment.storage.directory.path)) }
+        if let settingsMistake { problems.append(.invalidSettings(settingsMistake)) }
         if System.hasStageManager() { problems.append(.stageManager) }
         if let failed = shortcuts?.failed, !failed.isEmpty {
             problems.append(.shortcutsRefused(failed.map(\.name)))
