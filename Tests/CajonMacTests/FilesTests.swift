@@ -27,7 +27,7 @@ final class FilesTests {
         places.remember([WindowID(rawValue: 1): frame], in: first)
         places.remember([WindowID(rawValue: 1): frame], in: second)
         let saved = SavedState(
-            bootSession: "7D4BB369", active: "web", previous: nil,
+            bootSession: "7D4BB369", active: "web", previous: nil, main: "1",
             windows: [.init(id: 1, pid: 2, workspace: "4", parked: true)],
             places: SavedState.layouts(of: places),
             unfinishedStarts: [Date(timeIntervalSince1970: 1_000)])
@@ -53,6 +53,23 @@ final class FilesTests {
             #expect(try Data(contentsOf: storage.settingsFile) == Data(wrong.utf8))
         }
     }
+
+    /// The parked windows of the first release return after an update.
+    @Test func theStateOfVersion010IsReadable() throws {
+        let line = """
+            {"active":"3","boot_session":"7D4BB369","places":[{"displays":[{"frame":{"height":956,\
+            "width":1470,"x":0,"y":0},"id":"a"}],"places":[{"frame":{"height":922,"width":1470,\
+            "x":0,"y":34},"window":7}]}],"previous":"2","unfinished_starts":[],\
+            "windows":[{"id":7,"parked":true,"pid":1,"workspace":"0"}]}
+            """
+        try Data(line.utf8).write(to: storage.directory.appending(path: "state.json"))
+        let saved = try #require(storage.load())
+        #expect(saved.main == nil)
+        #expect(saved.windows.first?.parked == true)
+        let place = saved.savedPlaces.layouts.first?.frames[WindowID(rawValue: 7)]
+        #expect(place == Frame(x: 0, y: 34, width: 1470, height: 922))
+    }
+
     @Test func theRunOfMacOSHasAName() {
         #expect(UUID(uuidString: Storage.bootSession) != nil)
     }
@@ -285,7 +302,8 @@ final class FilesTests {
     private func entry(_ number: Int) -> Entry {
         Entry(
             seq: number, time: .now, cause: "client", trigger: "workspace 2", result: "ok", ms: 1,
-            active: "2", previous: "1", focused: nil, actions: [], calls: [])
+            active: "2", previous: "1", focused: nil, displays: nil, actions: [],
+            calls: [])
     }
 
     /// Asks from another thread, because the server answers on this one.

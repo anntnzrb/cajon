@@ -382,40 +382,94 @@
         //
         // These add displays to the Mac, so `window-tests displays` runs them only when asked.
 
-        func aWindowParkedWithTwoDisplaysReturnsToEachLayout() async throws {
+        func aWindowOnTheOtherDisplayParksWithItAndReturnsToIt() async throws {
             try await connect()
             let manager = try await startedManager()
             place(0, x: 500, y: 150)
             try await checkAgain(manager)
             let docked = position(0)
-            try manager.run("send 2 --window \(id(0))")
+            expect(workspace(0, manager) == "10", workspace(0, manager))
             try await disconnect(manager)
-            expect(!isReachable(0), "a parked window appeared")
-            try manager.run("workspace 2")
+            expect(!isReachable(0), "the window stayed on screen")
+            expect(isReachable(1))
+            try manager.run("workspace 10")
             try await settle()
             expect(isReachable(0), "the window stayed parked")
-            // macOS returns the window to the corner, where it was last with these displays.
             try await connect()
-            try await checkAgain(manager)
+            try await checkTwice(manager)
             expect(position(0) == docked, "\(position(0)), not \(docked)")
+            expect(isReachable(1), "the main display stayed empty")
+            expect(manager.state.shown.map(\.name) == ["1", "10"])
             manager.stop()
         }
 
-        func aWindowParkedWithoutTheDisplayReturnsToIt() async throws {
+        func aWindowSentAwayWithoutTheDisplayStaysOnTheMainOne() async throws {
             try await connect()
             let manager = try await startedManager()
             place(0, x: 500, y: 150)
             try await checkAgain(manager)
-            let docked = position(0)
             try await disconnect(manager)
             try manager.run("send 2 --window \(id(0))")
             // macOS shows the window again, where it was last with these displays.
             try await connect()
-            try await checkAgain(manager)
+            try await checkTwice(manager)
             expect(!isReachable(0), "a parked window appeared")
+            expect(workspace(0, manager) == "2", workspace(0, manager))
             try manager.run("workspace 2")
             try await settle()
-            expect(position(0) == docked, "\(position(0)), not \(docked)")
+            expect(display(0) == 0, "\(position(0))")
+            manager.stop()
+        }
+
+        func eachDisplayKeepsItsOwnWorkspace() async throws {
+            try await connect()
+            let manager = try await startedManager()
+            place(0, x: 500, y: 150)
+            try await checkAgain(manager)
+            try manager.run("send 2 --window \(id(1))")
+            for name in ["2", "empty", "10", "1", "2"] { try manager.run("workspace \(name)") }
+            try await settle()
+            expect([isReachable(0), isReachable(1), isReachable(2)] == [true, true, false])
+            try manager.run("send 10 --window \(id(1))")
+            try await settle()
+            expect(display(1) == 1, "\(position(1))")
+            try manager.run("send 2 --window \(id(0))")
+            try await settle()
+            expect(display(0) == 0, "\(position(0))")
+            let report = manager.report()
+            expect(report.displays.map(\.workspace) == ["2", "10"])
+            expect(report.displays.map(\.main) == [true, false])
+            expect(report.workspaces.filter(\.visible).map(\.name) == ["2", "10"])
+            expect(manager.diagnose().problems.map(\.code).contains("windows_misplaced") == false)
+            manager.stop()
+        }
+
+        func theWindowsMoveToANewMainDisplayAndFillIt() async throws {
+            guard let small = NSScreen.main?.visibleFrame else { throw Failure("no display") }
+            windows[0].setFrame(small, display: true)
+            let manager = try await startedManager()
+            try manager.run("send 2 --window \(id(1))")
+            let before = System.windowFrames()[WindowID(rawValue: id(0))]
+            try await connect()
+            try makeMain()
+            try await settle(seconds: 2)
+            try await checkTwice(manager)
+            let layout = System.layout()
+            expect(manager.state.shown.map(\.name) == ["1", "10"])
+            expect(display(0) == 0 && display(2) == 0, "\(position(0)), \(position(2))")
+            expect(workspace(0, manager) == "1", workspace(0, manager))
+            let frame = System.windowFrames()[WindowID(rawValue: id(0))]
+            if let frame, let main = layout.displays.first {
+                expect(!layout.isTooSmall(frame, for: main.usable), "\(frame) in \(main.usable)")
+            }
+            // It was parked during the change.
+            try manager.run("workspace 2")
+            try await settle()
+            expect(display(1) == 0, "\(position(1))")
+            try manager.run("workspace 1")
+            try await disconnect(manager)
+            expect(System.windowFrames()[WindowID(rawValue: id(0))] == before)
+            expect(isReachable(2) && !isReachable(1))
             manager.stop()
         }
 
@@ -429,12 +483,13 @@
             for (width, height) in [(1_280, 720), (1_920, 1_080), (1_280, 720)] {
                 resize(width: UInt32(width), height: UInt32(height))
                 try await settle(seconds: 2)
-                try await checkAgain(manager)
+                try await checkTwice(manager)
                 expect(!isReachable(0) && isReachable(1) && isReachable(2))
+                expect(display(1) == 1, "\(position(1))")
             }
             try manager.run("workspace 2")
             try await settle()
-            expect(isReachable(0) && !isReachable(1) && !isReachable(2))
+            expect(isReachable(0) && isReachable(1) && !isReachable(2))
             manager.stop()
         }
 
@@ -492,10 +547,37 @@
             autoreleasepool { displays = [] }
             try await settle(seconds: 2)
             expect(System.layout().displays.count == 1, "the display is still connected")
-            try await checkAgain(manager)
+            try await checkTwice(manager)
+        }
+
+        /// Puts the virtual display at the origin, which makes it the main one.
+        private func makeMain() throws {
+            guard let id = autoreleasepool(invoking: { displays.last?.displayID }) else {
+                throw Failure("no virtual display")
+            }
+            let old = CGMainDisplayID()
+            var change: CGDisplayConfigRef?
+            // The pointer is used only during the call.
+            guard unsafe CGBeginDisplayConfiguration(&change) == .success else {
+                throw Failure("the displays cannot change")
+            }
+            let height = Int32(CGDisplayBounds(id).height)
+            guard unsafe CGConfigureDisplayOrigin(change, id, 0, 0) == .success,
+                // Below, as a laptop under its monitor.
+                unsafe CGConfigureDisplayOrigin(change, old, 200, height) == .success,
+                unsafe CGCompleteDisplayConfiguration(change, .forAppOnly) == .success,
+                CGMainDisplayID() == id
+            else { throw Failure("the display did not become the main one") }
         }
 
         /// What the program does after macOS reports a display change.
+        private func checkTwice(_ manager: Manager) async throws {
+            manager.checkEverything(trigger: "displays changed")
+            try await settle(seconds: 3)
+            try await checkAgain(manager)
+        }
+
+        /// Notices what macOS does not report, such as a window that was dragged.
         private func checkAgain(_ manager: Manager) async throws {
             try await settle()
             manager.checkEverything(trigger: "displays changed")
@@ -509,6 +591,17 @@
             let height = CGDisplayBounds(CGMainDisplayID()).height
             windows[index].setFrameTopLeftPoint(
                 NSPoint(x: bounds.minX + x, y: height - bounds.minY - y))
+        }
+
+        /// The display of a window, by its place in the layout.
+        private func display(_ index: Int) -> Int? {
+            System.windowFrames()[WindowID(rawValue: id(index))].flatMap {
+                System.layout().display(under: $0)
+            }
+        }
+
+        private func workspace(_ index: Int, _ manager: Manager) -> String {
+            manager.state.windows[WindowID(rawValue: id(index))]?.workspace.name ?? "none"
         }
 
         private func position(_ index: Int) -> [Double] {
@@ -661,12 +754,17 @@
 
         static let displays: [(String, (WindowTests) -> () async throws -> Void)] = [
             (
-                "aWindowParkedWithTwoDisplaysReturnsToEachLayout",
-                WindowTests.aWindowParkedWithTwoDisplaysReturnsToEachLayout
+                "aWindowOnTheOtherDisplayParksWithItAndReturnsToIt",
+                WindowTests.aWindowOnTheOtherDisplayParksWithItAndReturnsToIt
             ),
             (
-                "aWindowParkedWithoutTheDisplayReturnsToIt",
-                WindowTests.aWindowParkedWithoutTheDisplayReturnsToIt
+                "aWindowSentAwayWithoutTheDisplayStaysOnTheMainOne",
+                WindowTests.aWindowSentAwayWithoutTheDisplayStaysOnTheMainOne
+            ),
+            ("eachDisplayKeepsItsOwnWorkspace", WindowTests.eachDisplayKeepsItsOwnWorkspace),
+            (
+                "theWindowsMoveToANewMainDisplayAndFillIt",
+                WindowTests.theWindowsMoveToANewMainDisplayAndFillIt
             ),
             ("aResolutionChangeLosesNoWindow", WindowTests.aResolutionChangeLosesNoWindow),
             (
