@@ -689,7 +689,11 @@ final class Manager {
         for id in state.focusOrder
         where state.isVisible(id) && !parked.contains(id) && !unplaced.contains(id) {
             guard let display = actual[id].flatMap({ layout.display(under: $0) }),
-                let window = state.windows[id], display != state.display(of: window.workspace)
+                let window = state.windows[id], display != state.display(of: window.workspace),
+                // The app knows its frame at once, and the window server a moment later.
+                let item = tracked[id], let app = apps[item.pid],
+                let frame = frame(of: id, item.element, app),
+                layout.display(under: frame) == display
             else { continue }
             _ = state.handle(.dragged(id, to: display), rules: settings.rules)
             if let workspace = state.windows[id]?.workspace {
