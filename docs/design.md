@@ -47,12 +47,24 @@ A Space, with a capital S, is the native feature of macOS. cajon does not use it
 2. The arriving windows return to their frames.
 3. The window used last in that workspace gets the focus. If the workspace is empty, Finder does.
 4. The frames of the leaving windows go to a file.
-5. The leaving windows move to a corner. A strip one point wide stays visible, because macOS moves a window back when nothing is.
-6. The menu bar and the clients get the news.
+5. The leaving windows move to a corner. A strip one point wide stays on screen, because macOS moves a window back when nothing is.
+6. A black window of cajon [covers the strip](#the-cover).
+7. The menu bar and the clients get the news.
 
 Windows arrive before others leave, so the screen is never empty on the way. Only the position changes. The size changes only when a window goes [to another display](#displays).
 
+The frame of a leaving window comes from the window server, which answers also when the app is slow. cajon asks the app only when the window server does not show the window on a display and there is no older frame.
+
 Only the main display switches. When you open the workspace of another display, only the keyboard moves.
+
+## The cover
+
+macOS tells an app when nobody can see its window, and many apps then stop drawing. One visible point is enough to keep them drawing, so cajon puts a small window over what is left in the corner. It is opaque, it ignores the mouse, and it never gets the keyboard.
+
+- There is one for each corner with parked windows, as high as the highest strip there.
+- It covers only strips up to 4 points wide. When a window did not go to its corner, nothing covers it.
+- It follows the real position of the windows, which it reads after each change and every 5 seconds. After a switch, it can take 300 ms to appear.
+- It belongs to cajon, so it is gone when cajon ends.
 
 ## Windows
 
@@ -107,7 +119,8 @@ macOS reports a display change several times and moves windows during it. cajon 
 | A window is not where it must be | Corrected at most twice, 300 ms after each change. Then `doctor` reports it |
 | macOS did not report a change | Everything is read again after a wake, an unlock, or a display change |
 | macOS shows a parked window, or leaves a visible one in the corner | Corrected after the display change |
-| An app does not answer in 250 ms | It is left alone for 1 second, then longer each time, up to 30 |
+| An app does not answer a call in 250 ms | It is left alone for 1 second, then longer each time, up to 30 |
+| An app answers, but takes more than 500 ms of one switch | The switch continues without the rest of its windows, and the app is left alone for 1 second. Then its windows follow. A call that started before the limit still finishes |
 | macOS does not allow control of an app | Its windows are left alone, and `doctor` lists it |
 | The program crashes or is killed | `launchd` starts it again. The file says where each parked window returns to |
 | The program freezes for 10 seconds | An alarm ends it, and `launchd` starts it again |
@@ -169,11 +182,13 @@ The app contains its own login item, so nothing stays behind when you delete the
 
 With a Nix module, the module starts it, and the app removes its own login item.
 
-A quit from the menu, a signal, a logout, and Homebrew all return every window first. Only a kill or a crash cannot. The next start repairs that.
+A quit from the menu, a signal, a logout, and Homebrew all return every window first, also those of a slow app, without the limit for a switch. Only a kill or a crash cannot. The next start repairs that.
 
 ## Limits
 
 - A display beside the main one shows one fixed workspace, and a workspace cannot be assigned to a display.
-- One point of a parked window stays visible in a corner. macOS has no public way to hide one window of another app.
+- One point of a parked window stays in a corner, under a black strip that you can notice there and in a screenshot. macOS has no public way to hide one window of another app.
+- Some apps draw also when nobody can see them. The cover changes nothing for them.
+- The windows of a frozen app stay where they are until it answers.
 - It has no tiling, resizing by command, gaps, borders, animations, sticky windows, or language of its own. [`init`](configuration.md#init) can be a program in any language.
 - Zoom keeps its parked window fully off screen, because it moves back otherwise.

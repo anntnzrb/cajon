@@ -21,6 +21,33 @@ struct FrameTests {
         #expect(window.parked(on: [main], sliver: 0).x == 1_000)
     }
 
+    @Test func findsTheTallestStripInACorner() {
+        let short = Frame(x: 999, y: 768, width: 400, height: 300)
+        let tall = Frame(x: 999, y: 734, width: 200, height: 500)
+        #expect(
+            Frame.strips(of: [short, tall], on: [main])
+                == [Frame(x: 999, y: 734, width: 1, height: 66)])
+    }
+
+    @Test func findsTheStripsOfEachDisplay() {
+        let right = Frame(x: 1_000, y: 0, width: 1_000, height: 900)
+        let parked = [
+            Frame(x: -399, y: 768, width: 400, height: 300),
+            Frame(x: 1_999, y: 868, width: 400, height: 300),
+        ]
+        #expect(
+            Frame.strips(of: parked, on: [main, right]) == [
+                Frame(x: 0, y: 768, width: 1, height: 32),
+                Frame(x: 1_999, y: 868, width: 1, height: 32),
+            ])
+    }
+
+    @Test func hasNoStripForAWindowThatStayedOnScreenOrIsGone() {
+        let gone = Frame(x: 1_000, y: 800, width: 400, height: 300)
+        let wide = Frame(x: 960, y: 790, width: 400, height: 300)
+        #expect(Frame.strips(of: [window, gone, wide], on: [main]).isEmpty)
+    }
+
     @Test func keepsAFrameThatIsOnADisplay() {
         #expect(window.reachable(on: [main]) == window)
     }

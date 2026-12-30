@@ -13,6 +13,7 @@ package final class Runner {
     private let updates = Updates(current: version)
     private var server: ControlServer?
     private var menu: MenuBar?
+    private let cover = ParkedCover()
     private lazy var permission = PermissionWindow(
         help: { [weak self] in
             PermissionHelp.needed(
@@ -74,14 +75,14 @@ package final class Runner {
         app.delegate = reopening
         menu = MenuBar(source: menuSource())
         manager.onEntry = { [weak self] entry in self?.publish(entry) }
-        manager.onChange = { [weak self] in self?.updateMenu() }
+        manager.onChange = { [weak self] in self?.updateScreen() }
         quitOnSignals()
         // Homebrew, a logout, and `osascript` ask the app to quit, without a signal.
         observe(.default, NSApplication.willTerminateNotification) { runner, _ in runner.quit() }
         if watchingOtherApps { observeWorkspace() }
         manager.start()
         if manager.standby == .noPermission { askForPermission() }
-        updateMenu()
+        updateScreen()
         // Nothing reports a change of the permission or of Secure Input, that the Mac was
         // unlocked, or that a window manager without a Dock icon started or quit.
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
@@ -103,7 +104,7 @@ package final class Runner {
         if wasLocked, !isLocked { checkSoon("unlocked") }
         wasLocked = isLocked
         manager.noteWindows()
-        updateMenu()
+        updateScreen()
     }
 
     private func checkForUpdate() {
@@ -125,8 +126,9 @@ package final class Runner {
         exit(0)
     }
 
-    private func updateMenu() {
+    private func updateScreen() {
         menu?.show(manager.menuTitle())
+        cover.show(over: manager.parkedStrips())
     }
 
     private func menuSource() -> MenuBar.Source {

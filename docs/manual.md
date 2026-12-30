@@ -211,7 +211,7 @@ The list has every workspace that is on screen, has windows, or has a shortcut.
 
 cajon manages the normal windows and dialogs of the apps with a Dock icon. It ignores menu bar apps, panels, and pop-ups.
 
-A window in a closed workspace is *parked*: cajon moves it to a corner of the screen, almost completely outside. It does not minimize or hide it, and the app keeps running. macOS requires a strip one point wide to stay visible, so you can notice it in the corner.
+A window in a closed workspace is *parked*: cajon moves it to a corner of the screen, almost completely outside. It does not minimize or hide it, and the app keeps running. macOS requires a strip one point wide to stay on screen. cajon covers it with a black one, so that apps can stop drawing what you do not see. You can notice the strip in the corner, also in a screenshot.
 
 | Window | What cajon does |
 | --- | --- |

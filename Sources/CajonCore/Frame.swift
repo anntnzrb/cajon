@@ -51,6 +51,27 @@ public struct Frame: Hashable, Sendable {
         return corners.min { $0.area(on: displays) < $1.area(on: displays) } ?? self
     }
 
+    /// The thin parts of parked windows that the displays show, one for each corner.
+    ///
+    /// A window that shows more did not go to its corner, so it has none.
+    public static func strips(of parked: [Frame], on displays: [Frame]) -> [Frame] {
+        displays.flatMap { display in
+            let shown = parked.filter { !$0.isReachable(on: displays) }
+                .map { $0.part(on: display) }
+                .filter { $0.width > 0 && $0.width <= 4 && $0.height > 0 }
+            // The parts in one corner differ only in their height, and the tallest covers all.
+            return Dictionary(grouping: shown) { $0.x }.values
+                .compactMap { $0.min { ($0.y, -$0.width) < ($1.y, -$1.width) } }
+                .sorted { $0.x < $1.x }
+        }
+    }
+
+    private func part(on display: Frame) -> Frame {
+        let size = overlap(with: display)
+        return Frame(
+            x: max(x, display.x), y: max(y, display.y), width: size.width, height: size.height)
+    }
+
     func area(on displays: [Frame]) -> Double {
         displays.reduce(0) { total, display in
             let shown = overlap(with: display)

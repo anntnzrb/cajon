@@ -27,6 +27,7 @@ Started 2026-12-29 on macOS 27.2.1 (26B131), Apple M4, SIP enabled.
 | [17-agent-experience.md](17-agent-experience.md) | The same slice in Swift, Blood and Rust: code size, compiler checks, speed |
 | [19-nix-swift.md](19-nix-swift.md) | Swift with Nix flakes: options, real projects, a tested setup, signing |
 | [20-displays.md](20-displays.md) | What happens to windows when displays change, measured and in other managers |
+| [21-hiding.md](21-hiding.md) | Every known way to hide a window of another app, measured, and how long apps take to answer |
 | reports/ | Raw scout reports A and C |
 | [sources/sources.md](sources/sources.md) | Every repository and commit read |
 | evidence/ | Source and logs of the experiments |

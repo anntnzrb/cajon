@@ -23,3 +23,4 @@ The [research](../research/README.md) has the notes and the measurements behind 
 - [Run programs instead of a configuration language](0020-run-programs-instead-of-a-language.md)
 - [Publish each new version by itself](0021-publish-each-new-version.md)
 - [Watch for each new macOS](0022-watch-for-each-new-macos.md)
+- [Cover parked windows, and limit what an app takes of a switch](0023-cover-parked-windows.md)

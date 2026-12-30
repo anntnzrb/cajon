@@ -874,6 +874,63 @@
             return [frame.x, frame.y]
         }
 
+        func aSlowAppHoldsUpASwitchOnlyForAMoment() async throws {
+            for window in windows { window.close() }
+            let slow = (0..<6).map { index in
+                let window = StuckWindow(
+                    contentRect: NSRect(x: 100 + 60 * index, y: 200, width: 300, height: 180),
+                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.tabbingMode = .disallowed
+                window.orderFrontRegardless()
+                return window
+            }
+            windows = slow
+            let manager = try await startedManager()
+            let before = frames()
+            for window in slow { window.delay = 0.2 }
+            try manager.run("workspace 2")
+            let entry = manager.journal.entries.last { $0.trigger == "workspace 2" }
+            let results = entry?.calls?.map(\.result) ?? []
+            expect(results.contains("over_limit"), "\(results)")
+            // Without the limit, six windows take at least 1200 ms.
+            expect((500..<1_100).contains(entry?.ms ?? 0), "\(entry?.ms ?? 0) ms")
+            expect(windows.indices.contains(where: isReachable))
+            // The rest follows by itself.
+            try await settle(seconds: 5)
+            expect(!windows.indices.contains(where: isReachable))
+            // A quit has no later, so it waits for every window.
+            try manager.run("workspace 1")
+            manager.stop()
+            try await settle()
+            expect(frames() == before, "\(frames()), not \(before)")
+        }
+
+        /// It runs without other copies of the tests, because their windows cover these.
+        func aParkedWindowIsCovered() async throws {
+            let manager = try await startedManager()
+            let cover = ParkedCover()
+            func isVisible(_ index: Int) -> Bool {
+                windows[index].occlusionState.contains(.visible)
+            }
+            try manager.run("send 2 --window \(id(0))")
+            try await settle(seconds: 2)
+            expect(isVisible(0), "macOS hides the strip without a cover")
+            cover.show(over: manager.parkedStrips())
+            expect(cover.panels.count == 1, "\(cover.panels.map(\.frame))")
+            expect(cover.panels.allSatisfy { $0.frame.width <= 4 && $0.isVisible })
+            try await settle(seconds: 2)
+            expect(!isVisible(0), "\(cover.panels.map(\.frame))")
+            expect(isVisible(2))
+            expect(manager.state.windows.count == 3)
+            try manager.run("send 1 --window \(id(0))")
+            cover.show(over: manager.parkedStrips())
+            expect(cover.panels.isEmpty)
+            try await settle(seconds: 2)
+            expect(isVisible(0))
+            manager.stop()
+        }
+
         // MARK: - Helpers
 
         private func makeWindow(x: Double, y: Double) -> NSWindow {
@@ -940,20 +997,33 @@
         }
     }
 
-    /// Ignores every request to move, as some apps do.
+    /// Ignores every request to move, or takes its time, as some apps do.
     final class StuckWindow: NSWindow {
         var isStuck = false
+        /// In seconds, for each move.
+        var delay = 0.0
+        private var isMoving = false
+
+        /// One of these can call another one.
+        private func move(_ body: () -> Void) {
+            guard !isStuck else { return }
+            let isFirst = !isMoving
+            isMoving = true
+            defer { if isFirst { isMoving = false } }
+            if isFirst, delay > 0 { Thread.sleep(forTimeInterval: delay) }
+            body()
+        }
 
         override func setFrameOrigin(_ point: NSPoint) {
-            if !isStuck { super.setFrameOrigin(point) }
+            move { super.setFrameOrigin(point) }
         }
 
         override func setFrame(_ frame: NSRect, display: Bool) {
-            if !isStuck { super.setFrame(frame, display: display) }
+            move { super.setFrame(frame, display: display) }
         }
 
         override func setFrameTopLeftPoint(_ point: NSPoint) {
-            if !isStuck { super.setFrameTopLeftPoint(point) }
+            move { super.setFrameTopLeftPoint(point) }
         }
     }
 
@@ -1037,12 +1107,17 @@
                 WindowTests.aCrashBeforeAnotherManagerStartsLosesNoWindow
             ),
             (
+                "aSlowAppHoldsUpASwitchOnlyForAMoment",
+                WindowTests.aSlowAppHoldsUpASwitchOnlyForAMoment
+            ),
+            (
                 "aWindowStaysOnScreenWhenItsPlaceCannotBeSaved",
                 WindowTests.aWindowStaysOnScreenWhenItsPlaceCannotBeSaved
             ),
         ]
 
         static let displays: [(String, (WindowTests) -> () async throws -> Void)] = [
+            ("aParkedWindowIsCovered", WindowTests.aParkedWindowIsCovered),
             (
                 "aWindowOnTheOtherDisplayParksWithItAndReturnsToIt",
                 WindowTests.aWindowOnTheOtherDisplayParksWithItAndReturnsToIt

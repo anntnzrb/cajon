@@ -40,6 +40,7 @@ The machines of GitHub run one macOS 27, which is often older than the one that 
 | Number of a window, **private** | `_AXUIElementGetWindow` | `MacPrivate` | cajon does not start, or finds no window. Every window test fails |
 | Position of every window | `CGWindowListCopyWindowInfo` | `System.swift` | `cajon doctor` reports `windows_misplaced`. Test: `aHundredSwitchesLeaveEveryWindowInPlace` |
 | Parked windows | macOS leaves a window alone when one point of it is on screen | `Manager.swift` | Hidden windows come back. Test: `aHundredSwitchesLeaveEveryWindowInPlace` |
+| Cover of the parked windows | macOS tells an app that its window is not visible when an opaque window covers it | `ParkedCover.swift` | Apps keep drawing in closed workspaces. Test: `aParkedWindowIsCovered`, in `swift run window-tests displays` |
 | Displays | `CGGetActiveDisplayList`, `CGDisplayBounds`, `CGDisplayCreateUUIDFromDisplayID`, `NSScreenNumber` | `System.swift` | Windows go to the wrong display. Tests: `swift run window-tests displays`, which CI also runs |
 | Shortcuts | `InstallEventHandler`, `RegisterEventHotKey` | `Shortcuts.swift` | `cajon doctor` reports `shortcuts_refused`, or a shortcut does nothing. Test: `aShortcutRunsItsCommand` |
 | Secure Input and the lock screen | `IsSecureEventInputEnabled`, `CGSessionCopyCurrentDictionary` with the undocumented `kCGSSessionSecureInputPID` and `CGSSessionScreenIsLocked` | `System.swift` | `cajon doctor` does not name the app that blocks the shortcuts, or windows are wrong after an unlock |

@@ -48,6 +48,8 @@ final class Manager {
         /// No calls until then, because the app did not answer in time.
         var pausedUntil: ContinuousClock.Instant?
         var pause = Duration.zero
+        /// How long the calls of the current switch took.
+        var spent = Duration.zero
         /// macOS does not let the manager control this app.
         var isDenied = false
 
@@ -67,6 +69,8 @@ final class Manager {
     /// Long enough for a slow Mac, and short enough that a frozen manager comes back soon.
     private static let workLimit: UInt32 = 10
     private static let callTimeout: Float = 0.25
+    /// What one app can take of a switch. The slowest one took 119 ms in 538 switches on an M4.
+    private static let switchLimit = Duration.milliseconds(500)
     /// How long macOS can still report the old focus after a change.
     private static let focusDelay = Duration.milliseconds(400)
 
@@ -109,6 +113,8 @@ final class Manager {
     private var needsRecovery = true
     /// While it reads which windows exist, it moves none.
     private var isReading = false
+    /// While it carries out a switch, a slow app cannot hold up the others.
+    private var isSwitching = false
     /// The file of someone else that has the settings, such as a Nix module.
     private var declaredFile: URL?
     /// Another program to use as `init`.
@@ -819,6 +825,8 @@ final class Manager {
 
     private func carryOut(_ actions: [Action]) {
         guard !actions.isEmpty, !isReading else { return }
+        isSwitching = true
+        defer { isSwitching = false }
         var leaving: [WindowID] = []
         var moving: [WindowID] = []
         var isKeyboardSafe = state.focused != nil
@@ -924,15 +932,21 @@ final class Manager {
         let layout = System.layout()
         // A display can be missing for a moment, for example during sleep.
         guard !ids.isEmpty, !layout.displays.isEmpty else { return }
+        let actual = System.windowFrames()
         var new: [WindowID] = []
         for id in ids where !parked.contains(id) {
             guard let window = tracked[id], let app = apps[window.pid] else { continue }
             // Right after a display change, the older place is better than where macOS put it.
             let isKnown = destination(of: id, in: layout) != nil
             if !isKnown || layout == settledLayout && !unplaced.contains(id) {
-                guard let frame = call("frame", app, window: id, { try window.element.frame() })
-                else { continue }
-                places.remember([id: frame.reachable(on: layout.frames)], in: layout)
+                // The window server answers at once, also for a slow app. Right after a window
+                // returns, it can still show the corner, and then the record is newer.
+                if let frame = actual[id], frame.isReachable(on: layout.frames) {
+                    places.remember([id: frame], in: layout)
+                } else if !isKnown {
+                    guard let frame = frame(of: id, window.element, app) else { continue }
+                    places.remember([id: frame.reachable(on: layout.frames)], in: layout)
+                }
             }
             parked.insert(id)
             new.append(id)
@@ -955,6 +969,13 @@ final class Manager {
         // Zoom moves its window back when one point stays visible (AeroSpace issue 527).
         let sliver = state.windows[id]?.appID == "us.zoom.xos" ? 0.0 : 1.0
         return destination(of: id, in: layout)?.parked(on: layout.frames, sliver: sliver)
+    }
+
+    /// What macOS still shows of the parked windows.
+    func parkedStrips() -> [Frame] {
+        guard standby == nil, !parked.isEmpty else { return [] }
+        let actual = System.windowFrames()
+        return Frame.strips(of: parked.compactMap { actual[$0] }, on: System.layout().frames)
     }
 
     /// Compares every window with where it must be, and corrects it at most twice.
@@ -1030,6 +1051,8 @@ final class Manager {
     }
 
     private func restoreEverything() {
+        // Nothing returns a window later, so each app gets one more chance.
+        for app in apps.values { app.pausedUntil = nil }
         for id in parked {
             alarm(Self.workLimit)
             restore(id)
@@ -1061,9 +1084,18 @@ final class Manager {
             guard clock.now >= end else { return nil }
             app.pausedUntil = nil
         }
+        guard !isSwitching || app.spent < Self.switchLimit else {
+            calls.append(
+                CallRecord(
+                    call: name, window: window?.rawValue, pid: app.info.pid, result: "over_limit",
+                    ms: 0))
+            pause(app)
+            return nil
+        }
         let start = clock.now
         var result = "ok"
         defer {
+            if isSwitching { app.spent += clock.now - start }
             calls.append(
                 CallRecord(
                     call: name, window: window?.rawValue, pid: app.info.pid, result: result,
@@ -1121,6 +1153,7 @@ final class Manager {
         isWorking = true
         calls = []
         moves = []
+        for app in apps.values { app.spent = .zero }
         let before = state
         knownWindows = Set(before.windows.keys)
         let parkedBefore = parked

@@ -12,4 +12,4 @@ Keep one Space and move the windows of other workspaces to a corner. Each window
 
 ## Consequences
 
-One point of each parked window stays visible. A crash can leave windows in the corner, so their frames are saved before they move.
+One point of each parked window stays on screen, and [a cover hides it](0023-cover-parked-windows.md). A crash can leave windows in the corner, so their frames are saved before they move.

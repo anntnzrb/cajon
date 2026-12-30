@@ -294,7 +294,8 @@ package struct Diagnosis: Codable {
                     "The settings file has a mistake, so cajon does not use it"
                 case .programFailed: "`init` or the program of a shortcut failed"
                 case .appsNotAllowed: "macOS does not let cajon control some apps"
-                case .appsNotAnswering: "Some apps are frozen. cajon retries automatically"
+                case .appsNotAnswering:
+                    "Some apps are frozen or very slow. cajon retries automatically"
                 case .windowsMisplaced: "Some windows did not move where they had to"
                 }
             }
@@ -436,7 +437,7 @@ extension Diagnosis.Problem {
     package static func appsNotAnswering(_ names: [String]) -> Self {
         Self(
             code: .appsNotAnswering,
-            message: "These apps do not answer: \(names.joined(separator: ", ")).",
+            message: "These apps do not answer, or too slowly: \(names.joined(separator: ", ")).",
             fix: "cajon retries automatically. Quit the app if it stays frozen.")
     }
 

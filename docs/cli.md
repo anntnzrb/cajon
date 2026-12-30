@@ -295,7 +295,7 @@ With `invalid_settings`, cajon uses none of the settings file: at the start the 
 | `invalid_settings` | The settings file has a mistake, so cajon does not use it |
 | `program_failed` | `init` or the program of a shortcut failed |
 | `apps_not_allowed` | macOS does not let cajon control some apps |
-| `apps_not_answering` | Some apps are frozen. cajon retries automatically |
+| `apps_not_answering` | Some apps are frozen or very slow. cajon retries automatically |
 | `windows_misplaced` | Some windows did not move where they had to |
 
 <!-- end -->
@@ -572,7 +572,7 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
 - `open` and `close` let a script follow the windows that appear and disappear.
 - `cause` is `shortcut`, `client`, `menu`, `macos`, or `manager`.
 - `seq` grows by one. If a number is missing, read the state again.
-- `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration:
+- `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration. `timeout` means that the app did not answer, and `over_limit` that it had used up its time for this switch, so cajon did not ask:
 
   ```json
   { "call": "move", "window": 1159, "pid": 812, "result": "ok", "ms": 0.8 }
