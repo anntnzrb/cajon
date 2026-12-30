@@ -59,7 +59,7 @@ Only the main display switches. When you open the workspace of another display, 
 - Only standard windows and dialogs of apps with a Dock icon are managed.
 - A rule applies once, when a window first appears. A window that you send stays where you sent it.
 - A window without a rule joins the workspace of the display where it opens. A dialog joins the workspace of its app's last window.
-- A new window that a rule sends away does not change the workspace. If it takes the keyboard in its first 2 seconds, the focus goes back.
+- A new window that a rule sends away does not change the workspace. If it takes the keyboard in its first 2 seconds, the focus goes back. When another display shows the workspace of the rule, the window goes there and keeps the keyboard, because you can see it.
 - Each native tab is a window with its own number, and macOS lists only the front one. A tab that appears exactly where another disappeared takes its workspace.
 - When you focus a parked window from the Dock or with Command + Tab, its workspace becomes active. For 400 ms after a change this is ignored, because macOS can still report the old focus.
 
