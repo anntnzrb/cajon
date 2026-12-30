@@ -32,7 +32,9 @@ jobs:
       - name: Compare the tag with the version
         id: version
         run: |
+          # cajon --version prints the commit too, such as 0.2.0 (1b30a04).
           version="$(built/bin/cajon --version)"
+          version="${version%% *}"
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, and Version.swift says $version."
             exit 1
