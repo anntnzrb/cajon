@@ -31,7 +31,7 @@ final class Programs {
         let source = DispatchSource.makeProcessSource(
             identifier: pid, eventMask: .exit, queue: .main)
         source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.check(pid) }
+            MainActor.assumeIsolated { self?.check(pid, isEnding: true) }
         }
         running[pid] = Running(name: name, source: source)
         source.activate()
@@ -57,7 +57,7 @@ final class Programs {
         let source = DispatchSource.makeProcessSource(
             identifier: pid, eventMask: .exit, queue: .main)
         source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.checkInit(pid) }
+            MainActor.assumeIsolated { self?.checkInit(pid, isEnding: true) }
         }
         process.source = source
         inits[pid] = process
@@ -129,8 +129,18 @@ final class Programs {
         }
     }
 
+    /// Checks again soon. macOS sometimes reports the end of a program a moment before waitpid can
+    /// see it, and reports it only once.
+    private func soon(_ check: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) {
+            MainActor.assumeIsolated(check)
+        }
+    }
+
     /// Reaps a program of a shortcut if it ended, and reports its end once.
-    private func check(_ pid: pid_t) {
+    ///
+    /// `isEnding` means that macOS already reported the end.
+    private func check(_ pid: pid_t, isEnding: Bool = false) {
         guard let program = running[pid] else { return }
         while true {
             var status: Int32 = 0
@@ -144,7 +154,11 @@ final class Programs {
                 onEnd(program.name, failure)
                 return
             }
-            if reaped == 0 { return }  // It still runs, so its source calls again later.
+            if reaped == 0 {
+                // While it still runs, its source calls later.
+                if isEnding { soon { [weak self] in self?.check(pid, isEnding: true) } }
+                return
+            }
             if errno == EINTR { continue }
             // ECHILD means that another check already reaped it and reported its end.
             running[pid] = nil
@@ -154,7 +168,9 @@ final class Programs {
     }
 
     /// Reads the status of a run of init without reaping it, and reports its end once.
-    private func checkInit(_ pid: pid_t) {
+    ///
+    /// `isEnding` means that macOS already reported the end.
+    private func checkInit(_ pid: pid_t, isEnding: Bool = false) {
         guard let process = inits[pid] else { return }
         if process.ended {
             reapInit(process)
@@ -171,7 +187,10 @@ final class Programs {
                 return
             }
             // si_pid is zero while the shell has not changed state.
-            guard unsafe info.si_pid == pid else { return }
+            guard unsafe info.si_pid == pid else {
+                if isEnding { soon { [weak self] in self?.checkInit(pid, isEnding: true) } }
+                return
+            }
             process.ended = true
             process.source?.cancel()
             process.source = nil
