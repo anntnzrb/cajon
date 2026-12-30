@@ -139,6 +139,20 @@ final class FilesTests {
         #expect(received.count == reply.count)
     }
 
+    /// macOS ends the program when a descriptor closes while a source still watches it.
+    @Test func aConnectionClosesOnlyAfterMacOSStopsWatchingIt() async throws {
+        var isOpen = false
+        let server = try ControlServer(path: storage.socket) { _, client in
+            client.finish(Data("ok\n".utf8))
+            isOpen = fcntl(client.descriptor, F_GETFD) != -1
+        }
+        defer { server.stop() }
+        // The reply ends when the connection closes.
+        #expect(
+            try await ask(Request.state.http.data, at: storage.socket) == Data("ok\n".utf8))
+        #expect(isOpen)
+    }
+
     @Test func aSecondServerIsRefusedEvenWhenTheSocketDoesNotAnswer() throws {
         let server = try ControlServer(path: storage.socket) { _, _ in }
         defer { server.stop() }

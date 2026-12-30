@@ -79,7 +79,7 @@ final class ControlClient {
     private static let outputLimit = 4_000_000
     private static let inputLimit = 16_384
 
-    private let descriptor: Int32
+    let descriptor: Int32
     private let reader: any DispatchSourceRead
     private let writer: any DispatchSourceWrite
     /// The writer runs only while macOS cannot take more data.
@@ -105,6 +105,13 @@ final class ControlClient {
         writer = DispatchSource.makeWriteSource(fileDescriptor: descriptor, queue: .main)
         reader.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.read() } }
         writer.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+        // macOS ends the program when the descriptor closes before both sources have let go of it.
+        let watching = DispatchGroup()
+        for source in [reader, writer] as [any DispatchSourceProtocol] {
+            watching.enter()
+            source.setCancelHandler { watching.leave() }
+        }
+        watching.notify(queue: .main) { Darwin.close(descriptor) }
         reader.activate()
     }
 
@@ -138,9 +145,8 @@ final class ControlClient {
         isClosed = true
         reader.cancel()
         writer.cancel()
-        // A suspended source must be resumed before it is released.
+        // A suspended source must be resumed before it is released, and to be cancelled.
         if isWriterSuspended { writer.resume() }
-        Darwin.close(descriptor)
         closed()
     }
 
