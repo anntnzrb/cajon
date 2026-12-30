@@ -178,6 +178,19 @@
             manager.stop()
         }
 
+        func aSendTakesTheWindowThatWasJustChosen() async throws {
+            let manager = try await startedManager(environment(frontmost: { getpid() }))
+            NSApplication.shared.activate()
+            windows[0].makeKeyAndOrderFront(nil)
+            try await settle()
+            // macOS reports this only after the command.
+            windows[1].makeKeyAndOrderFront(nil)
+            try manager.run("send web")
+            expect(workspace(1, manager) == "web", workspace(1, manager))
+            expect(workspace(0, manager) == "1", workspace(0, manager))
+            manager.stop()
+        }
+
         func aShortcutRunsItsCommand() async throws {
             var pressed: [Command] = []
             // Another copy of the tests can hold the shortcut of the test below.
@@ -855,6 +868,10 @@
             (
                 "aRuleDoesNotSwitchTheWorkspaceWhenTheNewWindowTakesTheKeyboard",
                 WindowTests.aRuleDoesNotSwitchTheWorkspaceWhenTheNewWindowTakesTheKeyboard
+            ),
+            (
+                "aSendTakesTheWindowThatWasJustChosen",
+                WindowTests.aSendTakesTheWindowThatWasJustChosen
             ),
             ("aShortcutRunsItsCommand", WindowTests.aShortcutRunsItsCommand),
             (
