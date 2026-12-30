@@ -24,6 +24,7 @@ package enum Client {
                 output.write(
                     Diagnosis(
                         ok: false, status: "stopped", problems: [.notRunning], windows: 0,
+                        displays: 0,
                         lastCrash: nil))
             } else {
                 output.refuse("not_running")

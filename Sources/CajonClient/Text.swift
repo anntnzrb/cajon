@@ -28,16 +28,26 @@ package enum Text {
     }
 
     private static func active(_ report: StateReport) -> String {
-        "Workspace \(report.active) is on screen."
+        let others = report.workspaces.filter { $0.visible && !$0.active }.map(\.name)
+        guard !others.isEmpty else { return "Workspace \(report.active) is on screen." }
+        return "Workspace \(report.active) has the keyboard. Also on screen: "
+            + "\(others.joined(separator: ", "))."
     }
 
     private static func state(_ report: StateReport) -> [String] {
-        let displays = report.displays.map { "\(Int($0.frame.width)) x \(Int($0.frame.height))" }
-        let head = [active(report), "Displays: \(displays.joined(separator: ", "))", ""]
+        let displays = report.displays.map { display in
+            [
+                display.name, display.workspace,
+                "\(Int(display.frame.width)) x \(Int(display.frame.height))"
+                    + (display.main ? ", main" : ""),
+            ]
+        }
+        let head =
+            [active(report), ""] + table([["DISPLAY", "WORKSPACE", "SIZE"]] + displays) + [""]
         guard !report.windows.isEmpty else { return head + ["No windows."] }
         // By workspace. In each one, the most recently used first.
         let rows = report.workspaces.flatMap { workspace in
-            report.windows.filter { $0.workspace == workspace }.map { window in
+            report.windows.filter { $0.workspace == workspace.name }.map { window in
                 [
                     String(window.id), window.workspace, place(window), window.app, window.appId,
                     window.title,
@@ -79,7 +89,9 @@ package enum Text {
     }
 
     private static func diagnosis(_ report: Diagnosis) -> [String] {
-        let windows = "\(report.windows) window\(report.windows == 1 ? "" : "s")"
+        let windows =
+            "\(report.windows) window\(report.windows == 1 ? "" : "s")"
+            + (report.displays > 1 ? " on \(report.displays) displays" : "")
         let status =
             switch report.status {
             case "managing" where report.problems.isEmpty: "cajon works. It manages \(windows)."

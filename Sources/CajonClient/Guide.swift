@@ -6,8 +6,8 @@ package enum Guide {
     package static let text = """
         # cajon \(version)
 
-        cajon keeps each window of this Mac in one named workspace and shows one workspace at a
-        time. It does not resize or arrange windows. One manager runs in the background, and every
+        cajon keeps each window of this Mac in one named workspace, and each display shows one
+        workspace. It does not arrange windows. One manager runs in the background, and every
         command asks it. The person at the Mac uses the same workspaces with the keyboard.
 
         ## Start here
@@ -19,7 +19,8 @@ package enum Guide {
 
         `doctor` lists what is wrong. Each problem has a `fix`. Some fixes need the person, such as
         a permission. `state` lists the windows with the `id`, `app_id`, and `title` that you need
-        below, and `active` is the workspace on screen.
+        below. `active` is the workspace with the keyboard, and `visible` in `workspaces` says which
+        ones are on screen.
 
         ## Find and arrange windows
 
@@ -34,14 +35,17 @@ package enum Guide {
           command takes the window that the person is using.
         - `workspace` and `focus` change what the person sees. Use them only when the task asks for
           it. `workspace previous` goes back.
-        - A workspace is only a name. It exists while it is active or has windows, so there is
+        - A workspace is only a name. It exists while it is on screen or has windows, so there is
           nothing to create or delete. A name has 1 to 32 lowercase letters, digits, or hyphens.
         - Each of these commands replies with the new state, so you do not need to ask again.
-        - A window with `parked: true` is off screen because its workspace is not active. That is
-          normal, and `send` causes it when the workspace is not the active one.
+        - A window with `parked: true` is off screen because no display shows its workspace. That is
+          normal, and `send` causes it when the workspace is not on screen.
         - A window with `set_aside: true` is minimized, in fullscreen, behind another tab, or in a
           hidden app. cajon leaves it alone.
-        - All displays show the same workspace. `displays` has the size of each one in points.
+        - Only the main display switches workspaces. The second display always shows `10`, the third
+          one `11`. `send 10` puts a window on the second display. Without a second display, `10` is
+          a workspace like any other.
+        - `displays` has the name, the workspace, and the size in points of each display.
 
         ## Change what happens by itself
 

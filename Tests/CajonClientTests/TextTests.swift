@@ -15,15 +15,28 @@ struct TextTests {
     ) -> StateReport.WindowReport {
         .init(
             id: id, appId: "test.\(app)", app: app, title: title, pid: 1, workspace: workspace,
-            focused: focused, parked: parked, setAside: setAside, frame: nil)
+            display: "x", focused: focused, parked: parked, setAside: setAside, frame: nil)
     }
 
-    private func report(_ windows: [StateReport.WindowReport]) -> StateReport {
-        StateReport(
-            active: "1", previous: nil, focused: nil, workspaces: ["1", "web"],
-            displays: [
-                .init(id: "x", frame: WindowFrame(Frame(x: 0, y: 0, width: 1470, height: 956)))
-            ], windows: windows)
+    private func display(
+        _ name: String, _ workspace: String, _ width: Double, _ height: Double, main: Bool = false
+    ) -> StateReport.DisplayReport {
+        let frame = WindowFrame(Frame(x: 0, y: 0, width: width, height: height))
+        return .init(
+            id: name, name: name, main: main, workspace: workspace, frame: frame, usable: frame)
+    }
+
+    private func report(
+        _ windows: [StateReport.WindowReport], displays: [StateReport.DisplayReport]? = nil
+    ) -> StateReport {
+        let displays = displays ?? [display("Laptop", "1", 1470, 956, main: true)]
+        return StateReport(
+            active: "1", previous: nil, focused: nil,
+            workspaces: ["1", "10", "web"].map { name in
+                .init(
+                    name: name, display: nil, visible: displays.contains { $0.workspace == name },
+                    active: name == "1", windows: [])
+            }, displays: displays, windows: windows)
     }
 
     @Test func aStateIsATableByWorkspace() throws {
@@ -35,7 +48,9 @@ struct TextTests {
         #expect(
             try text("state", report(windows)) == """
                 Workspace 1 is on screen.
-                Displays: 1470 x 956
+
+                DISPLAY  WORKSPACE  SIZE
+                Laptop   1          1470 x 956, main
 
                 ID    WORKSPACE  STATE      APP   APP ID     TITLE
                 6011  1          focused    mail  test.mail  Inbox
@@ -44,6 +59,22 @@ struct TextTests {
                 8     web        set aside  chat  test.chat  Old
                 """)
         #expect(try text("state", report([])).hasSuffix("No windows."))
+    }
+
+    @Test func aStateNamesTheWorkspaceOfEachDisplay() throws {
+        let displays = [
+            display("Monitor", "1", 2560, 1440, main: true), display("Laptop", "10", 1470, 956),
+        ]
+        #expect(
+            try text("state", report([], displays: displays)) == """
+                Workspace 1 has the keyboard. Also on screen: 10.
+
+                DISPLAY  WORKSPACE  SIZE
+                Monitor  1          2560 x 1440, main
+                Laptop   10         1470 x 956
+
+                No windows.
+                """)
     }
 
     /// A page can choose its title, and a terminal obeys these characters.
@@ -71,20 +102,23 @@ struct TextTests {
 
     @Test func settingsAreTwoLists() throws {
         let text = try text("settings", SettingsReport(.standard, persistent: true))
-        #expect(text.hasPrefix("Rules:\n  none\n\nShortcuts:\n  option+0        workspace 0\n"))
-        #expect(text.hasSuffix("  option+tab      workspace previous"))
+        #expect(text.hasPrefix("Rules:\n  none\n\nShortcuts:\n  option+0            workspace 0\n"))
+        #expect(text.hasSuffix("  option+tab          workspace previous"))
     }
 
     @Test func aDiagnosisSaysHowToFixIt() throws {
-        func diagnosis(_ status: String, _ problems: [Diagnosis.Problem], _ windows: Int)
-            -> Diagnosis
-        {
+        func diagnosis(
+            _ status: String, _ problems: [Diagnosis.Problem], _ windows: Int, displays: Int = 1
+        ) -> Diagnosis {
             Diagnosis(
                 ok: problems.isEmpty, status: status, problems: problems, windows: windows,
-                lastCrash: nil)
+                displays: displays, lastCrash: nil)
         }
         #expect(
             try text("doctor", diagnosis("managing", [], 1)) == "cajon works. It manages 1 window.")
+        #expect(
+            try text("doctor", diagnosis("managing", [], 5, displays: 2))
+                == "cajon works. It manages 5 windows on 2 displays.")
         #expect(
             try text("doctor", diagnosis("managing", [.stageManager], 7)) == """
                 Stage Manager is on, and it moves the same windows as cajon.
@@ -103,7 +137,8 @@ struct TextTests {
         let call = CallRecord(call: "move", window: 7, pid: 1, result: "ok", ms: 0.8)
         let entry = Entry(
             seq: 1, time: Date(timeIntervalSince1970: 0), cause: "client", trigger: "send web",
-            result: "ok", ms: 21.4, active: "1", previous: nil, focused: nil, actions: ["park 7"],
+            result: "ok", ms: 21.4, active: "1", previous: nil, focused: nil, displays: nil,
+            actions: ["park 7"],
             calls: [call])
         let lines = try text("events", entry).split(separator: "\n")
         #expect(
