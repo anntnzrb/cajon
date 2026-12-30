@@ -105,9 +105,13 @@ To return to the standard settings, delete the file and restart cajon.
 
 This is the file with the settings that cajon starts with:
 
+<!-- generated: standard settings -->
+
 ```json
 {
-  "rules": {},
+  "rules": {
+
+  },
   "shortcuts": {
     "option+0": "workspace 0",
     "option+1": "workspace 1",
@@ -133,6 +137,8 @@ This is the file with the settings that cajon starts with:
   }
 }
 ```
+
+<!-- end -->
 
 ## Examples
 
