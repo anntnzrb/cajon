@@ -128,6 +128,7 @@ All in `~/Library/Application Support/cajon`, readable only by the user:
 | File | Contents |
 | --- | --- |
 | `state.json` | The workspaces, which one the main display shows, and the frames of the windows for each set of displays |
+| `settings.json` | The rules and the shortcuts, from the first time that a client changes one. A person can edit it, and cajon reads it when it starts and on `cajon reload`. It then replaces the standard ones. A Nix module that sets rules or shortcuts replaces both. If the file is a link, cajon writes to its target, and refuses a change when the target is read-only |
 | `journal.jsonl` | What the manager did and why, up to 1 MB plus one older file. It has no window titles |
 | `control.sock` | The socket |
 | `control.sock.lock` | Shows that a manager is running. Only one can hold it |

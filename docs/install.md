@@ -81,7 +81,7 @@ services.cajon = {
 
 They add to the standard shortcuts, and `null` removes one. A mistake stops the build. `cajon state` shows the ID of each app, and `cajon guide` lists the keys.
 
-When you set one of them, Nix owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart, so you can try something before you write it down.
+When you set one of them, Nix owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart or `cajon reload`, so you can try something before you write it down.
 
 The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login.
 

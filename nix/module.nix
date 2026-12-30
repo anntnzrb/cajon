@@ -36,7 +36,7 @@ in
       };
       description = ''
         The workspace for the new windows of each app, by bundle ID. `cajon state` shows the IDs.
-        With a rule or a shortcut here, `cajon rule` and `cajon bind` last until the next restart.
+        With a rule or a shortcut here, `cajon rule` and `cajon bind` last until the next restart or `cajon reload`.
       '';
     };
 

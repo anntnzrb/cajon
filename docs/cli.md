@@ -22,6 +22,7 @@ This page describes every command. [The manual](manual.md) shows how to use them
 | [`cajon rule <app-id> --remove`](#cajon-rule) | Remove that choice |
 | [`cajon bind <shortcut> <command>`](#cajon-bind) | Choose what a shortcut does, such as option+b |
 | [`cajon bind <shortcut> --remove`](#cajon-bind) | Remove a shortcut |
+| [`cajon reload`](#cajon-reload) | Read the settings file again, after you edit it |
 | [`cajon check-settings <file>`](#cajon-check-settings) | Check a file with settings |
 | [`cajon doctor`](#cajon-doctor) | Say what is wrong and how to fix it |
 | [`cajon guide`](#cajon-guide) | Explain to an agent how to use it, with examples |
@@ -198,6 +199,24 @@ cajon bind option+b --remove
 ```
 
 [Configuration](configuration.md#shortcuts) lists the keys and the modifiers. When macOS refuses the shortcut, the old settings stay.
+
+### cajon reload
+
+<!-- generated: cajon reload -->
+
+```text
+cajon reload
+```
+
+<!-- end -->
+
+Reads [the settings file](configuration.md#the-settings-file) again, so that you do not have to restart cajon after you edit it. It says how many rules and shortcuts there are. With `--json`, it prints the new [settings](#settings).
+
+```bash
+cajon reload
+```
+
+If the file has a mistake, cajon names the first one, refuses with `invalid_settings`, and keeps the old settings. Without a file, the standard settings apply. When cajon uses `--settings` or a Nix module, it reads that file again, which also undoes the changes of `cajon rule` and `cajon bind`.
 
 ### cajon check-settings
 
@@ -435,6 +454,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 | `invalid_app` | The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows it as app_id. | 400 |
 | `invalid_shortcut` | A shortcut is a key after control, option, or command, such as option+shift+b. Run `cajon guide`. | 400 |
 | `shortcut_refused` | macOS refused the shortcut, so nothing changed. Choose another one. | 409 |
+| `invalid_settings` | The settings file is not valid, so nothing changed. Run `cajon check-settings`. | 400 |
 | `not_saved` | The settings could not be saved, so nothing changed. | 500 |
 | `window_not_found` | No managed window has that number. Run `cajon state`. | 404 |
 | `no_focused_window` | No managed window has the keyboard. | 409 |
@@ -451,7 +471,7 @@ A refused command changes nothing.
 
 ## Settings
 
-`settings`, `rule`, and `bind` print the settings after the command:
+`settings`, `rule`, `bind`, and `reload` print the settings after the command:
 
 ```json
 {
@@ -463,7 +483,7 @@ A refused command changes nothing.
 }
 ```
 
-`persistent` is `false` when a Nix module or `cajon run --settings` owns the settings. A change then lasts until the next restart.
+`persistent` is `false` when a Nix module or `cajon run --settings` owns the settings. A change then lasts until the next restart or `cajon reload`.
 
 A change applies at once, also in standby. [Configuration](configuration.md) describes the valid rules and shortcuts, and the file that keeps them.
 
@@ -527,6 +547,7 @@ The commands use HTTP over a Unix socket, `~/Library/Application Support/cajon/c
 | `settings` | `GET /settings` | |
 | `rule` | `POST /rule` | `{"app_id": "org.mozilla.firefox", "workspace": "web"}`. Without `workspace`, the rule is removed |
 | `bind` | `POST /bind` | `{"shortcut": "option+b", "command": "workspace web"}`. Without `command`, the shortcut is removed |
+| `reload` | `POST /reload` | |
 | `openapi` | `GET /openapi.json` | |
 
 `cajon api` calls an operation by its name, or by its method and path:

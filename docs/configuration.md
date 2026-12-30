@@ -87,19 +87,23 @@ To edit it by hand:
    cajon check-settings ~/Library/"Application Support"/cajon/settings.json
    ```
 
-3. Choose **Quit cajon** in the menu bar, and open it again with `open -a cajon`.
+3. Tell cajon to read it again:
 
-cajon reads the file only when it starts. If you use `cajon rule` or `cajon bind` before you restart, cajon writes over your edit.
+   ```bash
+   cajon reload
+   ```
+
+cajon reads the file only when it starts and when you reload it. If you use `cajon rule` or `cajon bind` before that, cajon writes over your edit.
 
 Know these details:
 
 - The file is complete. A shortcut that is not in it does not exist, also if it is a standard one. To remove a shortcut, delete its line.
 - `rules` and `shortcuts` must both be there. Write `{}` for an empty one.
 - JSON has no comments, and no comma after the last entry.
-- cajon skips an entry that is not valid. If it cannot read the file at all, it moves the file to `settings.damaged.json` and uses the standard settings. `check-settings` finds both kinds of mistake before that.
+- `cajon reload` refuses a file with a mistake, and the old settings stay. When cajon starts, it skips an entry that is not valid instead. If it cannot read the file at all, it then moves the file to `settings.damaged.json` and uses the standard settings.
 - If the file is a link, for example to a folder with your dotfiles, cajon writes to its target. If the target is read-only, cajon refuses changes with `not_saved`.
 
-To return to the standard settings, delete the file and restart cajon.
+To return to the standard settings, delete the file and run `cajon reload`.
 
 ### The standard settings
 
@@ -217,7 +221,7 @@ One key without modifiers. Turn on **Use F1, F2, etc. keys as standard function 
 | --- | --- | --- |
 | Standard shortcuts | Only those in the file | All, plus those in the file. `null` instead of a command removes one |
 | A mistake | Skips the entry | Does not start |
-| `cajon rule` and `cajon bind` | Saved | Work until the next restart |
+| `cajon rule` and `cajon bind` | Saved | Work until the next restart or `cajon reload` |
 
 `cajon settings` says so while such a file is in use, and cajon ignores `settings.json`. For example, this adds a shortcut and removes a standard one:
 
