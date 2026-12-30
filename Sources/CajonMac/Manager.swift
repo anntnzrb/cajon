@@ -827,7 +827,9 @@ final class Manager {
         guard !isPlacing else { return }
         // A window that cannot go to its display stays where it is, with the workspace there.
         unplaced = unplaced.filter { id in
-            guard state.isVisible(id), let window = tracked[id] else { return false }
+            guard let window = tracked[id] else { return false }
+            // A parked window gets its size only when it returns.
+            guard state.isVisible(id) else { return true }
             return wrong.contains(id) && window.corrections < 2
         }
     }

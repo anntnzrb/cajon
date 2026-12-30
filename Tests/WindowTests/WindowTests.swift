@@ -516,6 +516,18 @@
                 expect(false, "the window is gone")
             }
             expect(isReachable(2) && !isReachable(1))
+            // The second time, both places are known, and the window is parked with the small size.
+            try manager.run("send 3 --window \(id(0))")
+            try await connect()
+            try makeMain()
+            try await settle(seconds: 2)
+            try await checkTwice(manager)
+            try manager.run("workspace 3")
+            try await settle()
+            let again = System.windowFrames()[WindowID(rawValue: id(0))]
+            if let again, let main = System.layout().displays.first {
+                expect(!System.layout().isTooSmall(again, for: main.usable), "\(again)")
+            }
             manager.stop()
         }
 
