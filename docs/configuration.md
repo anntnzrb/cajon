@@ -80,14 +80,14 @@ mv /tmp/cajon-settings.json ~/Library/"Application Support"/cajon/settings.json
 
 To edit it by hand:
 
-1. Edit the file.
+1. Edit the file. **Open Settings File** in the menu bar opens it.
 2. Check it. No output means that it is valid:
 
    ```bash
    cajon check-settings ~/Library/"Application Support"/cajon/settings.json
    ```
 
-3. Tell cajon to read it again:
+3. Tell cajon to read it again, or choose **Reload Settings** in the menu bar:
 
    ```bash
    cajon reload

@@ -6,6 +6,7 @@ Workspaces for macOS, in the style of dwm and i3, without tiling. Each window li
 
 - Press Option + 1 to go to workspace 1, and Option + Shift + 1 to send a window there.
 - Send apps to their workspace when they open.
+- See and open every workspace from the menu bar.
 - Control everything from the command line, and follow every change. Add `--json` for scripts and agents.
 - Give each display its own workspace. The main one switches, and the others stay.
 - Keep every window, even when the program crashes.

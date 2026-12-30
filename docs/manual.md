@@ -180,13 +180,30 @@ Two ways out:
 
 ## The menu bar
 
+The item in the menu bar shows the workspace of each display, the main one first:
+
 | You see | Meaning |
 | --- | --- |
 | `web` | The workspace on screen |
+| `3 │ 10` | The main display shows 3, and the second one 10. The one without the keyboard is dimmed |
 | `web ⚠︎` | cajon works, and something needs your attention |
 | `– ⚠︎` | cajon is waiting, and does not manage windows |
 
-Click it to read the reason, or run `cajon doctor` for the fix. The same menu has **Quit cajon**.
+Click it to open the menu:
+
+| Part of the menu | What it does |
+| --- | --- |
+| A problem, with a triangle | Says what is wrong and how to fix it, as `cajon doctor` does |
+| The workspaces | Opens the one that you choose. Each one shows its apps and its shortcut. With several displays, they are grouped by display. A check mark means that the workspace has the keyboard, and a dash that another display shows it |
+| **Send Window To** | Sends the window that you were using to a workspace, and you stay |
+| **Windows** | Lists every window by workspace, with its title. Choose one to go to it. This is the fastest way to find a lost window |
+| **Reload Settings** | Reads the settings file again, as `cajon reload` does. If the file has a mistake, the old settings stay and `⚠︎` appears |
+| **Open Settings File** | Opens the [settings file](configuration.md#the-settings-file) in your editor, and creates it if there is none. With a Nix module, it opens the file of the module, which you cannot change there |
+| **Copy Report** | Copies what a [bug report](#when-something-is-wrong) needs |
+| **Manual** | Opens this page |
+| **Quit cajon** | Returns every window to the screen, and stops cajon |
+
+The list has every workspace that is on screen, has windows, or has a shortcut.
 
 ## What happens to each kind of window
 
@@ -325,7 +342,7 @@ cajon events --last 20
 2026-12-29 18:04:11  shortcut  option+4  (workspace 4, 21.4 ms)  park 1159, restore 6011
 ```
 
-After the time comes who asked: `shortcut`, `client` for a command, `macos` for the Dock, an app, or a display, and `manager` for cajon itself.
+After the time comes who asked: `shortcut`, `client` for a command, `macos` for the Dock, an app, or a display, `menu` for the menu bar, and `manager` for cajon itself.
 
 ## Coming from another window manager
 
@@ -366,7 +383,7 @@ cajon doctor
 | What you see | What to do |
 | --- | --- |
 | The windows of the laptop disappeared when you disconnected the monitor | They are in workspace 10. Press Option + - |
-| A window disappeared | Find it in `cajon state`, and go to it with `cajon focus` and its number. It is probably in another workspace because of a rule |
+| A window disappeared | Choose it under **Windows** in the menu bar. In a terminal, find it in `cajon state`, and go to it with `cajon focus` and its number. It is probably in another workspace because of a rule |
 | You want every window back | Quit cajon from the menu bar |
 | A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |
 | A shortcut no longer types a character | [Remove it](#change-the-shortcuts), or use other modifiers |
@@ -375,4 +392,4 @@ cajon doctor
 | You forgot how to write a command | Add `--help`, for example `cajon bind --help` |
 | Your changes disappear after a restart | A Nix module or `--settings` owns the settings. `cajon settings` then says so |
 
-[Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) with the output of `cajon doctor` and `cajon events --last 20 --debug`. The events have no window titles. They do show the names of your workspaces and the IDs of the apps that you open, so read them first.
+[Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) and paste what **Copy Report** in the menu copies. In a terminal, `cajon doctor` and `cajon events --last 20 --debug` give the same. It has no window titles. It does show the names of your workspaces and the IDs of the apps that you open, so read it first.

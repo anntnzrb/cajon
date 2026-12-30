@@ -123,7 +123,7 @@ Then check it:
 cajon doctor
 ```
 
-`cajon works` means that it is ready. The menu bar shows the active workspace.
+`cajon works` means that it is ready. The menu bar shows the workspace of each display.
 
 ## Create a signing certificate
 

@@ -119,6 +119,8 @@ macOS reports a display change several times and moves windows during it. cajon 
 | It crashed, and cannot manage at the next start | It only returns the windows that were left parked, and then waits |
 | It is opened twice | The second one quits. A lock on `control.sock.lock` decides |
 
+The menu is a normal menu of macOS, built each time that it opens. `MenuContent` decides what it lists, and its items run the same commands as a client. The window titles are read only when the **Windows** part opens, because that asks every app.
+
 Two problems have no repair in software, so `doctor` and the menu bar show them: the missing permission, and Secure Input, which blocks shortcuts that use only Option and Shift.
 
 ## Files

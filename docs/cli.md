@@ -522,7 +522,7 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
   | `assign 6011 10` | A person dragged it to another display, so it joined that workspace |
 
 - A change of the displays is always an event, with the trigger `displays changed`.
-- `cause` is `shortcut`, `client`, `macos`, or `manager`.
+- `cause` is `shortcut`, `client`, `menu`, `macos`, or `manager`.
 - `seq` grows by one. If a number is missing, read the state again.
 - `--debug` adds `calls`, with each call to macOS. `call` is what cajon asked, `window` and `pid` are the window and the app, `result` is `ok` or the error, and `ms` is the duration:
 
