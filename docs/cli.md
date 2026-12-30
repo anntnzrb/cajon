@@ -412,7 +412,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 | `bad_command` | The command is not valid. Run `cajon --help`. | 400 |
 | `bad_request` | The request is not valid. Run `cajon api openapi`. | 400 |
 | `unknown_operation` | There is no such operation. Run `cajon api openapi`. | 404 |
-| `invalid_workspace` | A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. | 400 |
+| `invalid_workspace` | A workspace name has 1 to 32 lowercase letters, digits, or hyphens, and does not start with a hyphen. The name `previous` is taken. | 400 |
 | `invalid_app` | The app is not a bundle ID such as org.mozilla.firefox. `cajon state` shows it as app_id. | 400 |
 | `invalid_shortcut` | A shortcut is a key after control, option, or command, such as option+shift+b. Run `cajon guide`. | 400 |
 | `shortcut_refused` | macOS refused the shortcut, so nothing changed. Choose another one. | 409 |
