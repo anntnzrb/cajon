@@ -1,5 +1,5 @@
 /// A named set of windows. Numbers are names too.
-public struct Workspace: Hashable, Sendable {
+public struct Workspace: Hashable, Comparable, Sendable {
     /// The name, as typed in a command.
     public let name: String
 

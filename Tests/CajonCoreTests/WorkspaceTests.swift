@@ -21,4 +21,9 @@ struct WorkspaceTests {
             #expect(Workspace(workspace.name) == workspace)
         }
     }
+
+    @Test func numbersAreInOrderBeforeWords() {
+        let names = ["web", "10", "2", "mail", "0"].compactMap { Workspace($0) }
+        #expect(names.sorted().map(\.name) == ["0", "2", "10", "mail", "web"])
+    }
 }
