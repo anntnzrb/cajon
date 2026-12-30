@@ -24,6 +24,9 @@ eventually() {
     if "$@" >/dev/null 2>&1; then return 0; fi
     sleep 0.5
   done
+  cajon doctor || true
+  job || true
+  tail -20 "$HOME/Library/Logs/cajon.log" || true
   fail "$what"
 }
 never() { ! "$@" >/dev/null 2>&1; }
