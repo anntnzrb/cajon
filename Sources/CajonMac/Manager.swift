@@ -1170,6 +1170,7 @@ final class Manager {
 
     /// Everything a client can know about the windows, the workspaces, and the displays.
     func report() -> StateReport {
+        noteWindows()
         let actual = System.windowFrames()
         let layout = System.layout()
         let displays = zip(layout.displays, state.shown).enumerated().map { index, pair in
