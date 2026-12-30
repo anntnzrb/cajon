@@ -446,11 +446,12 @@ final class Manager {
         work(cause: "macos", trigger: trigger, isReported: isChanged) {
             // macOS moved the windows, so earlier corrections say nothing about the apps.
             for id in tracked.keys { tracked[id]?.corrections = 0 }
+            // First, because a new window can be on a new display.
+            carryOut(state.handle(.displaysChanged(layout.displays.count), rules: settings.rules))
             for info in environment.applications() {
                 alarm(Self.workLimit)
                 add(info)
             }
-            carryOut(state.handle(.displaysChanged(layout.displays.count), rules: settings.rules))
             carryOut(focusChange())
             settle()
             settledLayout = layout
