@@ -29,7 +29,7 @@ nix flake check                                             # what CI runs, exce
 
 ## Architecture
 
-One program is both the server and the client. `cajon run` is the server, in `CajonMac`. Every other command goes through `CajonClient`, which sends an HTTP request to the Unix socket and prints the JSON reply. They share only `CajonProtocol`, and `CajonClient` stays free of `CajonMac`.
+One program is both the server and the client. `cajon run` is the server, in `CajonMac`. Every other command goes through `CajonClient`, which sends an HTTP request to the Unix socket and prints the reply, as text for people or as JSON with `--json`. They share only `CajonProtocol`, and `CajonClient` stays free of `CajonMac`.
 
 A change goes through these steps, all on the main thread:
 
@@ -58,6 +58,7 @@ A change is finished when the program, the help, the guide, and the documents sa
    | --- | --- |
    | What a command or a shortcut does | `docs/manual.md`, `docs/cli.md`, `Guide.swift` |
    | Which windows are managed, or where they go | `docs/manual.md` from "What happens to each kind of window", `docs/design.md` |
+   | What a command prints | `docs/cli.md`, `docs/manual.md`, `docs/install.md`, and the scripts and workflows that read it |
    | A time, a limit, or a file | `docs/design.md`, `docs/configuration.md` |
    | Rules, shortcuts, or `settings.json` | `docs/configuration.md`, `docs/install.md`, `nix/module.nix` |
    | Installing, signing, or removing | `docs/install.md`, `docs/release.md`, `packaging/cajon.rb`, `scripts/uninstall.sh` |
@@ -78,6 +79,8 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 - Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration language were rejected.
 - Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
 - `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. Tests run their examples, so write commands in `bash` blocks and settings files in `json` blocks.
+- A command prints text for people, and `--json` prints the stable reply for programs. Read JSON in every script, workflow, and example with a pipe.
+- An error goes to standard error, names the wrong word, and says what to do. Add the words to `Mistake.swift`.
 - Record a decision that changes an older one as a new file in `docs/decisions/`. Leave `docs/research/` as it is, because it is history.
 
 ## The user's Mac
