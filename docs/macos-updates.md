@@ -34,7 +34,7 @@ The machines of GitHub run one macOS 27, which is often older than the one that 
 
 | Part of macOS | Calls | Code | When it breaks |
 | --- | --- | --- | --- |
-| Permission to control windows | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` | `Runner.swift` | `cajon doctor` reports `no_permission` or `apps_not_allowed` |
+| Permission to control windows | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` | `Runner.swift`, `PermissionWindow.swift` | `cajon doctor` reports `no_permission` or `apps_not_allowed`. The window with the steps names buttons of System Settings, so compare them |
 | Reading and moving windows | `AXUIElementCreateApplication`, `AXUIElementCreateSystemWide`, `AXUIElementSetMessagingTimeout`, `AXUIElementCopyAttributeValue`, `AXUIElementSetAttributeValue`, `AXUIElementPerformAction`, `AXUIElementGetTypeID`, `AXValueCreate`, `AXValueGetValue`, `AXValueGetTypeID`, and the attribute `AXFullScreen`, which has no public name | `Accessibility.swift` | Windows stay where they are. `cajon events --debug` shows the failed calls. Test: `switchingShowsOnlyTheActiveWorkspace` |
 | Reports from apps | `AXObserverCreate`, `AXObserverAddNotification`, `AXObserverGetRunLoopSource` | `Accessibility.swift` | A new window is missing until the next command. Test: `openedAndClosedWindowsAreNoticed` |
 | Number of a window, **private** | `_AXUIElementGetWindow` | `MacPrivate` | cajon does not start, or finds no window. Every window test fails |

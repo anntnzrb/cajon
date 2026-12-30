@@ -13,6 +13,13 @@ package final class Runner {
     private let updates = Updates(current: version)
     private var server: ControlServer?
     private var menu: MenuBar?
+    private lazy var permission = PermissionWindow(
+        help: { [weak self] in
+            PermissionHelp.needed(
+                for: self?.manager.diagnose().problems ?? [], app: Installation.app)
+        }, check: { [weak self] in self?.checkStatus() })
+    /// A person who sees nothing opens the app again.
+    private lazy var reopening = Reopening { [weak self] in self?.permission.show() }
     /// Counts the reports of a wake or a display change.
     private var lastReport = 0
     private var wasLocked = false
@@ -64,6 +71,7 @@ package final class Runner {
         }
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+        app.delegate = reopening
         menu = MenuBar(source: menuSource())
         manager.onEntry = { [weak self] entry in self?.publish(entry) }
         manager.onChange = { [weak self] in self?.updateMenu() }
@@ -136,6 +144,7 @@ package final class Runner {
                 _ = try? self?.manager.reload(cause: "menu", trigger: Request.reload.line)
             },
             openSettings: { [weak self] in self?.openSettings() },
+            showSteps: { [weak self] in self?.permission.show() },
             copyDiagnostics: { [weak self] in self?.copyDiagnostics() },
             update: { [weak self] in
                 self?.updates.newer.map { MenuBar.Update(version: $0, how: Self.howToUpdate) }
@@ -167,11 +176,17 @@ package final class Runner {
     }
 
     private func askForPermission() {
-        // From macOS 27.3 this shows nothing. It only adds cajon to "Recently Requested" behind the
-        // + button, so the menu bar has to say what to do.
-        // Swift 6 refuses the constant for this key, because it is a mutable global.
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+        guard getppid() == 1 else {
+            // macOS then asks for the terminal, or another program that started this one.
+            Log.error(
+                "macOS does not let the app that started cajon, such as your terminal, control "
+                    + "windows. Allow that app: \(Installation.page("docs/install.md"))")
+            PermissionWindow.ask()
+            return
+        }
+        PermissionWindow.ask()
+        // Before macOS 27.3, macOS shows its own question.
+        if PermissionHelp.asksInSteps { permission.show() }
     }
 
     private func quitOnSignals() {

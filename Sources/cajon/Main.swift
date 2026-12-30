@@ -25,6 +25,10 @@ struct Main {
         case (nil, _) where arguments.isEmpty && getppid() == 1:
             // `launchd` is the parent when the app is opened from Finder.
             LoginItem.keepLog()
+            if let app = Installation.app, Installation.isTemporary(app) {
+                TemporaryCopy.explain()
+                exit(0)
+            }
             // A second copy has nothing to do, for example when the app is opened twice.
             if Runner.isRunning || LoginItem.start() { exit(0) }
             Runner.shared.run()

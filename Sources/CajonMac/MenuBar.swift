@@ -36,6 +36,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let perform: (Command) -> Void
         let reload: () -> Void
         let openSettings: () -> Void
+        let showSteps: () -> Void
         let copyDiagnostics: () -> Void
         let update: () -> Update?
         let quit: () -> Void
@@ -48,9 +49,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
     }
 
     private static let releases = "https://github.com/anntnzrb/cajon/releases/latest"
-    private static let permission =
-        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
-        + "?Privacy_Accessibility"
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let source: Source
@@ -122,9 +120,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
                 systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Problem")
             menu.addItem(line)
         }
-        let permissions: [Diagnosis.Problem.Code] = [.noPermission, .appsNotAllowed]
-        if problems.contains(where: { permissions.map(\.rawValue).contains($0.code) }) {
-            menu.addItem(button("Open System Settings…") { Self.open(Self.permission) })
+        if PermissionHelp.needed(for: problems, app: nil) != nil {
+            menu.addItem(button("Show the Steps…") { [source] in source.showSteps() })
         }
         menu.addItem(.separator())
     }

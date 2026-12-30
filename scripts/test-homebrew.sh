@@ -48,6 +48,7 @@ answers() { (cajon doctor --json || true) | jq -e '.status'; }
 ready() { cajon doctor --json | jq -e '.ok'; }
 window() { cajon state --json | jq -er '.windows[] | select(.app_id == "com.apple.TextEdit") | .id' | head -1; }
 position() { "$work/position" "$id_of_window"; }
+steps() { "$work/steps"; }
 version_is() { [ "$(defaults read /Applications/cajon.app/Contents/Info CFBundleShortVersionString)" = "$1" ]; }
 job() { launchctl print "gui/$(id -u)/$id"; }
 permission() { sudo sqlite3 "$system_permissions" "select auth_value from access where client = '$id'" | grep .; }
@@ -66,6 +67,19 @@ let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as! [[String
 print(CGRect(dictionaryRepresentation: list[0]["kCGWindowBounds"] as! CFDictionary)!)
 SWIFT
 swiftc -o "$work/position" "$work/position.swift"
+
+# Whether cajon shows a normal window. The menu bar item is on another layer.
+cat >"$work/steps.swift" <<'SWIFT'
+import AppKit
+
+let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as! [[String: Any]]
+let isShown = list.contains {
+    $0["kCGWindowOwnerName"] as? String == "cajon"
+        && $0["kCGWindowLayer"] as? Int == Int(CGWindowLevelForKey(.floatingWindow))
+}
+exit(isShown ? 0 : 1)
+SWIFT
+swiftc -o "$work/steps" "$work/steps.swift"
 
 # It asks macOS whether a program that init starts has the permission. A compiled binary,
 # because the CI image gives the permission to shells.
@@ -95,6 +109,11 @@ cajon doctor || true
 eventually "launchd does not run it" job
 job | grep -E 'state|program|path|last exit' || true
 
+step "Open it again to see the steps for the permission"
+open -a cajon
+eventually "the window with the steps does not open" steps
+[ "$(pgrep -x cajon | wc -l)" -eq 1 ] || fail "two copies run"
+
 step "Allow it to control windows, only with this signature"
 codesign -dr - /Applications/cajon.app 2>/dev/null | sed 's/^designated => //' >"$work/requirement"
 csreq -r- -b "$work/requirement.bin" <"$work/requirement"
@@ -107,6 +126,7 @@ sudo killall tccd || true
 osascript -l JavaScript -e 'ObjC.import("Foundation");
   $.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObject("com.apple.accessibility.api", $())'
 eventually "the permission has no effect" ready
+eventually "the window with the steps stays open" never steps
 
 step "The init program does not get the permission"
 mkdir -p "$HOME/.config/cajon"

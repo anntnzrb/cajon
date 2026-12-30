@@ -125,6 +125,19 @@ The menu is a normal menu of macOS, built each time that it opens. `MenuContent`
 
 Two problems have no repair in software, so `doctor` and the menu bar show them: the missing permission, and Secure Input, which blocks shortcuts that use only Option and Shift.
 
+## The permission
+
+cajon needs one permission, to control windows. Before macOS 27.3, macOS asks for it. Since then it shows nothing, so cajon opens a window with the steps when it starts without the permission.
+
+| State | Response |
+| --- | --- |
+| The permission is missing at the start | The window opens, and stays above System Settings. It looks once a second, and closes when the permission is there |
+| The person chose only some apps while the window was open | The window says so, and how to allow all of them. It never opens by itself for this, because it can be on purpose |
+| The person closed the window | The menu bar shows `– ⚠︎`. The menu, or opening cajon again, brings the window back |
+| An entry of a copy with another signature is in the list | macOS ignores it. The window says to remove it and to add cajon again. cajon does not reset it, because macOS can give a wrong answer for a moment, and a reset would delete a good permission |
+| A terminal started cajon | The permission belongs to the terminal, so cajon says that there, without a window |
+| macOS runs a downloaded copy from a temporary folder | cajon asks the person to move it, and ends without a login item, which would point to nothing later |
+
 ## Programs of the person
 
 `init` starts when cajon begins to manage windows, and again on `cajon reload`. A shortcut in the settings file can start a program too. cajon starts both in the home folder and in a process group of their own, and never waits for them.

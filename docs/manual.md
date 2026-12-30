@@ -187,7 +187,7 @@ The item in the menu bar shows the workspace of each display, the main one first
 | `web` | The workspace on screen |
 | `3 │ 10` | The main display shows 3, and the second one 10. The one without the keyboard is dimmed |
 | `web ⚠︎` | cajon works, and something needs your attention |
-| `– ⚠︎` | cajon is waiting, and does not manage windows |
+| `– ⚠︎` | cajon is waiting, and does not manage windows. The menu says why. Without the permission, **Show the Steps…** helps you to allow it |
 
 Click it to open the menu:
 

@@ -127,11 +127,13 @@ macOS ties the permission to the terminal here, so every program in that termina
 
 ## Allow it to control windows
 
-On macOS 27.2, open **System Settings > Privacy & Security > Device Control and Data Access**, and turn on **cajon**.
+This is the only permission that cajon needs. If you allowed it before an update of cajon or of macOS, it stays, so skip this part.
 
-macOS 27.3 does not ask by itself, and has more steps. If you allowed cajon before the update, skip them, because the permission stays.
+On macOS 27.2, macOS asks when cajon starts. Open **System Settings > Privacy & Security > Device Control and Data Access**, and turn on **cajon**.
 
-1. Open **System Settings > Privacy & Security > System & App Protection Override**. **Open System Settings…** in the menu of cajon also goes there.
+From macOS 27.3, macOS does not ask, so cajon opens a window with the steps. It closes by itself when they are done. To see it again, open cajon again, or choose **Show the Steps…** in its menu.
+
+1. Choose **Open System Settings** in that window. It opens **Privacy & Security > System & App Protection Override**.
 2. Click **+**, and choose **cajon**. It is under **Recently Requested**, or in the folder with your apps.
 3. Choose **Override System Protections**. With **Choose Apps**, cajon leaves every app alone that you do not add, and `cajon doctor` lists the ones that refused.
 4. Read the warnings, and confirm each one. They describe what macOS allows any app with this permission. [How it works](design.md) says what cajon does.
@@ -193,7 +195,9 @@ A certificate, or a link that you made for the `cajon` command, stays, so delete
 | What you see | What to do |
 | --- | --- |
 | Anything strange | Run `cajon doctor`. It says what is wrong and how to fix it |
-| The permission is on, and cajon still asks for it | In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
+| cajon is in the list, and still asks for the permission | The entry is from a copy with another signature. In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
+| macOS runs cajon from a temporary folder | Move the app to the Applications folder in Finder, and open it again. This happens only with a copy that you downloaded without Homebrew |
+| cajon is still in the list after you removed it | Select it there and click **−** |
 | Option + a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
 | A window is stuck in a corner after you removed cajon | Quit and reopen that app |
 | The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |

@@ -23,6 +23,9 @@ package enum Installation {
     /// The path of the app.
     package static let app: String? = contents?.deletingLastPathComponent().path
 
+    /// Whether macOS runs a downloaded app from a temporary folder, which is gone later.
+    package static func isTemporary(_ app: String) -> Bool { app.contains("/AppTranslocation/") }
+
     /// The commit that the program was built from, such as `1b30a04`, or `1b30a04-dirty` with
     /// changes that are not in a commit.
     package static let commit: String? = {

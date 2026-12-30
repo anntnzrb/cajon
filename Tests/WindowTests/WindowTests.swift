@@ -269,7 +269,7 @@
                     content: { manager.menuContent() }, problems: { [.stageManager] },
                     windows: { manager.menuWindows() },
                     perform: { _ = try? manager.perform($0, cause: "menu", trigger: "test") },
-                    reload: {}, openSettings: {}, copyDiagnostics: {},
+                    reload: {}, openSettings: {}, showSteps: {}, copyDiagnostics: {},
                     update: { .init(version: "9.9.9", how: "Test") }, quit: {}))
             menu.show(manager.menuTitle())
             func choose(_ prefix: String, in submenu: String? = nil) {
