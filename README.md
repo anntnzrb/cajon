@@ -13,7 +13,7 @@ It never moves or resizes a window that is on screen. It does not use the native
 
 ## Status
 
-Version 0.1 is new. The logic, the files, the socket, and the control of real windows are tested, but nobody has used it for daily work yet. Keep your current window manager at hand.
+Version 0.1 is new. The logic, the files, the socket, and the control of real windows are tested, but few people have used it for daily work. Keep your current window manager at hand, and [report](https://github.com/anntnzrb/cajon/issues) what goes wrong.
 
 It needs macOS 27.2 or later on Apple silicon, and the permission to control windows.
 
