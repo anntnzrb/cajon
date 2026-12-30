@@ -468,7 +468,9 @@
             expect(display(1) == 0, "\(position(1))")
             try manager.run("workspace 1")
             try await disconnect(manager)
-            expect(System.windowFrames()[WindowID(rawValue: id(0))] == before)
+            let after = System.windowFrames()[WindowID(rawValue: id(0))]
+            expect(
+                after == before, "\(String(describing: after)), not \(String(describing: before))")
             expect(isReachable(2) && !isReachable(1))
             manager.stop()
         }
