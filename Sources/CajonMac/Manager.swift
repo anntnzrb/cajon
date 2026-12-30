@@ -350,8 +350,13 @@ final class Manager {
         work(cause: cause, trigger: trigger, isReported: true) {
             do throws(CommandError) {
                 // Otherwise it would take the last window, while the person is on the desktop.
-                if case .send(_, nil) = command, isKeyboardOnDesktop { throw .noFocusedWindow }
+                if case .send(_, nil) = command {
+                    if isKeyboardOnDesktop { throw .noFocusedWindow }
+                    // The person can have chosen another window that macOS has not reported yet.
+                    carryOut(focusChange())
+                }
                 carryOut(try state.perform(command))
+                // A minimized window goes to its display when it returns.
                 return "ok"
             } catch {
                 failure = error
