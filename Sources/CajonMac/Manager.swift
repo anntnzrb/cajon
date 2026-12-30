@@ -357,6 +357,9 @@ final class Manager {
                 }
                 carryOut(try state.perform(command))
                 // A minimized window goes to its display when it returns.
+                if case .send(_, let id?) = command, state.windows[id]?.isSetAside == true {
+                    unplaced.insert(id)
+                }
                 return "ok"
             } catch {
                 failure = error
