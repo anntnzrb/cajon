@@ -1,6 +1,24 @@
 # Publish a release
 
-A tag starts [release.yml](../.github/workflows/release.yml). It builds the app, signs it, installs and removes it with Homebrew on a test Mac, publishes `cajon.zip`, and updates the cask in [anntnzrb/homebrew-tap](https://github.com/anntnzrb/homebrew-tap).
+To publish a version, change it in `Sources/CajonProtocol/Version.swift`, and push the commit to `main`. The rest happens by itself:
+
+1. [ci.yml](../.github/workflows/ci.yml) runs every check, also the ones with real windows. If this version has no release yet, its last job makes the tag, such as `v0.2.0`, and starts the next workflow.
+2. [release.yml](../.github/workflows/release.yml) builds the app, signs it, installs and removes it with Homebrew on a test Mac, publishes `cajon.zip`, and updates the cask in [anntnzrb/homebrew-tap](https://github.com/anntnzrb/homebrew-tap).
+3. Its job `verify` installs cajon with Homebrew on a new Mac, as everyone else does. It fails when that is not the new version, or when the signature is not valid. So a green run means that Homebrew has the new version.
+
+To try all of it without publishing, run the workflow on a branch:
+
+```bash
+gh workflow run release.yml --ref main
+```
+
+## When it fails
+
+Correct the cause, for example an expired token, and run the failed jobs again. A release that is already published keeps its file, and the cask gets the checksum of that file.
+
+If you push another version before the first one is published, only the last one can be published. That is enough, because everyone installs the last one.
+
+A tag without a release does not stay behind, because the next push to `main` starts its release again. To do that at once, run `gh workflow run release.yml --ref v0.2.0` with the tag.
 
 ## The certificate and the token
 
@@ -23,16 +41,3 @@ The workflow also needs a token that can write to the contents of `anntnzrb/home
 ```bash
 gh secret set HOMEBREW_TAP_TOKEN
 ```
-
-## Each release
-
-1. Change the version in `Sources/CajonProtocol/Version.swift`, and push the commit to `main`.
-2. To try it without publishing, run `gh workflow run release.yml`.
-3. Push a tag with the same version:
-
-   ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
-If a step fails, for example because the token expired, correct the cause and run the failed job again. A release that is already published stays as it is.

@@ -94,3 +94,40 @@ jobs:
 
       - name: Connect and disconnect displays
         run: .build/debug/window-tests displays --part ${{ matrix.part }}/2
+
+  release:
+    name: release a new version
+    needs: [check, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the release if this version has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(sed -n 's/^package let version = "\([^"]*\)".*/\1/p' Sources/CajonProtocol/Version.swift)"
+          if [ -z "$version" ]; then
+            echo "::error::Sources/CajonProtocol/Version.swift has no version."
+            exit 1
+          fi
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already published."
+            exit 0
+          fi
+          # A tag without a release is from a run that failed or stopped, so this starts it again.
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" > /dev/null
+          fi
+          # A tag created with the token of a workflow starts no workflow.
+          gh workflow run release.yml --ref "$tag"

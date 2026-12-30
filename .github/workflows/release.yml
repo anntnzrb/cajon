@@ -3,14 +3,14 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # Does everything except publish.
+  # A run on a branch is a dry run. A run on a tag publishes.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -62,6 +62,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The checksum in the cask must stay the one of the published file.
+          # A run for a tag that is already published, such as a manual tag and the automatic
+          # one, downloads that zip and publishes nothing new.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release download "$GITHUB_REF_NAME" --pattern cajon.zip --clobber
           else
@@ -78,6 +80,12 @@ jobs:
           rm -f ~/.netrc
           gh auth setup-git
           gh repo clone anntnzrb/homebrew-tap tap
+          # Someone can run the workflow of an older version again.
+          current="$(sed -n 's/^  version "\(.*\)"$/\1/p' tap/Casks/cajon.rb)"
+          if [ "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
+            echo "::error::The tap already has cajon $current, which is newer than $VERSION."
+            exit 1
+          fi
           scripts/make-cask.sh "$VERSION" cajon.zip > tap/Casks/cajon.rb
           cd tap
           git config user.name "github-actions[bot]"
@@ -85,3 +93,37 @@ jobs:
           git add Casks/cajon.rb
           git diff --cached --quiet || git commit -m "cajon $VERSION"
           git push
+
+  verify:
+    needs: release
+    if: github.ref_type == 'tag'
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Install the release with Homebrew and check it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          deadline=$((SECONDS + 120))
+          while true; do
+            brew update || true
+            brew uninstall --cask cajon > /dev/null 2>&1 || true
+            if brew install --cask anntnzrb/tap/cajon; then
+              installed="$(defaults read /Applications/cajon.app/Contents/Info CFBundleShortVersionString 2>/dev/null || true)"
+              line="$(cajon --version 2>/dev/null || true)"
+              if [ "$installed" = "$version" ] &&
+                { [ "$line" = "$version" ] || [ "${line#"$version "}" != "$line" ]; } &&
+                codesign --verify --strict /Applications/cajon.app; then
+                echo "cajon $version is installed with its signature"
+                exit 0
+              fi
+              echo "Not cajon $version with a valid signature yet: $installed ($line)."
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Homebrew did not install cajon $version within two minutes."
+              exit 1
+            fi
+            sleep 5
+          done
