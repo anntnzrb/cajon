@@ -8,9 +8,11 @@ nonisolated struct PermissionHelp: Equatable {
     let steps: [String]
     let note: String
 
-    private static let old =
-        "Is cajon in the list already? Then the entry is from another copy, and does not work. "
-        + "Select it, click −, and add it again with +."
+    /// macOS ignores the entry of a copy with another signature, and still shows it.
+    private static func old(_ sign: String) -> String {
+        "Is cajon \(sign) already? Then the entry is from another copy, and does not work. "
+            + "Select it, click −, and add it again with +."
+    }
 
     /// macOS 27.3 renamed the setting, and replaced the switch of each app with a list.
     static func missing(hasSwitch: Bool, place: String) -> Self {
@@ -30,7 +32,7 @@ nonisolated struct PermissionHelp: Equatable {
                     "Click OK next to each warning. macOS shows the same ones for every app with "
                         + "this permission.",
                     "Choose Allow System & App Protection Override, and enter your password.",
-                ], note: old)
+                ], note: old(hasSwitch ? "turned on" : "in the list"))
     }
 
     /// The other button of macOS is the bigger one, so this is easy to choose by accident.

@@ -195,7 +195,7 @@ A certificate, or a link that you made for the `cajon` command, stays, so delete
 | What you see | What to do |
 | --- | --- |
 | Anything strange | Run `cajon doctor`. It says what is wrong and how to fix it |
-| cajon is in the list, and still asks for the permission | The entry is from a copy with another signature. In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
+| cajon is turned on in System Settings, and still asks for the permission | The entry is from a copy with another signature. In the same list of System Settings, select cajon and click **−**. Then [allow it](#allow-it-to-control-windows) again |
 | macOS runs cajon from a temporary folder | Move the app to the Applications folder in Finder, and open it again. This happens only with a copy that you downloaded without Homebrew |
 | cajon is still in the list after you removed it | Select it there and click **−** |
 | Option + a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |

@@ -19,6 +19,17 @@ struct PermissionTests {
         #expect(help.steps.contains { $0.contains("Override System Protections, not Choose Apps") })
     }
 
+    /// Before macOS 27.3, the question of macOS adds cajon to the list with its switch off.
+    @Test func aGoodEntryIsNotCalledOld() {
+        let place = PermissionHelp.place(of: nil)
+        #expect(
+            PermissionHelp.missing(hasSwitch: true, place: place).note
+                .hasPrefix("Is cajon turned on already?"))
+        #expect(
+            PermissionHelp.missing(hasSwitch: false, place: place).note
+                .hasPrefix("Is cajon in the list already?"))
+    }
+
     /// The bigger button of macOS allows only some apps.
     @Test func onlySomeAppsHasItsOwnSteps() throws {
         let problem = Diagnosis.Problem.appsNotAllowed(["Mail"])
