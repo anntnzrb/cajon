@@ -14,7 +14,7 @@ struct HTTPTests {
         .events(last: 0, debug: false),
         .events(last: 20, debug: true), .command(.previous), .command(.workspace(web)),
         .command(.send(web, nil)), .command(.send(web, window)), .command(.focus(window)),
-        .settings, .change(.rule(app, web)), .change(.rule(app, nil)),
+        .settings, .reload, .change(.rule(app, web)), .change(.rule(app, nil)),
         .change(.shortcut(shortcut, .send(web, nil))), .change(.shortcut(shortcut, nil)),
     ])
     func survivesTheTrip(_ request: Request) throws {

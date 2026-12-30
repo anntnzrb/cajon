@@ -113,7 +113,7 @@ package struct StateReport: Codable {
     }
 }
 
-/// The reply to `settings`, `rule`, and `bind`.
+/// The reply to `settings`, `rule`, `bind`, and `reload`.
 package struct SettingsReport: Codable {
     package let ok: Bool
     package let version: String
@@ -143,6 +143,7 @@ package struct Refusal: Encodable {
         case invalidApp = "invalid_app"
         case invalidShortcut = "invalid_shortcut"
         case shortcutRefused = "shortcut_refused"
+        case invalidSettings = "invalid_settings"
         case notSaved = "not_saved"
         case windowNotFound = "window_not_found"
         case noFocusedWindow = "no_focused_window"
@@ -167,6 +168,8 @@ package struct Refusal: Encodable {
                     + "Run `cajon guide`."
             case .shortcutRefused:
                 "macOS refused the shortcut, so nothing changed. Choose another one."
+            case .invalidSettings:
+                "The settings file is not valid, so nothing changed. Run `cajon check-settings`."
             case .notSaved: "The settings could not be saved, so nothing changed."
             case .windowNotFound: "No managed window has that number. Run `cajon state`."
             case .noFocusedWindow: "No managed window has the keyboard."
@@ -180,7 +183,9 @@ package struct Refusal: Encodable {
         /// The HTTP status. `nil` when the client says it, because no manager answered.
         package var status: Int? {
             switch self {
-            case .badCommand, .badRequest, .invalidWorkspace, .invalidApp, .invalidShortcut: 400
+            case .badCommand, .badRequest, .invalidWorkspace, .invalidApp, .invalidShortcut,
+                .invalidSettings:
+                400
             case .unknownOperation, .windowNotFound: 404
             case .noFocusedWindow, .noPreviousWorkspace, .shortcutRefused: 409
             case .notSaved: 500

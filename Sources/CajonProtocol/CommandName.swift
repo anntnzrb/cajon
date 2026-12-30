@@ -4,7 +4,7 @@
 /// and `DocumentationTests` asks for its documentation.
 package enum CommandName: String, CaseIterable, Sendable {
     case state, workspace, send, focus, events
-    case settings, rule, bind
+    case settings, rule, bind, reload
     case checkSettings = "check-settings"
     case doctor, guide, api, run, unregister
 
@@ -54,6 +54,7 @@ package enum CommandName: String, CaseIterable, Sendable {
                 Form("bind <shortcut> <command>", "choose what a shortcut does, such as option+b"),
                 Form("bind <shortcut> --remove", "remove a shortcut"),
             ]
+        case .reload: [Form("reload", "read the settings file again, after you edit it")]
         case .checkSettings: [Form("check-settings <file>", "check a file with settings")]
         case .doctor: [Form("doctor", "say what is wrong and how to fix it")]
         case .guide: [Form("guide", "explain to an agent how to use it, with examples")]
@@ -80,7 +81,8 @@ package enum CommandName: String, CaseIterable, Sendable {
     /// Whether `--json` changes what the command prints. `api` always prints JSON.
     package var takesJSON: Bool {
         switch self {
-        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .doctor: true
+        case .state, .workspace, .send, .focus, .events, .settings, .rule, .bind, .reload, .doctor:
+            true
         case .run, .checkSettings, .guide, .unregister, .api: false
         }
     }

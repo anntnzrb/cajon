@@ -10,6 +10,8 @@ package enum Request: Equatable, Sendable {
     /// The rules and the shortcuts.
     case settings
     case change(Change)
+    /// Read the settings file again.
+    case reload
     /// The description of the HTTP operations.
     case openapi
 
@@ -31,6 +33,7 @@ package enum Request: Equatable, Sendable {
         case (.focus, let rest) where rest.count == 1:
             self = .command(.focus(try Request.window(rest.first)))
         case (.settings, []): self = .settings
+        case (.reload, []): self = .reload
         case (.rule, let rest) where rest.count == 2:
             let workspace =
                 rest.last == "--remove" ? nil : try Request.workspace(rest.last)
@@ -51,6 +54,7 @@ package enum Request: Equatable, Sendable {
         case .doctor: "doctor"
         case .openapi: "api openapi"
         case .settings: "settings"
+        case .reload: "reload"
         case .change(.rule(let app, let workspace)):
             "rule \(app.name) \(workspace?.name ?? "--remove")"
         case .change(.shortcut(let shortcut, let command)):

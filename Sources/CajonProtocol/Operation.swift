@@ -3,11 +3,11 @@ import Foundation
 
 /// What a client can ask over HTTP. `OpenAPI.document` describes each one.
 package enum Operation: String, CaseIterable, Sendable {
-    case state, workspace, send, focus, events, doctor, settings, rule, bind, openapi
+    case state, workspace, send, focus, events, doctor, settings, rule, bind, reload, openapi
 
     package var method: String {
         switch self {
-        case .workspace, .send, .focus, .rule, .bind: "POST"
+        case .workspace, .send, .focus, .rule, .bind, .reload: "POST"
         case .state, .events, .doctor, .settings, .openapi: "GET"
         }
     }
@@ -50,6 +50,7 @@ extension Request {
         case .state: self = .state
         case .doctor: self = .doctor
         case .settings: self = .settings
+        case .reload: self = .reload
         case .openapi: self = .openapi
         case .events:
             let debug = http.query["debug"] ?? "false"
@@ -92,6 +93,7 @@ extension Request {
         case .doctor: Request.http(.doctor)
         case .openapi: Request.http(.openapi)
         case .settings: Request.http(.settings)
+        case .reload: Request.http(.reload)
         case .change(.rule(let app, let workspace)):
             Request.http(
                 .rule,

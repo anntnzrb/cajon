@@ -203,6 +203,22 @@ package enum OpenAPI {
                 }
               }
             },
+            "/reload": {
+              "post": {
+                "operationId": "reload",
+                "summary": "Read the settings file again",
+                "responses": {
+                  "200": {
+                    "description": "The settings",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Settings"}}}
+                  },
+                  "default": {
+                    "description": "Refused, and nothing changed",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+                  }
+                }
+              }
+            },
             "/rule": {
               "post": {
                 "operationId": "rule",

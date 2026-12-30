@@ -1,4 +1,5 @@
 package import CajonCore
+package import Foundation
 
 /// The rules and the shortcuts as text, for the file and for a reply.
 package struct SettingsText: Codable, Equatable {
@@ -11,6 +12,13 @@ package struct SettingsText: Codable, Equatable {
         shortcuts = settings.shortcuts.reduce(into: [:]) {
             $0[$1.key.name] = Request.command($1.value).line
         }
+    }
+
+    /// Reads the whole file of the program, and names the first mistake.
+    package static func read(_ data: Data) throws -> SettingsText {
+        // It checks each entry. It also accepts `null`, which this file cannot have.
+        _ = try DeclaredSettings.read(data)
+        return try JSON.decoder.decode(Self.self, from: data)
     }
 
     /// The same settings with the rules and the shortcuts of this text. It skips what this version
