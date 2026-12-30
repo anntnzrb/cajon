@@ -32,10 +32,15 @@ struct Main {
             // A second copy has nothing to do, for example when the app is opened twice.
             if Runner.isRunning || LoginItem.start() { exit(0) }
             Runner.shared.run()
-        case (nil, _) where [[], ["--help"], ["-h"], ["help"]].contains(arguments):
+        case (nil, let options)
+        where options.isEmpty && (arguments.first.map(CommandName.helpWords.contains) ?? true):
             print(CommandName.help)
         case (nil, let options) where arguments.first == "help" && options.count == 1:
             guard let command = CommandName(rawValue: arguments[1]) else {
+                if (CommandName.helpWords + CommandName.versionWords).contains(arguments[1]) {
+                    print(CommandName.help)
+                    return
+                }
                 exit(Client.send([arguments[1]]))
             }
             print(command.help)
@@ -43,7 +48,8 @@ struct Main {
             exit(LoginItem.unregister() ? 0 : 1)
         case (.guide, []):
             print(Guide.text(documents: Installation.documents))
-        case (nil, _) where arguments == ["--version"]:
+        case (nil, let options)
+        where options.isEmpty && arguments.first.map(CommandName.versionWords.contains) == true:
             print(Installation.version)
         case (.api, let rest):
             exit(Client.api(Array(rest)))

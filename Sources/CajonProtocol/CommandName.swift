@@ -90,6 +90,10 @@ package enum CommandName: String, CaseIterable, Sendable {
         }
     }
 
+    /// The words that print the help, and the ones that print the version.
+    package static let helpWords = ["-h", "--help", "help"]
+    package static let versionWords = ["-V", "--version", "version"]
+
     /// What `cajon --help` prints.
     package static let help = """
         cajon \(Installation.version), workspaces for macOS.
@@ -98,33 +102,34 @@ package enum CommandName: String, CaseIterable, Sendable {
 
         \(lines(allCases.flatMap(\.forms)))
 
-          --json                       print the reply as JSON, for scripts and agents
+          --json                       print a reply as JSON, for scripts and agents
           <command> --help             explain one command
-          --help, --version
+          -h, --help                   show this help
+          -V, --version                print the version
 
         It exits with 0 when it worked, with 1 when it was refused, and with 2 when the command was
         not valid.
 
         The manual: \(Installation.page("docs/manual.md"))
+        Report a bug: https://github.com/anntnzrb/cajon/issues
         """
 
     /// What `cajon <command> --help` prints.
     package var help: String {
         """
-        usage: cajon <command>
+        usage:
 
-        \(Self.lines(forms))\(takesJSON ? "\n\n  --json                       print the reply as JSON" : "")
+        \(Self.lines(forms.map { Form("cajon \($0.usage)", $0.summary) }, column: 35))\(takesJSON ? "\n\n  --json                             print the reply as JSON" : "")
 
         More: \(Installation.page("docs/cli.md"))#cajon-\(rawValue)
         """
     }
 
-    private static func lines(_ forms: [Form]) -> String {
-        forms.map(line).joined(separator: "\n")
+    private static func lines(_ forms: [Form], column: Int = 29) -> String {
+        forms.map { line($0, column) }.joined(separator: "\n")
     }
 
-    private static func line(_ form: Form) -> String {
-        let column = 29
+    private static func line(_ form: Form, _ column: Int) -> String {
         let gap = column - form.usage.count
         let space =
             gap > 1

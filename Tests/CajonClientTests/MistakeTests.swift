@@ -16,6 +16,9 @@ struct MistakeTests {
         ("dance", "There is no command 'dance'. Run `cajon --help`."),
         ("--verison", "There is no option '--verison'. Did you mean '--version'?"),
         ("--json", "A command is missing."),
+        ("--version --json", "'--version' does not take '--json'."),
+        ("help bind rule", "'help' does not take 'rule'."),
+        ("-v", "There is no option '-v'. Run `cajon --help`."),
         ("workspace", "'workspace' needs <name>."),
         ("rule a.b", "'rule' needs <app-id> and <workspace>."),
         ("bind option+b", "'bind' needs <shortcut> and <command>."),
@@ -24,6 +27,7 @@ struct MistakeTests {
         ("send web --window x", "'x' is not the number of a window. `cajon state` shows them."),
         ("send web --window", "'--window' needs <id>."),
         ("send web --windw 1", "'send' has no option '--windw'. Did you mean '--window'?"),
+        ("state --jsn", "'state' has no option '--jsn'. Did you mean '--json'?"),
         ("events --last x", "'x' is not a number."),
         ("guide --json", "'guide' does not take '--json'."),
         (

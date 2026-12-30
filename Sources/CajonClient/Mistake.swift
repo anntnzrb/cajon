@@ -29,9 +29,19 @@ package struct Mistake: Equatable {
             self.init("A command is missing.", ["cajon <command>"])
             return
         }
+        if (CommandName.helpWords + CommandName.versionWords).contains(name) {
+            let extra = words.dropFirst(name == "help" ? 2 : 1).first ?? "--json"
+            self.init("'\(name)' does not take '\(extra)'.")
+            return
+        }
         guard let command = CommandName(rawValue: name) else {
             let kind = name.hasPrefix("-") ? "option" : "command"
-            let known = CommandName.allCases.map(\.rawValue) + ["--help", "--version"]
+            // A short option is one letter away from every other one.
+            let known =
+                CommandName.allCases.map(\.rawValue)
+                + (CommandName.helpWords + CommandName.versionWords).filter { $0.count > 2 } + [
+                    "--json"
+                ]
             let hint = Self.suggestion(for: name, from: known) ?? "Run `cajon --help`."
             self.init("There is no \(kind) '\(name)'. \(hint)")
             return
@@ -83,7 +93,8 @@ package struct Mistake: Equatable {
                 continue
             }
             guard let value = options[word] else {
-                let hint = suggestion(for: word, from: options.keys.sorted())
+                let shared = command.takesJSON ? ["--help", "--json"] : ["--help"]
+                let hint = suggestion(for: word, from: options.keys.sorted() + shared)
                 return "'\(name)' has no option '\(word)'." + (hint.map { " \($0)" } ?? "")
             }
             guard !value.isEmpty else { continue }
