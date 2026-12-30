@@ -59,7 +59,7 @@ A change is finished when the program, the help, the guide, and the documents sa
    | What a command or a shortcut does | `docs/manual.md`, `docs/cli.md`, `Guide.swift` |
    | Which windows are managed, or where they go | `docs/manual.md` from "What happens to each kind of window", `docs/design.md` |
    | What a command prints | `docs/cli.md`, `docs/manual.md`, `docs/install.md`, and the scripts and workflows that read it |
-   | A time, a limit, or a file | `docs/design.md`, `docs/configuration.md` |
+   | A time, a limit, a file, or a use of the network | `docs/design.md`, `docs/configuration.md` |
    | Rules, shortcuts, or `settings.json` | `docs/configuration.md`, `docs/install.md`, `nix/module.nix` |
    | Installing, signing, or removing | `docs/install.md`, `docs/release.md`, `packaging/cajon.rb`, `scripts/uninstall.sh` |
    | The status or the requirements | `README.md`, `docs/install.md` |
@@ -94,7 +94,7 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 ## Installing
 
 - The app goes to one place: `/Applications` with the cask, or `~/Applications` with a module or `nix run .#install`. `scripts/check-owner.sh` stops when another way owns it.
-- `packaging/cajon.rb` is the cask. `release.yml` fills it in and pushes it to `anntnzrb/homebrew-tap`. `docs/release.md` explains a release.
+- `packaging/cajon.rb` is the cask. `release.yml` fills it in and pushes it to `anntnzrb/homebrew-tap`. A new version in `Version.swift` on `main` is a release. `docs/release.md` explains it.
 - Sign every copy that should keep the permission. macOS ties the permission to the certificate.
 - Whatever cajon writes outside the repository must also be removed by `scripts/uninstall.sh` and by `zap` in the cask.
 
