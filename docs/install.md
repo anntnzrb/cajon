@@ -178,9 +178,9 @@ cajon returns every window before it quits.
 | nix-darwin or Home Manager | Disable the service and rebuild, then run `nix run github:anntnzrb/cajon#uninstall` |
 | nix run | `nix run github:anntnzrb/cajon#uninstall` |
 
-This removes the app, its login item, its permission, its settings, and its log. Without `--zap`, Homebrew removes only the app, so the next install continues where you stopped. If you want to delete the app by hand, quit it and run `cajon unregister` first.
+This removes the app, its login item, its permission, its state, and its log. Your folder `~/.config/cajon` goes to the Trash, because it can have programs that you wrote. Without `--zap`, Homebrew removes only the app, so the next install continues where you stopped. If you want to delete the app by hand, quit it and run `cajon unregister` first.
 
-A certificate or a link that you created stays, so delete it yourself.
+A certificate, or a link that you made for the `cajon` command, stays, so delete it yourself.
 
 ## Problems
 

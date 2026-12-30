@@ -28,6 +28,7 @@ cask "cajon" do
         must_succeed: false,
       },
       trash:  [
+        "~/.config/cajon",
         "~/Library/Application Support/cajon",
         "~/Library/Logs/cajon.log",
       ]

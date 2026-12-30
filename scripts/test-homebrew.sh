@@ -49,9 +49,9 @@ version_is() { [ "$(defaults read /Applications/cajon.app/Contents/Info CFBundle
 job() { launchctl print "gui/$(id -u)/$id"; }
 permission() { sudo sqlite3 "$system_permissions" "select auth_value from access where client = '$id'" | grep .; }
 leftovers() {
-  find "$HOME/Library" "$HOME/Applications" /Applications /Library "$(brew --prefix)/bin" \
-    "$(brew --prefix)/Caskroom" -iname '*cajon*' -not -path '*/Trash/*' 2>/dev/null |
-    grep -v -e "/Taps/" -e '/Library/Caches/Homebrew/' || true
+  find "$HOME/Library" "$HOME/Applications" "$HOME/.config" /Applications /Library \
+    "$(brew --prefix)/bin" "$(brew --prefix)/Caskroom" -iname '*cajon*' -not -path '*/Trash/*' \
+    2>/dev/null | grep -v -e "/Taps/" -e '/Library/Caches/Homebrew/' || true
 }
 
 # It asks macOS, because cajon could be wrong and is gone at the end.
@@ -127,6 +127,7 @@ step "Uninstall with everything"
 brew install --cask "$tap/cajon"
 open -a cajon
 eventually "it does not run after a second install" ready
+[ -e "$HOME/.config/cajon" ] || fail "the settings folder is gone before the zap"
 brew uninstall --zap --cask cajon
 [ "$(position)" = "$before" ] || fail "the window is at $(position), not at $before"
 never pgrep -x cajon || fail "it still runs"
