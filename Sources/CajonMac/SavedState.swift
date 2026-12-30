@@ -9,6 +9,8 @@ struct SavedState: Codable, Equatable {
         let pid: Int32
         let workspace: String
         let parked: Bool
+        /// Its size can belong to another set of displays. Missing in the files of version 0.1.0.
+        var unplaced: Bool?
     }
 
     /// Where the windows were with one set of displays.

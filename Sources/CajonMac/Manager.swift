@@ -301,7 +301,7 @@ final class Manager {
         settledLayout = layout
         // The displays changed while nothing managed the windows.
         let isChanged = places.layouts.first.map { $0.layout != layout } ?? false
-        unplaced = isChanged ? Set(remembered.keys) : []
+        unplaced = Set(remembered.filter { isChanged || $0.value.unplaced == true }.keys)
         // The core adds windows in the order they are reported, and these are the most recent.
         let order = (saved?.windows ?? []).enumerated().reduce(into: [pid_t: Int]()) {
             order, entry in
@@ -1043,7 +1043,7 @@ final class Manager {
             guard let window = state.windows[id], let pid = tracked[id]?.pid else { return nil }
             return SavedState.SavedWindow(
                 id: id.rawValue, pid: pid, workspace: window.workspace.name,
-                parked: parked.contains(id))
+                parked: parked.contains(id), unplaced: unplaced.contains(id) ? true : nil)
         }
         return write(
             SavedState(

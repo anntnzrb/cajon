@@ -561,6 +561,40 @@
             manager.stop()
         }
 
+        func aCrashKeepsTheSizeForTheNextDisplay() async throws {
+            guard let small = NSScreen.main?.visibleFrame else { throw Failure("no display") }
+            try await connect()
+            try makeMain()
+            try await settle(seconds: 2)
+            do {
+                let killed = try await startedManager()
+                if let main = System.layout().displays.first?.usable {
+                    windows[0].setFrame(
+                        NSRect(x: 0, y: 0, width: main.width, height: main.height), display: true)
+                }
+                try await checkAgain(killed)
+                try await disconnect(killed)
+                windows[0].setFrame(small, display: true)
+                try await checkAgain(killed)
+                try killed.run("send 3 --window \(id(0))")
+                try await connect()
+                try makeMain()
+                try await settle(seconds: 2)
+                try await checkTwice(killed)
+                // It is released here, with the window parked in the small size.
+            }
+            let next = try await startedManager()
+            try next.run("workspace 3")
+            try await settle()
+            let layout = System.layout()
+            if let frame = System.windowFrames()[WindowID(rawValue: id(0))],
+                let usable = layout.displays.first?.usable
+            {
+                expect(!layout.isTooSmall(frame, for: usable), "\(frame) in \(usable)")
+            }
+            next.stop()
+        }
+
         func aResolutionChangeLosesNoWindow() async throws {
             try await connect()
             let manager = try await startedManager()
@@ -857,6 +891,10 @@
             ),
             ("aRuleOpensAWindowOnTheOtherDisplay", WindowTests.aRuleOpensAWindowOnTheOtherDisplay),
             ("aShortDisconnectionIsNotADrag", WindowTests.aShortDisconnectionIsNotADrag),
+            (
+                "aCrashKeepsTheSizeForTheNextDisplay",
+                WindowTests.aCrashKeepsTheSizeForTheNextDisplay
+            ),
             ("aResolutionChangeLosesNoWindow", WindowTests.aResolutionChangeLosesNoWindow),
             (
                 "aKilledManagerRestoresWithoutTheDisplay",

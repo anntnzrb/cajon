@@ -28,7 +28,7 @@ final class FilesTests {
         places.remember([WindowID(rawValue: 1): frame], in: second)
         let saved = SavedState(
             bootSession: "7D4BB369", active: "web", previous: nil, main: "1",
-            windows: [.init(id: 1, pid: 2, workspace: "4", parked: true)],
+            windows: [.init(id: 1, pid: 2, workspace: "4", parked: true, unplaced: true)],
             places: SavedState.layouts(of: places),
             unfinishedStarts: [Date(timeIntervalSince1970: 1_000)])
         try storage.save(saved)
