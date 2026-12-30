@@ -73,7 +73,7 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 ## Rules
 
 - Read `docs/design.md` before changing behavior, and update it in the same change. Use its words.
-- Load the skill in `.agents/skills/swift/` before writing Swift.
+- Load the `swift` skill before writing Swift, if your setup has one.
 - Save the frame of a window before moving it off screen. Losing a window is the worst bug here.
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
 - Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration language were rejected.

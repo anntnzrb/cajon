@@ -1,6 +1,6 @@
 # Swift practices and skill
 
-**Status:** researched on 2026-12-29. A draft skill is in [skills/swift/](../../.agents/skills/swift/SKILL.md). It is not installed, and the user's agent repository was not changed. Nothing of cajon was built.
+**Status:** researched on 2026-12-29. A draft skill is in [skills/swift/](https://github.com/anntnzrb/cajon/blob/74b8e02e019be820a9a55d59f52d5b473fe9514b/.agents/skills/swift/SKILL.md). It is not installed, and the user's agent repository was not changed. Nothing of cajon was built.
 
 ## What exists
 Install counts come from the skills.sh search on 2026-12-29. They measure popularity, not quality.

@@ -27,7 +27,7 @@ Use **nixpkgs itself**, with no community input. `nixpkgs-unstable` at `dc6ea02`
 teacup has no license file, so take ideas from it, not code. It is two weeks old.
 
 ## Tested here
-The template of the [Swift skill](../../.agents/skills/swift/SKILL.md), which calls AppKit and Accessibility. Files and log: `evidence/nix-swift/`.
+The template of the [Swift skill](https://github.com/anntnzrb/cajon/blob/74b8e02e019be820a9a55d59f52d5b473fe9514b/.agents/skills/swift/SKILL.md), which calls AppKit and Accessibility. Files and log: `evidence/nix-swift/`.
 
 | Check | Result |
 |---|---|

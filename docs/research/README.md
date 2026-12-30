@@ -25,7 +25,7 @@ Started 2026-12-29 on macOS 27.2.1 (26B131), Apple M4, SIP enabled.
 | [15-control-and-recovery.md](15-control-and-recovery.md) | Any number of workspaces, live control, debugging, recovery, and where research goes in the repository | Proposed |
 | [16-benchmark.md](16-benchmark.md) | Swift, Blood, Rust and C++ measured, and how to compare managers fairly | Language test done; the rest is a plan |
 | [17-agent-experience.md](17-agent-experience.md) | The same slice in Swift, Blood and Rust: code size, compiler checks, speed | Done. Recommends Swift |
-| [18-swift-skill.md](18-swift-skill.md) | Swift skills and official guidance compared, and the macOS 27.3 permission change | Done. Draft skill in [skills/swift/](../../.agents/skills/swift/SKILL.md) |
+| [18-swift-skill.md](18-swift-skill.md) | Swift skills and official guidance compared, and the macOS 27.3 permission change | Done. Draft skill in [skills/swift/](https://github.com/anntnzrb/cajon/blob/74b8e02e019be820a9a55d59f52d5b473fe9514b/.agents/skills/swift/SKILL.md) |
 | [19-nix-swift.md](19-nix-swift.md) | Swift with Nix flakes: options, real projects, a tested setup, signing | Tested outside the project |
 | [20-displays.md](20-displays.md) | What happens to windows when displays change, measured and in other managers | Done after the first version |
 | reports/ | Raw scout reports A and C | A and C complete: every file and line reference resolves, and key claims were checked by hand. The rest are claims. B, D and E failed on a rate limit; their projects were read directly, in less depth |

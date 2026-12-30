@@ -11,7 +11,6 @@ runCommand "cajon-documentation"
     src = lib.fileset.toSource {
       root = ../.;
       fileset = lib.fileset.unions [
-        ../.agents
         ../.github/workflows
         ../AGENTS.md
         ../COPYING
