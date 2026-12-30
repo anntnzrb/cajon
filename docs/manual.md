@@ -34,7 +34,7 @@ Think of a chest of drawers. Each window is in one drawer, and one drawer is ope
    cajon doctor
    ```
 
-   `"ok":true` means that everything works. Otherwise, each problem comes with its `fix`.
+   It answers `cajon works`. Otherwise, it lists each problem and how to fix it.
 
 2. Look at the menu bar. It shows `1`, the workspace on your screen. All your windows are in it.
 3. Click a window, and press **Option + Shift + 2**. The window disappears, because it is now in workspace 2. You are still in workspace 1.
@@ -82,16 +82,20 @@ cajon send web
 In a terminal, this sends the terminal itself, because it is the window with the keyboard. To send another window, find its number first:
 
 ```bash
-cajon state | jq -r '.windows[] | "\(.id)  \(.workspace)  \(.app)  \(.title)"'
+cajon state
 ```
 
 ```text
-6011  1  Safari  Apple
-5840  1  Terminal  zsh
-5702  2  Mail  Inbox
+Workspace 1 is on screen.
+Displays: 1470 x 956
+
+ID    WORKSPACE  STATE    APP       APP ID              TITLE
+5840  1          focused  Terminal  com.apple.Terminal  zsh
+6011  1          visible  Safari    com.apple.Safari    Apple
+5702  2          parked   Mail      com.apple.mail      Inbox
 ```
 
-`jq` comes with macOS. Then use the number:
+Then use the number:
 
 ```bash
 cajon send web --window 6011
@@ -109,13 +113,7 @@ The Dock and Command + Tab work the same way. When you choose an app whose windo
 
 A *rule* says where the new windows of an app go. cajon has no rules until you add one.
 
-An app is known by its ID, such as `com.apple.mail`. To see the ID of the apps that are open:
-
-```bash
-cajon state | jq -r '.windows[] | "\(.app)  \(.app_id)"' | sort -u
-```
-
-For any other app:
+An app is known by its ID, such as `com.apple.mail`. `cajon state` shows the ID of the apps that are open. For any other app:
 
 ```bash
 mdls -name kMDItemCFBundleIdentifier -raw /Applications/Firefox.app
@@ -162,7 +160,7 @@ cajon bind option+2 --remove
 To see what you have:
 
 ```bash
-cajon settings | jq
+cajon settings
 ```
 
 A change applies at once, and stays after a restart. [Configuration](configuration.md) lists the keys, the commands that a shortcut can run, and how to write all of it in a file instead.
@@ -229,6 +227,8 @@ cajon does not tile or resize. To resize windows, use the tiling of macOS.
 
 These examples are for the terminal, for scripts, and for tools that run a command, such as a launcher or the Shortcuts app.
 
+A script reads the replies with `--json`, because the text for people can change. `jq` comes with macOS and takes values out of JSON.
+
 ### Send a window and go with it
 
 ```bash
@@ -248,7 +248,7 @@ macOS brings the app to the front, and cajon opens its workspace.
 ### Gather every window of an app
 
 ```bash
-for id in $(cajon state | jq '.windows[] | select(.app_id == "org.mozilla.firefox") | .id'); do
+for id in $(cajon state --json | jq '.windows[] | select(.app_id == "org.mozilla.firefox") | .id'); do
   cajon send web --window "$id"
 done
 ```
@@ -256,7 +256,7 @@ done
 ### Empty a workspace into another one
 
 ```bash
-for id in $(cajon state | jq '.windows[] | select(.workspace == "2") | .id'); do
+for id in $(cajon state --json | jq '.windows[] | select(.workspace == "2") | .id'); do
   cajon send 1 --window "$id"
 done
 ```
@@ -264,7 +264,7 @@ done
 ### See what is in each workspace
 
 ```bash
-cajon state | jq -r '.windows | group_by(.workspace)[] | "\(.[0].workspace): \(map(.app) | unique | join(", "))"'
+cajon state --json | jq -r '.windows | group_by(.workspace)[] | "\(.[0].workspace): \(map(.app) | unique | join(", "))"'
 ```
 
 ```text
@@ -278,7 +278,7 @@ web: Firefox, Safari
 `cajon events` prints one line for each change, without asking again and again:
 
 ```bash
-cajon events | jq --unbuffered -r .active | while read -r workspace; do
+cajon events --json | jq --unbuffered -r .active | while read -r workspace; do
   echo "Now in $workspace"
 done
 ```
@@ -299,10 +299,14 @@ cajon bind option+m workspace mail
 ### Find out why something moved
 
 ```bash
-cajon events --last 20 | jq -r '"\(.time)  \(.cause)  \(.trigger)  \(.actions | join(", "))"'
+cajon events --last 20
 ```
 
-`cause` says who asked: `shortcut`, `client` for a command, `macos` for the Dock, an app, or a display, and `manager` for cajon itself.
+```text
+2026-12-29 18:04:11  shortcut  option+4  (workspace 4, 21.4 ms)  park 1159, restore 6011
+```
+
+After the time comes who asked: `shortcut`, `client` for a command, `macos` for the Dock, an app, or a display, and `manager` for cajon itself.
 
 ## Coming from another window manager
 
@@ -337,7 +341,7 @@ If you want tiling, use one of the others. cajon does not plan to add it.
 Start here. It checks everything that cajon knows can fail, and says how to fix it:
 
 ```bash
-cajon doctor | jq
+cajon doctor
 ```
 
 | What you see | What to do |
@@ -347,7 +351,8 @@ cajon doctor | jq
 | A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |
 | A shortcut no longer types a character | [Remove it](#change-the-shortcuts), or use other modifiers |
 | A rule does nothing | Check the ID with `cajon state`. The rule applies only to windows that open after you add it |
-| `not_running` | Run `open -a cajon` |
-| Your changes disappear after a restart | A Nix module or `--settings` owns the settings. `cajon settings` then says `"persistent":false` |
+| A command says that cajon is not running | Run `open -a cajon` |
+| You forgot how to write a command | Add `--help`, for example `cajon bind --help` |
+| Your changes disappear after a restart | A Nix module or `--settings` owns the settings. `cajon settings` then says so |
 
 [Install cajon](install.md#problems) covers the permission. To report a bug, open an issue in the [repository](https://github.com/anntnzrb/cajon/issues) with the output of `cajon doctor` and `cajon events --last 20 --debug`. The events have no window titles. They do show the names of your workspaces and the IDs of the apps that you open, so read them first.

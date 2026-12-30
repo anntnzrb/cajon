@@ -125,7 +125,7 @@ Then check it:
 cajon doctor
 ```
 
-`"ok": true` means that it is ready. The menu bar shows the active workspace.
+`cajon works` means that it is ready. The menu bar shows the active workspace.
 
 ## Create a signing certificate
 

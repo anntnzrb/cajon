@@ -33,7 +33,7 @@ A rule has the ID of an app and the name of a workspace.
 | App | The bundle ID, such as `org.mozilla.firefox`. Letters, digits, dots, hyphens, and underscores. Capital letters make no difference |
 | Workspace | 1 to 32 lowercase letters, digits, or hyphens. It does not start with a hyphen, and is not `previous` |
 
-`cajon state` shows the ID of each open app as `app_id`. Each app has at most one rule. [The manual](manual.md#send-apps-to-a-workspace-by-themselves) explains when a rule applies.
+`cajon state` shows the ID of each open app. Each app has at most one rule. [The manual](manual.md#send-apps-to-a-workspace-by-themselves) explains when a rule applies.
 
 ## Shortcuts
 
@@ -74,7 +74,7 @@ The commands save everything in one JSON file:
 The file does not exist until you change something. To create it from what you have now:
 
 ```bash
-cajon settings | jq '{rules, shortcuts}' > /tmp/cajon-settings.json
+cajon settings --json | jq '{rules, shortcuts}' > /tmp/cajon-settings.json
 mv /tmp/cajon-settings.json ~/Library/"Application Support"/cajon/settings.json
 ```
 
@@ -217,7 +217,7 @@ One key without modifiers. Turn on **Use F1, F2, etc. keys as standard function 
 | A mistake | Skips the entry | Does not start |
 | `cajon rule` and `cajon bind` | Saved | Work until the next restart |
 
-`cajon settings` shows `"persistent":false` while such a file is in use, and cajon ignores `settings.json`. For example, this adds a shortcut and removes a standard one:
+`cajon settings` says so while such a file is in use, and cajon ignores `settings.json`. For example, this adds a shortcut and removes a standard one:
 
 ```json
 {

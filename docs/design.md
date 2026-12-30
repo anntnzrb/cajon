@@ -12,13 +12,13 @@ CajonClient ---- CajonProtocol ---- CajonMac ---- macOS
                                      old state -> new state + actions
 ```
 
-The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says.
+The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says.
 
 | Target | Contents |
 | --- | --- |
 | `CajonCore` | Workspaces, windows, rules, commands, and geometry. It imports nothing, so its tests need no display |
 | `CajonProtocol` | What both sides share: requests, replies, events, HTTP, JSON, the list of commands with their help, the OpenAPI description, the version, and the address of the socket |
-| `CajonClient` | Sends a request, prints the reply, and gives the exit status. It also has the guide |
+| `CajonClient` | Sends a request, prints the reply as text or as JSON, explains a mistake, and gives the exit status. It also has the guide |
 | `CajonMac` | The server: the manager, Accessibility, shortcuts, menu bar, clients, and files |
 | `MacPrivate` | The declaration of the only private call, `_AXUIElementGetWindow`, which gives a window its number |
 | `cajon` | The entry point. It starts the server or the client |

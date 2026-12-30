@@ -6,7 +6,7 @@ Workspaces for macOS, in the style of dwm and i3, without tiling. Each window li
 
 - Press Option + 1 to go to workspace 1, and Option + Shift + 1 to send a window there.
 - Send apps to their workspace when they open.
-- Control everything from the command line, and follow every change as JSON.
+- Control everything from the command line, and follow every change. Add `--json` for scripts and agents.
 - Keep every window, even when the program crashes.
 
 It never moves or resizes a window that is on screen. It does not use the native Spaces of macOS, and it does not need System Integrity Protection turned off.
