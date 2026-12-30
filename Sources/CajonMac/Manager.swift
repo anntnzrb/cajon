@@ -36,6 +36,7 @@ final class Manager {
         var isTrusted: () -> Bool
         var otherManager: () -> String?
         var isLocked: () -> Bool
+        var keyboardLayout: () -> String?
         /// Moves the keyboard away when the active workspace is empty.
         var leaveFocus: () -> Void
     }
@@ -1371,6 +1372,7 @@ final class Manager {
             started: started, settings: settingsReport(), diagnosis: diagnose(),
             state: standby == nil ? report(hasTitles: false) : nil,
             facts: [
+                ("Keyboard layout", environment.keyboardLayout() ?? "unknown"),
                 ("Permission", environment.isTrusted() ? "yes" : "no"),
                 ("Other window manager", environment.otherManager() ?? "none"),
                 ("Screen is locked", environment.isLocked() ? "yes" : "no"),

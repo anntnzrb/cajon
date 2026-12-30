@@ -388,6 +388,7 @@ extension Manager.Environment {
             isTrusted: { AXIsProcessTrusted() },
             otherManager: System.otherManager,
             isLocked: System.isLocked,
+            keyboardLayout: System.keyboardLayout,
             leaveFocus: {
                 NSRunningApplication.runningApplications(
                     withBundleIdentifier: "com.apple.finder"

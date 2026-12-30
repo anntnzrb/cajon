@@ -30,7 +30,6 @@ struct Diagnostics {
                 ("Now", Date.now.ISO8601Format()),
                 ("macOS", system.operatingSystemVersionString),
                 ("Mac", "\(System.model()), \(system.activeProcessorCount) cores"),
-                ("Keyboard layout", System.keyboardLayout() ?? "unknown"),
                 (
                     "Displays have separate Spaces",
                     NSScreen.screensHaveSeparateSpaces ? "yes" : "no"
@@ -145,7 +144,8 @@ extension System {
         return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
     }
 
-    /// Such as `com.apple.keylayout.US`.
+    /// Such as `com.apple.keylayout.US`. Without a desktop session this can wait forever, because
+    /// macOS asks its clipboard for it.
     static func keyboardLayout() -> String? {
         guard let source = unsafe TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
             // Swift 6 refuses the constant for this key, because it is a mutable global.

@@ -302,6 +302,7 @@
             expect(titles.contains("Update Available: 9.9.9"), "\(titles)")
             expect(titles.contains("Version \(Installation.version)"), "\(titles)")
             expect(titles.contains("Copy Diagnostics"), "\(titles)")
+            expect(manager.diagnostics().contains("- Keyboard layout: com.apple."))
             manager.stop()
         }
 
@@ -913,7 +914,7 @@
                     shortcuts: [:]),
                 applications: { [app] }, frontmost: frontmost,
                 isTrusted: isTrusted, otherManager: otherManager, isLocked: isLocked,
-                leaveFocus: {})
+                keyboardLayout: System.keyboardLayout, leaveFocus: {})
         }
 
         private func id(_ index: Int) -> UInt32 { UInt32(windows[index].windowNumber) }

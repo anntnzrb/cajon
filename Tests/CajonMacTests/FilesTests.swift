@@ -50,7 +50,8 @@ final class FilesTests {
         let manager = Manager(
             environment: .init(
                 storage: storage, settings: .standard, applications: { [] }, frontmost: { nil },
-                isTrusted: { false }, otherManager: { nil }, isLocked: { false }, leaveFocus: {}))
+                isTrusted: { false }, otherManager: { nil }, isLocked: { false },
+                keyboardLayout: { "test layout" }, leaveFocus: {}))
         manager.start()
         return manager
     }
@@ -164,6 +165,7 @@ final class FilesTests {
         ] {
             #expect(text.contains("## \(part)\n"), "\(part)")
         }
+        #expect(text.contains("- Keyboard layout: test layout\n"))
         #expect(!text.contains(URL.homeDirectory.path))
         // The newest changes matter most.
         #expect(text.contains("\"seq\":\(journal.nextNumber - 1)"))
