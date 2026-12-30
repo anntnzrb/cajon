@@ -61,6 +61,8 @@ If you enable both, the build stops. Both add the `cajon` command and have the s
 | `services.cajon.signingIdentity` | `"cajon"` | Use another certificate |
 | `services.cajon.rules` | `{ }` | Choose the workspace for the new windows of an app |
 | `services.cajon.shortcuts` | `{ }` | Add, change, or remove shortcuts |
+| `services.cajon.init` | `null` | Start [a program](configuration.md#init) with cajon |
+| `services.cajon.checkForUpdates` | `true` | [Ask GitHub once a day](configuration.md#updates) for a newer version, and say so in the menu |
 
 #### Rules and shortcuts
 
@@ -74,16 +76,28 @@ services.cajon = {
   shortcuts = {
     "option+b" = "workspace web";
     "option+shift+b" = "send web";
+    "option+return" = "run ~/bin/my-script";
     "option+tab" = null;
   };
 };
 ```
 
-They add to the standard shortcuts, and `null` removes one. A mistake stops the build. `cajon state` shows the ID of each app, and `cajon guide` lists the keys.
+They add to the standard shortcuts, and `null` removes one. `"run <line>"` starts a program in your home folder with `/bin/sh -c`, and cajon never waits for it. A mistake stops the build. `cajon state` shows the ID of each app, and `cajon guide` lists the keys.
 
-When you set one of them, Nix owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart or `cajon reload`, so you can try something before you write it down.
+When you set one of them, the module owns the settings. `cajon rule` and `cajon bind` still work, but only until the next restart or `cajon reload`, so you can try something before you write it down.
 
-The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login.
+The module keeps a signed copy in `~/Applications/cajon.app`, and starts it at login. With Home Manager, `settings.json` and `init` are in `~/.config/cajon` or your `xdg.configHome`, and a change applies without a restart. nix-darwin has no files in your home folder, so its module gives cajon the ones in the Nix store.
+
+#### Init
+
+```nix
+services.cajon.init = ''
+  #!/bin/sh
+  cajon rule org.mozilla.firefox web
+'';
+```
+
+The first line chooses the language. [Configuration](configuration.md#init) explains what `init` can do.
 
 ## nix run
 
@@ -109,7 +123,7 @@ This runs cajon until you press Control + C, and then returns every window:
 nix run github:anntnzrb/cajon -- run
 ```
 
-macOS ties the permission to the terminal here, so every program in that terminal can control windows while it is allowed. The settings and the log of changes stay in `~/Library/Application Support/cajon`.
+macOS ties the permission to the terminal here, so every program in that terminal can control windows while it is allowed. The settings stay in `~/.config/cajon`, and the state and the journal stay in `~/Library/Application Support/cajon`.
 
 ## Allow it to control windows
 

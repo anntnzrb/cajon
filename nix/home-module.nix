@@ -24,10 +24,30 @@ in
 
     home.packages = [ cfg.commandPackage ];
 
+    xdg.configFile = lib.mkMerge [
+      (lib.mkIf (cfg.settingsFile != null) {
+        "cajon/settings.json".source = cfg.settingsFile;
+      })
+      (lib.mkIf (cfg.initFile != null) {
+        "cajon/init" = {
+          source = cfg.initFile;
+          executable = true;
+        };
+      })
+    ];
+
+    # `onChange` does not run when a file goes away, for example with the last rule.
+    home.activation.cajonReload = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      # It exits with an error when cajon is not running, and that must not stop the activation.
+      run --silence ${lib.getExe cfg.package} reload || true
+    '';
+
     launchd.agents.cajon = {
       enable = true;
       config = cfg.launchdConfig // {
         ProgramArguments = cfg.arguments;
+        # launchd does not know the XDG_CONFIG_HOME of the shell.
+        EnvironmentVariables.XDG_CONFIG_HOME = config.xdg.configHome;
       };
     };
   };

@@ -8,6 +8,10 @@
 
 let
   cfg = config.services.cajon;
+  settings = {
+    inherit (cfg) rules shortcuts;
+  }
+  // lib.optionalAttrs (!cfg.checkForUpdates) { check_updates = false; };
 in
 {
   options.services.cajon = {
@@ -36,7 +40,8 @@ in
       };
       description = ''
         The workspace for the new windows of each app, by bundle ID. `cajon state` shows the IDs.
-        With a rule or a shortcut here, `cajon rule` and `cajon bind` last until the next restart or `cajon reload`.
+        A rule here belongs to the module, so `cajon rule` lasts only until the next restart or
+        `cajon reload`.
       '';
     };
 
@@ -46,11 +51,37 @@ in
       example = {
         "option+b" = "workspace web";
         "option+shift+b" = "send web";
+        "option+return" = "run ~/bin/my-script";
         "option+tab" = null;
       };
       description = ''
         What each shortcut does, in addition to the standard ones. `null` removes a standard one.
-        `cajon guide` lists the keys.
+        `"run <line>"` starts a program in the home folder with `/bin/sh -c`, without waiting for
+        it. `cajon guide` lists the keys. A shortcut here belongs to the module, so `cajon bind`
+        lasts only until the next restart or `cajon reload`.
+      '';
+    };
+
+    checkForUpdates = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Whether cajon asks GitHub once a day whether there is a newer version, and only says so in
+        the menu. With Nix, updates come from the flake, so this matters less. `false` turns off
+        the daily question to GitHub.
+      '';
+    };
+
+    init = lib.mkOption {
+      type = lib.types.nullOr lib.types.lines;
+      default = null;
+      example = ''
+        #!/bin/sh
+        cajon rule org.mozilla.firefox web
+      '';
+      description = ''
+        The text of a program that cajon starts when it begins to manage windows and on
+        `cajon reload`. Include its first line, such as `#!/bin/sh`. `cajon` is on its PATH.
       '';
     };
 
@@ -58,7 +89,14 @@ in
       type = lib.types.nullOr lib.types.package;
       internal = true;
       readOnly = true;
-      description = "The checked rules and shortcuts, or null when there are none.";
+      description = "The checked settings, or null when nothing is set.";
+    };
+
+    initFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      internal = true;
+      readOnly = true;
+      description = "The program `init`, or null when there is none.";
     };
 
     commandPackage = lib.mkOption {
@@ -79,7 +117,7 @@ in
       type = lib.types.listOf lib.types.str;
       internal = true;
       readOnly = true;
-      description = "The command of the launchd agent.";
+      description = "The arguments that both modules pass to agent.sh before those of cajon run.";
     };
   };
 
@@ -89,24 +127,24 @@ in
       ln -s ${lib.getExe cfg.package} "$out/bin/cajon"
     '';
     settingsFile =
-      if cfg.rules == { } && cfg.shortcuts == { } then
+      if cfg.rules == { } && cfg.shortcuts == { } && cfg.checkForUpdates then
         null
       else
         pkgs.runCommand "cajon-settings.json"
           {
-            settings = builtins.toJSON { inherit (cfg) rules shortcuts; };
+            settings = builtins.toJSON settings;
             passAsFile = [ "settings" ];
           }
           ''
             ${lib.getExe cfg.package} check-settings "$settingsPath"
             cp "$settingsPath" "$out"
           '';
+    initFile = if cfg.init == null then null else pkgs.writeScript "cajon-init" cfg.init;
     arguments = [
       "${../scripts}/agent.sh"
       "${cfg.package}/Applications/cajon.app"
       cfg.signingIdentity
-    ]
-    ++ lib.optional (cfg.settingsFile != null) "${cfg.settingsFile}";
+    ];
     launchdConfig = {
       RunAtLoad = true;
       # It exits with success when it is told to quit.
