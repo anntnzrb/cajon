@@ -45,6 +45,11 @@ runCommand "cajon-documentation"
       echo "error: write cajon in lowercase" >&2
       failed=1
     fi
+    # A link to an old commit keeps alive what the repository no longer has.
+    if grep -rnE 'anntnzrb/cajon/(blob|tree|commit)/[0-9a-f]{7,}' README.md AGENTS.md docs; then
+      echo "error: link to what the repository has now" >&2
+      failed=1
+    fi
     lychee --offline --include-fragments --no-progress README.md AGENTS.md 'docs/**/*.md' || failed=1
     [ "$failed" = 0 ]
     touch "$out"
