@@ -468,9 +468,14 @@
             expect(display(1) == 0, "\(position(1))")
             try manager.run("workspace 1")
             try await disconnect(manager)
+            // macOS puts it back by itself, and can make it a point smaller.
             let after = System.windowFrames()[WindowID(rawValue: id(0))]
-            expect(
-                after == before, "\(String(describing: after)), not \(String(describing: before))")
+            if let after, let before {
+                expect(after.isAt(before), "\(after), not \(before)")
+                expect(!System.layout().isTooSmall(after, for: before), "\(after), not \(before)")
+            } else {
+                expect(false, "the window is gone")
+            }
             expect(isReachable(2) && !isReachable(1))
             manager.stop()
         }
