@@ -927,6 +927,20 @@ final class Manager {
             alarm(Self.workLimit)
             restore(id)
         }
+        // A display can be gone, and its windows not back yet.
+        let displays = System.layout().frames
+        let actual = System.windowFrames()
+        for (id, window) in tracked
+        where state.isVisible(id) && !parked.contains(id)
+            && actual[id]?.isReachable(on: displays) == false
+        {
+            guard let app = apps[window.pid], let frame = frame(of: id, window.element, app) else {
+                continue
+            }
+            _ = call("move", app, window: id) {
+                try window.element.move(to: frame.reachable(on: displays))
+            }
+        }
     }
 
     // MARK: - Calls and work
