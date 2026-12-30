@@ -38,3 +38,12 @@ Checked in source:
 - **Amethyst writes frames on the main thread** (`ReflowOperation.swift`, `DispatchQueue.main.sync`), and no timeout is set in its own source. One hung app can block it. Avoid.
 
 Reported by the scout, not checked: yabai needs partly disabled SIP to create native Spaces or switch to them reliably. This is another reason not to build on native Spaces.
+
+## The permission from macOS 27.3
+Apple documents this in the [release notes](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes), a [support article](https://support.apple.com/en-us/149699), and the header `AXUIElement.h`.
+
+- For apps like cajon, the permission is called **System & App Protection Override**.
+- The user can allow control of only some apps, or ask every time.
+- `AXIsProcessTrusted()` can return true when only one app is allowed, so the answer must not be cached.
+- macOS shows an indicator while an app controls another.
+- Permissions from before 27.3 stay in effect.

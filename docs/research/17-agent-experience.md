@@ -66,7 +66,7 @@ Both were tested:
 Also turn warnings into errors. For what no compiler catches, use tests that compare random commands with fixed rules, such as "no window is ever lost".
 
 ## Limits
-- Swift was checked with `-typecheck`, which misses some data-race errors. Its score may be low. See [18-swift-skill.md](18-swift-skill.md).
+- Swift was checked with `-typecheck`, which misses some data-race errors. A planted data race passed `-typecheck` and failed `-emit-sil`, so its score of 7 may be low.
 - One program, written once per language by one agent that knew Swift and Rust before and Blood only from its guides. The number of attempts partly measures that, which is also a real cost for any agent today.
 - The CPU figures mix language, JSON library, output buffering and build settings. Swift and Rust were built for small size, Blood with its defaults. They do not rank the languages in general.
 - Tokens were counted with `o200k_base`, not with Claude's tokenizer.
