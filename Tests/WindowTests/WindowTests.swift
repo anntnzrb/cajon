@@ -876,7 +876,7 @@
 
         func aSlowAppHoldsUpASwitchOnlyForAMoment() async throws {
             for window in windows { window.close() }
-            let slow = (0..<6).map { index in
+            let slow = (0..<8).map { index in
                 let window = StuckWindow(
                     contentRect: NSRect(x: 100 + 60 * index, y: 200, width: 300, height: 180),
                     styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -893,14 +893,17 @@
             let entry = manager.journal.entries.last { $0.trigger == "workspace 2" }
             let results = entry?.calls?.map(\.result) ?? []
             expect(results.contains("over_limit"), "\(results)")
-            // Without the limit, six windows take at least 1200 ms.
-            expect((500..<1_100).contains(entry?.ms ?? 0), "\(entry?.ms ?? 0) ms")
+            // Without the limit, eight windows take at least 1600 ms.
+            expect((500..<1_500).contains(entry?.ms ?? 0), "\(entry?.ms ?? 0) ms")
             expect(windows.indices.contains(where: isReachable))
             // The rest follows by itself.
             try await settle(seconds: 5)
             expect(!windows.indices.contains(where: isReachable))
             // A quit has no later, so it waits for every window.
             try manager.run("workspace 1")
+            let calls = manager.journal.entries.last { $0.trigger == "workspace 1" }?.calls ?? []
+            expect(calls.contains { $0.result == "over_limit" })
+            expect(calls.contains { $0.call == "frontmost" && $0.result == "ok" }, "no keyboard")
             manager.stop()
             try await settle()
             expect(frames() == before, "\(frames()), not \(before)")

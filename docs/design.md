@@ -120,7 +120,7 @@ macOS reports a display change several times and moves windows during it. cajon 
 | macOS did not report a change | Everything is read again after a wake, an unlock, or a display change |
 | macOS shows a parked window, or leaves a visible one in the corner | Corrected after the display change |
 | An app does not answer a call in 250 ms | It is left alone for 1 second, then longer each time, up to 30 |
-| An app answers, but takes more than 500 ms of one switch | The switch continues without the rest of its windows, and the app is left alone for 1 second. Then its windows follow. A call that started before the limit still finishes |
+| An app answers, but takes more than 500 ms of one switch | The switch continues without the rest of its windows, and the app is left alone for 1 second. Then its windows follow. The window that gets the keyboard gets it anyway. A call that started before the limit still finishes |
 | macOS does not allow control of an app | Its windows are left alone, and `doctor` lists it |
 | The program crashes or is killed | `launchd` starts it again. The file says where each parked window returns to |
 | The program freezes for 10 seconds | An alarm ends it, and `launchd` starts it again |

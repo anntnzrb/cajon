@@ -50,6 +50,8 @@ final class Manager {
         var pause = Duration.zero
         /// How long the calls of the current switch took.
         var spent = Duration.zero
+        /// The current switch continued without the rest of its windows.
+        var isOverLimit = false
         /// macOS does not let the manager control this app.
         var isDenied = false
 
@@ -826,7 +828,13 @@ final class Manager {
     private func carryOut(_ actions: [Action]) {
         guard !actions.isEmpty, !isReading else { return }
         isSwitching = true
-        defer { isSwitching = false }
+        defer {
+            isSwitching = false
+            for app in apps.values where app.isOverLimit {
+                app.isOverLimit = false
+                pause(app)
+            }
+        }
         var leaving: [WindowID] = []
         var moving: [WindowID] = []
         var isKeyboardSafe = state.focused != nil
@@ -867,6 +875,10 @@ final class Manager {
     private func focus(_ id: WindowID) -> Bool {
         guard let window = tracked[id], let app = apps[window.pid] else { return false }
         delayParkedFocus()
+        // A slow app gets the keyboard anyway, because nothing gives it later.
+        let isLimited = isSwitching
+        isSwitching = false
+        defer { isSwitching = isLimited }
         _ = call("main", app, window: id) { try window.element.makeMain() }
         _ = call("raise", app, window: id) { try window.element.raise() }
         return call("frontmost", app, window: id) { try app.element.makeFrontmost() } != nil
@@ -1089,7 +1101,7 @@ final class Manager {
                 CallRecord(
                     call: name, window: window?.rawValue, pid: app.info.pid, result: "over_limit",
                     ms: 0))
-            pause(app)
+            app.isOverLimit = true
             return nil
         }
         let start = clock.now
