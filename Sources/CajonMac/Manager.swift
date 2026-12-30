@@ -1135,9 +1135,20 @@ final class Manager {
 
     /// The windows by workspace. In each one, the most recently used first.
     func menuWindows() -> [(workspace: String, windows: [(id: WindowID, title: String)])] {
-        Set(state.windows.values.map(\.workspace)).sorted().map { workspace in
+        // Frozen apps must not keep the menu closed.
+        let end = clock.now + .milliseconds(500)
+        return Set(state.windows.values.map(\.workspace)).sorted().map { workspace in
             let ids = state.focusOrder.filter { state.windows[$0]?.workspace == workspace }
-            return (workspace.name, ids.map { (id: $0, title: menuTitle(of: $0)) })
+            return (
+                workspace.name,
+                ids.map { id in
+                    (
+                        id: id,
+                        title: clock.now < end
+                            ? menuTitle(of: id) : appName(of: id) ?? "Unknown app"
+                    )
+                }
+            )
         }
     }
 
