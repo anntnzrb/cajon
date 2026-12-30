@@ -38,7 +38,7 @@ A change goes through these steps, all on the main thread:
 3. `Manager` carries out the actions through the Accessibility API, saves the state, and records the change in the journal.
 4. `Runner` updates the menu bar and sends the journal entry to the clients that follow `events`.
 
-Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`.
+Which window goes where belongs in `CajonCore`, with a test in `CajonCoreTests`. How macOS does it belongs in `CajonMac`, with a test in `window-tests`. A test that draws something belongs there too. Nix runs the other tests without a desktop session, where AppKit can wait forever.
 
 For a new command, start with a case in `CommandName` in the protocol. The compiler and the tests then ask for the rest, except its behavior in `State` and `Runner.answer`.
 

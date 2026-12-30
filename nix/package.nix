@@ -51,6 +51,11 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
       echo "error: CajonCore must not import anything" >&2
       exit 1
     fi
+    # This build has no desktop session, where AppKit can wait forever for the clipboard.
+    if grep -rnwE 'import (AppKit|SwiftUI)' Tests/Cajon*; then
+      echo "error: a test that needs AppKit belongs in Tests/WindowTests" >&2
+      exit 1
+    fi
     swift-format lint --strict --recursive Bench Sources Tests Package.swift
   '';
 
