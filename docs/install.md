@@ -134,7 +134,9 @@ Only the ways with Nix need one. macOS ties the permission to control windows to
 1. Open **Keychain Access**.
 2. Choose **Keychain Access > Certificate Assistant > Create a Certificate**.
 3. Enter the name `cajon`. Choose **Self-Signed Root** as the identity type and **Code Signing** as the certificate type.
-4. Choose **Create**.
+4. Turn on **Let me override defaults**, and choose **Continue**.
+5. Enter `7300` as the validity period in days, which is 20 years. The default is one year, and a new certificate means that you have to allow cajon again.
+6. Keep the other defaults until the certificate is created.
 
 ## Update
 
