@@ -62,6 +62,7 @@ A change is finished when the program, the help, the guide, and the documents sa
    | A time, a limit, a file, or a use of the network | `docs/design.md`, `docs/configuration.md` |
    | Rules, shortcuts, or `settings.json` | `docs/configuration.md`, `docs/install.md`, `nix/module.nix` |
    | Installing, signing, or removing | `docs/install.md`, `docs/release.md`, `packaging/cajon.rb`, `scripts/uninstall.sh` |
+   | A call to macOS, or what works on which macOS | `docs/macos-updates.md` |
    | The status or the requirements | `README.md`, `docs/install.md` |
 
 3. Delete what the change replaces: code, tests, options, and text.
@@ -82,6 +83,10 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 - A command prints text for people, and `--json` prints the stable reply for programs. Read JSON in every script, workflow, and example with a pipe.
 - An error goes to standard error, names the wrong word, and says what to do. Add the words to `Mistake.swift`.
 - `docs/` says what is true now. Record a decision in `docs/decisions/`, and correct or delete the ones that it changes, as its README says. Do not link to an old commit of this repository, or name something that is gone. Only `docs/research/` is history: each page has its date, and nobody updates it.
+
+## When macOS changes
+
+Follow `docs/macos-updates.md` when a new macOS or a beta comes out, for an issue with the label `macos`, or when someone says that an update broke cajon.
 
 ## The user's Mac
 

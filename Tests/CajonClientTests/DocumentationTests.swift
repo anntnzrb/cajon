@@ -143,6 +143,41 @@ struct DocumentationTests {
         }
     }
 
+    /// An agent looks here for the call that a new macOS broke.
+    @Test func everyCallToMacOSIsListed() throws {
+        let page = try Self.text("docs/macos-updates.md")
+        let calls =
+            /\b(?:_?(?:AX|CG|TIS)[A-Z][A-Za-z]+|proc_[a-z]+|responsibility_\w+|IsSecure\w+|RegisterEventHotKey|InstallEventHandler)(?=\()/
+        let names = /"((?:AX|CGS|kCGS|NSScreen|com\.apple\.Win)\w+)"/
+        // These only make a value, and the option is a part of the call that is listed.
+        let values: Set = ["CGPoint", "CGRect", "CGSize", "AXTrustedCheckOptionPrompt"]
+        var found: Set<String> = []
+        for folder in ["Sources/CajonMac", "Sources/MacPrivate"] {
+            for file in try FileManager.default.subpathsOfDirectory(
+                atPath: Self.file(folder).path)
+            where file.hasSuffix(".swift") || file.hasSuffix(".c") {
+                let code = try Self.text("\(folder)/\(file)")
+                found.formUnion(code.matches(of: calls).map { String($0.output) })
+                found.formUnion(code.matches(of: names).map { String($0.1) })
+            }
+        }
+        #expect(found.count > 20)
+        for name in found.subtracting(values).sorted() {
+            #expect(page.contains("`\(name)`"), "docs/macos-updates.md lacks \(name)")
+        }
+    }
+
+    /// The other way around, for the tests that the page names.
+    @Test func everyNamedWindowTestExists() throws {
+        let tests = try Self.text("Tests/WindowTests/WindowTests.swift")
+        let row = /Tests?: ((?:`\w+`(?:, )?)+)/
+        let named = try Self.text("docs/macos-updates.md").matches(of: row)
+        #expect(!named.isEmpty)
+        for name in named.flatMap({ $0.1.matches(of: /\w+/) }) {
+            #expect(tests.contains("func \(name.output)("), "\(name.output)")
+        }
+    }
+
     private static func settingsFiles() throws -> [String] {
         try blocks("json", in: "docs/configuration.md")
     }

@@ -84,6 +84,7 @@ nix flake check               # what CI runs
 
 - [docs/design.md](docs/design.md) explains how it works.
 - [docs/release.md](docs/release.md) explains how to publish a version.
+- [docs/macos-updates.md](docs/macos-updates.md) explains what to do when a new macOS comes out, or when one broke cajon.
 - [docs/benchmark.md](docs/benchmark.md) compares it with other window managers.
 - [docs/decisions/](docs/decisions/) records why it is this way.
 - [docs/research/](docs/research/README.md) holds the notes from before the first line of code.

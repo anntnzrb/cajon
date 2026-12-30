@@ -1,0 +1,30 @@
+name: macOS
+
+on:
+  schedule:
+    # Not at the start of an hour, when GitHub drops some runs.
+    - cron: "23 14 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: macos
+
+jobs:
+  watch:
+    name: open an issue for each new macOS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare Apple's releases with the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/watch-macos.sh

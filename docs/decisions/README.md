@@ -22,3 +22,4 @@ The [research](../research/README.md) has the notes and the measurements behind 
 - [Keep the settings in one file of the person](0019-keep-the-settings-in-one-file-of-the-person.md)
 - [Run programs instead of a configuration language](0020-run-programs-instead-of-a-language.md)
 - [Publish each new version by itself](0021-publish-each-new-version.md)
+- [Watch for each new macOS](0022-watch-for-each-new-macos.md)
