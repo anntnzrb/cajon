@@ -588,6 +588,9 @@ final class Manager {
                 id, appID: app.info.bundleID, in: known,
                 on: frame.flatMap { layout.display(under: $0) }), rules: settings.rules)
         if !state.isVisible(id) { sentByRule[id] = clock.now + .seconds(2) }
+        // While cajon starts, nothing moves yet. A window with a workspace from the last run stays
+        // on its display, because only a person can have put it there.
+        if known == nil, actions.contains(.move(id)) { unplaced.insert(id) }
         return actions
     }
 
