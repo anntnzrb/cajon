@@ -33,22 +33,30 @@ fi
 
 gh label create macos --force --color 1d76db \
   --description "A new macOS version to test" >/dev/null
-while read -r version build kind; do
+# GitHub lists a new issue only after some seconds, so read the list once and visit each version once.
+issues="$(gh issue list --label macos --state all --limit 500 --json number,title,state,body,comments)"
+versions="$(cut -d ' ' -f 1 <<<"$waiting" | sort -u -V)"
+for version in $versions; do
   title="macOS $version"
   issue="$(jq --compact-output --arg title "$title" \
     'map(select(.title == $title)) | min_by(.number) // empty' <<<"$issues")"
+  known="$(jq --raw-output '.body, .comments[].body' <<<"$issue")"
+  news="$(while read -r other build kind; do
+    if [ "$other" = "$version" ] && [[ "$known" != *"\`$build\`"* ]]; then
+      echo "\`$build\` is out: macOS $version${kind:+ $kind}."
+    fi
+  done <<<"$waiting")"
   if [ -z "$issue" ]; then
     notes="macos-$(cut -d. -f1,2 <<<"$version" | tr . _)-release-notes"
-    gh issue create --title "$title" --label macos --assignee "$GITHUB_REPOSITORY_OWNER" --body "$line
+    gh issue create --title "$title" --label macos --assignee "$GITHUB_REPOSITORY_OWNER" --body "$news
 
 Follow [the guide for a new macOS]($guide). It says how to test this version, where Apple describes the changes, and how to correct cajon.
 
 [Release notes](https://developer.apple.com/documentation/macos-release-notes/$notes)"
-  elif ! jq --exit-status --arg build "\`$build\`" \
-    '[.body, .comments[].body] | any(contains($build))' <<<"$issue" >/dev/null; then
+  elif [ -n "$news" ]; then
     number="$(jq .number <<<"$issue")"
     # A version that worked as a beta can break in the next build.
     if [ "$(jq --raw-output .state <<<"$issue")" = CLOSED ]; then gh issue reopen "$number"; fi
-    gh issue comment "$number" --body "$line"
+    gh issue comment "$number" --body "$news"
   fi
-done <<<"$waiting"
+done
