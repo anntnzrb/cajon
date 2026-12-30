@@ -84,6 +84,12 @@ final class Manager {
     private var places = Places()
     /// The displays for which macOS has finished placing the windows.
     private var settledLayout: Layout?
+    /// Windows that may not be on the display of their workspace yet, or not in the right size.
+    ///
+    /// Any other visible window on a different display was dragged there by a person.
+    private var unplaced: Set<WindowID> = []
+    /// Apps can still move their windows until then, because the displays changed.
+    private var placingUntil: ContinuousClock.Instant?
     /// Workspaces from the last run, until each window is found.
     private var remembered: [WindowID: SavedState.SavedWindow] = [:]
     private var shortcuts: ShortcutListener?
@@ -208,6 +214,8 @@ final class Manager {
         parked = []
         places = Places()
         settledLayout = nil
+        unplaced = []
+        placingUntil = nil
     }
 
     /// Changes only the starts, so the frames stay for the next run.
@@ -216,6 +224,7 @@ final class Manager {
             environment.storage.load()
             ?? SavedState(
                 bootSession: Storage.bootSession, active: state.active.name, previous: nil,
+                main: nil,
                 windows: [], places: [], unfinishedStarts: [])
         saved.unfinishedStarts = starts
         _ = write(saved)
@@ -238,14 +247,19 @@ final class Manager {
         defer { isReading = false }
         // Window numbers start again after a reboot.
         let saved = saved?.bootSession == Storage.bootSession ? saved : nil
+        let layout = System.layout()
         state = State(
             active: saved.flatMap { Workspace($0.active) } ?? settings.initialWorkspace,
-            previous: saved?.previous.flatMap { Workspace($0) })
+            previous: saved?.previous.flatMap { Workspace($0) },
+            main: saved?.main.flatMap { Workspace($0) }, displays: layout.displays.count)
         remembered = (saved?.windows ?? []).reduce(into: [:]) { windows, window in
             windows[WindowID(rawValue: window.id)] = window
         }
         places = saved?.savedPlaces ?? Places()
-        settledLayout = System.layout()
+        settledLayout = layout
+        // The displays changed while nothing managed the windows.
+        let isChanged = places.layouts.first.map { $0.layout != layout } ?? false
+        unplaced = isChanged ? Set(remembered.keys) : []
         // The core adds windows in the order they are reported, and these are the most recent.
         let order = (saved?.windows ?? []).enumerated().reduce(into: [pid_t: Int]()) {
             order, entry in
@@ -371,16 +385,26 @@ final class Manager {
     /// Reads everything again, because macOS does not report every change.
     func checkEverything(trigger: String) {
         guard standby == nil, canSeeWindows else { return }
-        work(cause: "macos", trigger: trigger) {
+        let layout = System.layout()
+        let isChanged = layout != settledLayout
+        if isChanged {
+            unplaced = Set(tracked.keys)
+            // Longer than the time between the first check and the second one.
+            placingUntil = clock.now + .milliseconds(2_500)
+        }
+        // A display change is worth a line in the journal, also when no window moves.
+        work(cause: "macos", trigger: trigger, isReported: isChanged) {
             // macOS moved the windows, so earlier corrections say nothing about the apps.
             for id in tracked.keys { tracked[id]?.corrections = 0 }
             for info in environment.applications() {
                 alarm(Self.workLimit)
                 add(info)
             }
+            carryOut(state.handle(.displaysChanged(layout.displays.count), rules: settings.rules))
             carryOut(focusChange())
             settle()
-            settledLayout = System.layout()
+            settledLayout = layout
+            return "ok"
         }
     }
 
@@ -485,9 +509,13 @@ final class Manager {
             let parent = state.focusOrder.first { tracked[$0]?.pid == app.info.pid && $0 != id }
             known = parent.flatMap { state.windows[$0]?.workspace }
         }
+        let layout = System.layout()
+        let frame = layout.displays.count > 1 ? frame(of: id, element, app) : nil
         let actions = state.handle(
-            .opened(id, appID: app.info.bundleID, in: known), rules: settings.rules)
-        if !actions.isEmpty { sentByRule[id] = clock.now + .seconds(2) }
+            .opened(
+                id, appID: app.info.bundleID, in: known,
+                on: frame.flatMap { layout.display(under: $0) }), rules: settings.rules)
+        if !state.isVisible(id) { sentByRule[id] = clock.now + .seconds(2) }
         return actions
     }
 
@@ -536,6 +564,7 @@ final class Manager {
     private func forget(_ id: WindowID) {
         tracked[id] = nil
         parked.remove(id)
+        unplaced.remove(id)
         places.forget(id)
         sentByRule[id] = nil
         // macOS can now focus another window of the same app, in another workspace.
@@ -558,7 +587,9 @@ final class Manager {
             environment.leaveFocus()
             return []
         }
-        if isParked, !ignoringDelay, let end = ignoresParkedFocusUntil, clock.now < end {
+        // A window on another display can also have had the keyboard before the change.
+        let isAway = window.workspace != state.active && !window.isSetAside
+        if isAway, !ignoringDelay, let end = ignoresParkedFocusUntil, clock.now < end {
             after(end - clock.now) { $0.appChanged(pid) }
             return []
         }
@@ -573,6 +604,27 @@ final class Manager {
         return window == nil
     }
 
+    /// Finds the windows that a person dragged to another display.
+    private func followDrags() {
+        let layout = System.layout()
+        guard standby == nil, !isReading, layout.displays.count > 1, layout == settledLayout,
+            !isPlacing
+        else { return }
+        let actual = System.windowFrames()
+        for id in state.focusOrder
+        where state.isVisible(id) && !parked.contains(id) && !unplaced.contains(id) {
+            guard let display = actual[id].flatMap({ layout.display(under: $0) }),
+                let window = state.windows[id], display != state.display(of: window.workspace)
+            else { continue }
+            _ = state.handle(.dragged(id, to: display), rules: settings.rules)
+            if let workspace = state.windows[id]?.workspace {
+                moves.append("assign \(id.rawValue) \(workspace.name)")
+            }
+        }
+    }
+
+    private var isPlacing: Bool { placingUntil.map { clock.now < $0 } ?? false }
+
     private func delayParkedFocus() {
         ignoresParkedFocusUntil = clock.now + Self.focusDelay
     }
@@ -582,7 +634,9 @@ final class Manager {
     private func carryOut(_ actions: [Action]) {
         guard !actions.isEmpty, !isReading else { return }
         var leaving: [WindowID] = []
+        var moving: [WindowID] = []
         var isKeyboardSafe = state.focused != nil
+        var isKeyboardReleased = false
         for action in actions {
             switch action {
             case .restore(let id): restore(id)
@@ -590,9 +644,15 @@ final class Manager {
             case .park(let id):
                 // It can be minimized or in fullscreen by now.
                 if state.windows[id]?.isSetAside == false { leaving.append(id) }
+            case .move(let id): moving.append(id)
+            case .releaseKeyboard: isKeyboardReleased = true
             }
         }
-        if !leaving.isEmpty, !isKeyboardSafe {
+        for id in moving {
+            unplaced.insert(id)
+            show(id)
+        }
+        if isKeyboardReleased || !leaving.isEmpty && !isKeyboardSafe {
             // Otherwise the keyboard stays in a window that nobody can see.
             delayParkedFocus()
             environment.leaveFocus()
@@ -618,21 +678,47 @@ final class Manager {
         return call("frontmost", app, window: id) { try app.element.makeFrontmost() } != nil
     }
 
+    /// Moves a window that is on screen to its place, as if it had been parked.
+    private func show(_ id: WindowID) {
+        parked.insert(id)
+        restore(id)
+        if !parked.contains(id) { moves.append("move \(id.rawValue)") }
+    }
+
+    private func frame(of id: WindowID, _ element: Element, _ app: App) -> Frame? {
+        call("frame", app, window: id) { try element.frame() }
+    }
+
+    /// The display of the workspace of a window, by its place in the layout.
+    private func display(of id: WindowID) -> Int {
+        state.windows[id].map { state.display(of: $0.workspace) } ?? 0
+    }
+
+    private func destination(of id: WindowID, in layout: Layout) -> Frame? {
+        places.destination(of: id, in: layout, display: display(of: id))
+    }
+
     private func restore(_ id: WindowID) {
         let layout = System.layout()
         guard parked.contains(id), let window = tracked[id], let app = apps[window.pid],
             // Without a record, the nearest place on screen is better than none.
-            let target = places.destination(of: id, in: layout)
-                ?? call("frame", app, window: id, { try window.element.frame() })?
-                .reachable(on: layout.frames)
+            let target = destination(of: id, in: layout)
+                ?? frame(of: id, window.element, app)?.reachable(on: layout.frames)
         else { return }
+        let display = layout.display(under: target)
+        // Its last place was on another display, so the size can be a different one.
+        if places.frame(of: id, in: layout).map({ layout.display(under: $0) != display }) ?? true {
+            unplaced.insert(id)
+        }
         // The second try is for an app that ignored the first.
         for _ in 0..<2 {
-            _ = call("move", app, window: id) { try window.element.move(to: target) }
-            guard let actual = call("frame", app, window: id, { try window.element.frame() }) else {
-                return
+            if unplaced.contains(id) {
+                _ = call("place", app, window: id) { try window.element.place(at: target) }
+            } else {
+                _ = call("move", app, window: id) { try window.element.move(to: target) }
             }
-            if actual.isAt(target) || actual.isReachable(on: layout.frames) {
+            guard let actual = frame(of: id, window.element, app) else { return }
+            if actual.isAt(target) || display != nil && layout.display(under: actual) == display {
                 parked.remove(id)
                 tracked[id]?.corrections = 0
                 return
@@ -649,7 +735,8 @@ final class Manager {
         for id in ids where !parked.contains(id) {
             guard let window = tracked[id], let app = apps[window.pid] else { continue }
             // Right after a display change, the older place is better than where macOS put it.
-            if layout == settledLayout || places.frame(of: id, in: layout) == nil {
+            let isKnown = destination(of: id, in: layout) != nil
+            if !isKnown || layout == settledLayout && !unplaced.contains(id) {
                 guard let frame = call("frame", app, window: id, { try window.element.frame() })
                 else { continue }
                 places.remember([id: frame.reachable(on: layout.frames)], in: layout)
@@ -674,7 +761,7 @@ final class Manager {
         guard parked.contains(id) else { return nil }
         // Zoom moves its window back when one point stays visible (AeroSpace issue 527).
         let sliver = state.windows[id]?.appID == "us.zoom.xos" ? 0.0 : 1.0
-        return places.destination(of: id, in: layout)?.parked(on: layout.frames, sliver: sliver)
+        return destination(of: id, in: layout)?.parked(on: layout.frames, sliver: sliver)
     }
 
     /// Compares every window with where it must be, and corrects it at most twice.
@@ -685,8 +772,10 @@ final class Manager {
                 !isPaused(app)
             else { continue }
             if state.isVisible(id) {
-                parked.insert(id)
-                restore(id)
+                let isMoved = unplaced.contains(id)
+                show(id)
+                // An app that refuses the size answers every time, so each try counts.
+                if isMoved { tracked[id]?.corrections = window.corrections + 1 }
             } else {
                 tracked[id]?.corrections += 1
                 park([id])
@@ -694,6 +783,12 @@ final class Manager {
         }
         let wrong = Set(misplaced(in: layout))
         for id in tracked.keys where !wrong.contains(id) { tracked[id]?.corrections = 0 }
+        guard !isPlacing else { return }
+        // A window that cannot go to its display stays where it is, with the workspace there.
+        unplaced = unplaced.filter { id in
+            guard state.isVisible(id), let window = tracked[id] else { return false }
+            return wrong.contains(id) && window.corrections < 2
+        }
     }
 
     /// The windows that are not where the state says.
@@ -705,12 +800,21 @@ final class Manager {
             guard let window = state.windows[id], !window.isSetAside, let frame = actual[id] else {
                 return false
             }
-            if window.workspace == state.active {
+            if state.isVisible(id) {
                 return parked.contains(id) || !frame.isReachable(on: displays)
+                    || unplaced.contains(id) && !isPlaced(id, at: frame, in: layout)
             }
             // macOS keeps the height of the title bar on screen, so the exact spot varies.
             return !parked.contains(id) || frame.isReachable(on: displays)
         }
+    }
+
+    /// Whether a visible window is on the display of its workspace, and fills it if it has to.
+    ///
+    /// The exact position is left to macOS.
+    private func isPlaced(_ id: WindowID, at frame: Frame, in layout: Layout) -> Bool {
+        guard layout.display(under: frame) == display(of: id) else { return false }
+        return destination(of: id, in: layout).map { !layout.isTooSmall(frame, for: $0) } ?? true
     }
 
     /// Notes where the visible windows are, for when these displays come back.
@@ -721,7 +825,7 @@ final class Manager {
         guard layout == settledLayout, !layout.displays.isEmpty else { return }
         let actual = System.windowFrames()
         let shown = state.windows.keys.filter {
-            state.isVisible($0) && !parked.contains($0) && state.windows[$0]?.isSetAside == false
+            state.isVisible($0) && !parked.contains($0) && !unplaced.contains($0)
         }
         places.remember(
             shown.reduce(into: [:]) { frames, id in
@@ -805,19 +909,21 @@ final class Manager {
         }
         isWorking = true
         calls = []
+        moves = []
         let before = state
         let parkedBefore = parked
         let placesBefore = places
         let start = clock.now
         alarm(Self.workLimit)
+        followDrags()
         let result = body()
         if standby == nil { rememberPlaces() }
         alarm(0)
         isWorking = false
-        let changed = state != before || parkedBefore != parked
+        let changed = state != before || parkedBefore != parked || !moves.isEmpty
         if changed || places != placesBefore { save() }
         let failed = calls.contains { $0.result != "ok" }
-        if changed || isCommand || failed {
+        if changed || isReported || failed {
             record(
                 cause: cause, trigger: trigger, result: result,
                 ms: (clock.now - start).milliseconds, parkedBefore: parkedBefore)
@@ -831,13 +937,21 @@ final class Manager {
     ) {
         let actions =
             parked.subtracting(parkedBefore).map { "park \($0.rawValue)" }.sorted()
-            + parkedBefore.subtracting(parked).map { "restore \($0.rawValue)" }.sorted()
+            + parkedBefore.subtracting(parked).map { "restore \($0.rawValue)" }.sorted() + moves
         let entry = Entry(
             seq: journal.nextNumber, time: .now, cause: cause, trigger: trigger, result: result,
             ms: ms, active: state.active.name, previous: state.previous?.name,
-            focused: state.focused?.rawValue, actions: actions, calls: calls)
+            focused: state.focused?.rawValue, displays: shownWorkspaces(), actions: actions,
+            calls: calls)
         journal.append(entry)
         onEntry(entry)
+    }
+
+    /// Which display shows which workspace.
+    private func shownWorkspaces() -> [Entry.Shown] {
+        zip(System.layout().displays, state.shown).map {
+            Entry.Shown(id: $0.id, workspace: $1.name)
+        }
     }
 
     private func isPaused(_ app: App) -> Bool {
@@ -867,7 +981,8 @@ final class Manager {
         return write(
             SavedState(
                 bootSession: Storage.bootSession, active: state.active.name,
-                previous: state.previous?.name, windows: windows + remembered.values,
+                previous: state.previous?.name, main: state.shown.first?.name,
+                windows: windows + remembered.values,
                 places: SavedState.layouts(of: places),
                 unfinishedStarts: unfinishedStarts))
     }
@@ -889,33 +1004,46 @@ final class Manager {
 
     // MARK: - Reports
 
-    /// Everything a client can know about the windows.
+    /// Everything a client can know about the windows, the workspaces, and the displays.
     func report() -> StateReport {
         let actual = System.windowFrames()
         let layout = System.layout()
+        let displays = zip(layout.displays, state.shown).enumerated().map { index, pair in
+            StateReport.DisplayReport(
+                id: pair.0.id, name: pair.0.name, main: index == 0, workspace: pair.1.name,
+                frame: WindowFrame(pair.0.frame), usable: WindowFrame(pair.0.usable))
+        }
+        // `nil` for a moment after a display disconnects.
+        func display(of workspace: Workspace) -> String? {
+            let index = state.display(of: workspace)
+            return displays.indices.contains(index) ? displays[index].id : displays.first?.id
+        }
         let windows = state.focusOrder.compactMap { id -> StateReport.WindowReport? in
             guard let window = state.windows[id], let item = tracked[id], let app = apps[item.pid]
             else { return nil }
             // The app knows its frame at once, and the window server a moment later.
             let frame =
                 parked.contains(id)
-                ? places.destination(of: id, in: layout)
-                : call("frame", app, window: id) { try item.element.frame() } ?? actual[id]
+                ? destination(of: id, in: layout)
+                : frame(of: id, item.element, app) ?? actual[id]
             return StateReport.WindowReport(
                 id: id.rawValue, appId: window.appID, app: app.info.name,
                 title: call("title", app, window: id) { try item.element.title() } ?? "",
-                pid: item.pid, workspace: window.workspace.name, focused: state.focused == id,
+                pid: item.pid, workspace: window.workspace.name,
+                display: display(of: window.workspace), focused: state.focused == id,
                 parked: parked.contains(id), setAside: window.isSetAside,
                 frame: frame.map(WindowFrame.init))
         }
+        let workspaces = Set(state.windows.values.map(\.workspace)).union(state.shown)
         return StateReport(
             active: state.active.name, previous: state.previous?.name,
             focused: state.focused?.rawValue,
-            workspaces: Set(windows.map(\.workspace) + [state.active.name]).sorted(),
-            displays: layout.displays.map {
-                StateReport.DisplayReport(id: $0.id, frame: WindowFrame($0.frame))
-            },
-            windows: windows)
+            workspaces: workspaces.sorted().map { workspace in
+                StateReport.WorkspaceReport(
+                    name: workspace.name, display: display(of: workspace),
+                    visible: state.shown.contains(workspace), active: workspace == state.active,
+                    windows: windows.filter { $0.workspace == workspace.name }.map(\.id))
+            }, displays: displays, windows: windows)
     }
 
     /// What is wrong, and how to fix it.
@@ -943,7 +1071,8 @@ final class Manager {
         }
         return Diagnosis(
             ok: problems.isEmpty, status: standby == nil ? "managing" : "standby",
-            problems: problems, windows: state.windows.count, lastCrash: lastCrash)
+            problems: problems, windows: state.windows.count,
+            displays: System.layout().displays.count, lastCrash: lastCrash)
     }
 }
 

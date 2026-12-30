@@ -13,12 +13,32 @@ enum System {
         guard unsafe CGGetActiveDisplayList(UInt32(ids.count), &ids, &count) == .success else {
             return Layout([])
         }
+        let screens = NSScreen.screens.reduce(into: [CGDirectDisplayID: NSScreen]()) {
+            screens, screen in
+            let key = NSDeviceDescriptionKey("NSScreenNumber")
+            guard let id = screen.deviceDescription[key] as? CGDirectDisplayID else { return }
+            screens[id] = screen
+        }
         return Layout(
-            ids.prefix(Int(count)).map { Display(id: name($0), frame: Frame(CGDisplayBounds($0))) })
+            ids.prefix(Int(count)).map { id in
+                let screen = screens[id]
+                return Display(
+                    id: uuid(id), frame: Frame(CGDisplayBounds(id)),
+                    usable: screen.map { usable($0, on: CGDisplayBounds(id)) },
+                    name: screen?.localizedName ?? "")
+            })
+    }
+
+    /// AppKit measures from the bottom, and the other calls from the top.
+    private static func usable(_ screen: NSScreen, on bounds: CGRect) -> Frame {
+        let (whole, part) = (screen.frame, screen.visibleFrame)
+        return Frame(
+            x: bounds.minX + part.minX - whole.minX, y: bounds.minY + whole.maxY - part.maxY,
+            width: part.width, height: part.height)
     }
 
     /// The number of a display changes when it is connected again, and its UUID does not.
-    private static func name(_ id: CGDirectDisplayID) -> String {
+    private static func uuid(_ id: CGDirectDisplayID) -> String {
         guard let uuid = unsafe CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
             let text = CFUUIDCreateString(nil, uuid)
         else { return "display \(id)" }

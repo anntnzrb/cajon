@@ -16,6 +16,8 @@ struct SavedState: Codable, Equatable {
         struct SavedDisplay: Codable, Equatable {
             let id: String
             let frame: WindowFrame
+            /// Missing in the files of version 0.1.0.
+            let usable: WindowFrame?
         }
 
         struct SavedPlace: Codable, Equatable {
@@ -31,6 +33,8 @@ struct SavedState: Codable, Equatable {
     var bootSession: String
     var active: String
     var previous: String?
+    /// The workspace of the main display. Missing in the files of version 0.1.0.
+    var main: String?
     /// Most recently focused first.
     var windows: [SavedWindow]
     /// The most recent displays first.
@@ -41,7 +45,10 @@ struct SavedState: Codable, Equatable {
     static func layouts(of places: Places) -> [SavedLayout] {
         places.layouts.map { layout, frames in
             SavedLayout(
-                displays: layout.displays.map { .init(id: $0.id, frame: WindowFrame($0.frame)) },
+                displays: layout.displays.map {
+                    .init(
+                        id: $0.id, frame: WindowFrame($0.frame), usable: WindowFrame($0.usable))
+                },
                 places: frames.sorted { $0.key.rawValue < $1.key.rawValue }.map {
                     .init(window: $0.key.rawValue, frame: WindowFrame($0.value))
                 })
@@ -50,7 +57,10 @@ struct SavedState: Codable, Equatable {
 
     var savedPlaces: Places {
         places.reversed().reduce(into: Places()) { result, saved in
-            let layout = Layout(saved.displays.map { Display(id: $0.id, frame: $0.frame.frame) })
+            let layout = Layout(
+                saved.displays.map {
+                    Display(id: $0.id, frame: $0.frame.frame, usable: $0.usable?.frame)
+                })
             let frames = saved.places.map { (WindowID(rawValue: $0.window), $0.frame.frame) }
             result.remember(Dictionary(frames) { $1 }, in: layout)
         }

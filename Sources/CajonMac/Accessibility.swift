@@ -121,6 +121,20 @@ struct Element {
         try set(kAXPositionAttribute, value)
     }
 
+    /// Moves a window and gives it the size of the frame.
+    func place(at frame: Frame) throws(AccessibilityError) {
+        // macOS limits the size to the display that the window is on, so it moves first. The new
+        // size can move it again.
+        try move(to: frame)
+        var size = CGSize(width: frame.width, height: frame.height)
+        // The pointer is used only during the call, and the value is a copy.
+        guard let value = unsafe AXValueCreate(.cgSize, &size) else {
+            throw AccessibilityError(code: .failure)
+        }
+        try set(kAXSizeAttribute, value)
+        try move(to: frame)
+    }
+
     func makeMain() throws(AccessibilityError) {
         try set(kAXMainAttribute, kCFBooleanTrue)
     }
