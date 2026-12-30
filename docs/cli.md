@@ -2,7 +2,9 @@
 
 This page describes every command. [The manual](manual.md) shows how to use them together, and [Configuration](configuration.md) covers the rules and the shortcuts.
 
-`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. Every command except `run`, `check-settings`, `guide`, and `unregister` prints JSON, one object per line. Add `| jq` to read it more easily.
+`cajon` talks to the running manager through an [HTTP API](#http-api) on a Unix socket. The commands print text for people. With `--json`, they print JSON for scripts and agents, one object per line. The JSON is stable, and the text can change. [JSON](#json) describes it.
+
+`cajon <command> --help` explains one command.
 
 <!-- generated: commands -->
 
@@ -46,11 +48,27 @@ cajon state
 
 <!-- end -->
 
-Shows the workspaces, the windows, and the displays. [State](#state) describes the reply. Use it to find the number of a window or the ID of an app:
+Shows the workspaces, the windows, and the displays. Use it to find the number of a window or the ID of an app:
 
-```bash
-cajon state | jq -r '.windows[] | "\(.id)  \(.workspace)  \(.app_id)  \(.title)"'
+```text
+Workspace 1 is on screen.
+Displays: 1470 x 956
+
+ID    WORKSPACE  STATE    APP       APP ID              TITLE
+5840  1          focused  Terminal  com.apple.Terminal  zsh
+5702  2          parked   Mail      com.apple.mail      Inbox
 ```
+
+The windows are sorted by workspace, and then by last use. `STATE` is one of these:
+
+| `STATE` | Meaning |
+| --- | --- |
+| `focused` | It has the keyboard |
+| `visible` | It is in the workspace on screen |
+| `parked` | It is off screen, because its workspace is not on screen |
+| `set aside` | It is minimized, in native fullscreen, a tab behind another one, or in a hidden app |
+
+With `--json`, it prints the [state](#state).
 
 ### cajon workspace
 
@@ -63,7 +81,7 @@ cajon workspace previous
 
 <!-- end -->
 
-Opens a workspace, or the one that was open before. The window that you used last there gets the keyboard. If the workspace is already open, nothing changes. It prints the new [state](#state).
+Opens a workspace, or the one that was open before. The window that you used last there gets the keyboard. If the workspace is already open, nothing changes. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
 
 ```bash
 cajon workspace web
@@ -82,7 +100,7 @@ cajon send <name> [--window <id>]
 
 <!-- end -->
 
-Sends the focused window to a workspace, and does not open that workspace. If the window leaves the screen, the window that you used before it gets the keyboard. It prints the new [state](#state).
+Sends the focused window to a workspace, and does not open that workspace. If the window leaves the screen, the window that you used before it gets the keyboard. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
 
 With `--window`, it sends the window with that number, and leaves the focus alone if it is on another one. In a terminal you need it, because the focused window is the terminal.
 
@@ -103,7 +121,7 @@ cajon focus <id>
 
 <!-- end -->
 
-Gives the keyboard to a window, and opens its workspace if needed. It prints the new [state](#state).
+Gives the keyboard to a window, and opens its workspace if needed. It prints nothing when it worked. With `--json`, it prints the new [state](#state).
 
 ```bash
 cajon focus 6011
@@ -120,7 +138,7 @@ cajon events --last <n> [--debug]
 
 <!-- end -->
 
-Without `--last`, it prints the state, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. [Events](#events) describes the lines.
+Without `--last`, it prints the workspace on screen, then a line for each change, until you press Control + C. With `--last`, it prints that many past changes and ends. `--debug` adds each call to macOS. With `--json`, each line is an [event](#events).
 
 ```bash
 cajon events
@@ -137,7 +155,7 @@ cajon settings
 
 <!-- end -->
 
-Shows the rules, the shortcuts, and whether a change stays after a restart. [Settings](#settings) describes the reply.
+Shows the rules and the shortcuts, and says so when a change does not stay after a restart. With `--json`, it prints the [settings](#settings).
 
 ### cajon rule
 
@@ -150,7 +168,7 @@ cajon rule <app-id> --remove
 
 <!-- end -->
 
-Chooses the workspace for the new windows of an app, or removes that choice. The windows that are already open stay where they are. It prints the new [settings](#settings).
+Chooses the workspace for the new windows of an app, or removes that choice. The windows that are already open stay where they are. It says what it did. With `--json`, it prints the new [settings](#settings).
 
 ```bash
 cajon rule org.mozilla.firefox web
@@ -168,7 +186,7 @@ cajon bind <shortcut> --remove
 
 <!-- end -->
 
-Chooses what a shortcut does, or gives its keys back to the apps. It replaces what the shortcut did before. The command is `workspace`, `send`, or `focus`, with its arguments. It prints the new [settings](#settings).
+Chooses what a shortcut does, or gives its keys back to the apps. It replaces what the shortcut did before. The command is `workspace`, `send`, or `focus`, with its arguments. It says what it did. With `--json`, it prints the new [settings](#settings).
 
 ```bash
 cajon bind option+b workspace web
@@ -176,7 +194,7 @@ cajon bind option+shift+b send web
 cajon bind option+b --remove
 ```
 
-[Configuration](configuration.md#shortcuts) lists the keys and the modifiers. When macOS refuses the shortcut, the reply is `shortcut_refused` and the old settings stay.
+[Configuration](configuration.md#shortcuts) lists the keys and the modifiers. When macOS refuses the shortcut, the old settings stay.
 
 ### cajon check-settings
 
@@ -205,6 +223,15 @@ cajon doctor
 <!-- end -->
 
 Says what is wrong and how to fix it. It also works when the manager is not running:
+
+```text
+Stage Manager is on, and it moves the same windows as cajon.
+  Fix: Turn it off in System Settings, Desktop & Dock.
+
+cajon manages 7 windows.
+```
+
+With `--json`:
 
 ```json
 {
@@ -265,7 +292,7 @@ cajon api <method> <path> [--data <json>] [--param <name>=<value>]
 
 <!-- end -->
 
-Calls the [HTTP API](#http-api) directly. You can repeat `--param`.
+Calls the [HTTP API](#http-api) directly, and always prints JSON. You can repeat `--param`.
 
 ```bash
 cajon api openapi
@@ -303,6 +330,32 @@ Removes the login item and the permission of the app. The uninstallers use it be
 | 0 | It worked. For `doctor`, nothing is wrong |
 | 1 | It was refused, the manager is not running, or `doctor` found a problem |
 | 2 | The command is not valid |
+
+## Mistakes
+
+A message for people goes to standard error. When a command is not valid, it names the wrong word, and suggests a similar one or shows the usage. cajon never runs the suggestion:
+
+```text
+$ cajon dcotor
+error: There is no command 'dcotor'. Did you mean 'doctor'?
+
+$ cajon workspace
+error: 'workspace' needs <name>.
+
+usage:
+  cajon workspace <name>
+  cajon workspace previous
+```
+
+With `--json`, a mistake is a [refusal](#refusals) on standard output instead.
+
+## JSON
+
+Every command that prints a reply takes `--json`, in any position. `run`, `check-settings`, `guide`, and `unregister` do not have one, and `api` always prints JSON. The next sections describe the replies.
+
+```bash
+cajon state --json | jq -r '.windows[].app_id' | sort -u
+```
 
 ## State
 
@@ -372,6 +425,8 @@ Removes the login item and the permission of the app. The uninstallers use it be
 | `no_reply` | cajon stopped before it answered. Run `cajon doctor`. | None |
 
 <!-- end -->
+
+The `message` of `bad_command`, and of a value that is not valid, also names the wrong word when a command sends it. Use `error` in programs, because a `message` can change.
 
 A refused command changes nothing.
 
