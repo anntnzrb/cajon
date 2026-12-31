@@ -37,7 +37,13 @@ let package = Package(
         .executableTarget(
             name: "cajon",
             dependencies: ["CajonClient", "CajonCore", "CajonMac", "CajonProtocol"],
-            swiftSettings: strict + [.defaultIsolation(MainActor.self)]
+            swiftSettings: strict + [.defaultIsolation(MainActor.self)],
+            // Nothing loads the program as a library. Without the other names, it is 4% smaller.
+            linkerSettings: [
+                .unsafeFlags(
+                    ["-Xlinker", "-exported_symbol", "-Xlinker", "_main"],
+                    .when(configuration: .release))
+            ]
         ),
         .testTarget(
             name: "CajonCoreTests",
