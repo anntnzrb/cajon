@@ -41,7 +41,7 @@ jobs:
             and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
           status=0
           scripts/many-windows.js &
-          scripts/check-usage.sh "$(pgrep -x cajon)" 20 3000 || status=$?
+          scripts/check-usage.sh "$(pgrep -x cajon)" 20 1200 || status=$?
           # Without its windows, the check would say nothing.
           pkill -x osascript || status=1
           pkill -x cajon || true
