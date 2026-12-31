@@ -201,4 +201,4 @@ A certificate, or a link that you made for the `cajon` command, stays, so delete
 | cajon is still in the list after you removed it | Select it there and click **−** |
 | <kbd>⌥</kbd> (Option) and a number no longer types a character, such as `@` on a Spanish keyboard | Use other shortcuts, for example with `cajon bind option+2 --remove` |
 | A window is stuck in a corner after you removed cajon | Quit and reopen that app |
-| The other window manager and cajon both run | Quit one of them. cajon continues within about 5 seconds after the other one quits |
+| The other window manager and cajon both run | Quit one of them. cajon continues when the other one quits, at once or within about 5 seconds |

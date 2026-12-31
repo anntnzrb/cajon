@@ -132,7 +132,7 @@ macOS reports a display change several times and moves windows during it. cajon 
 | Three crashes in a minute | Every window returns, and it stops managing until it is started again |
 | The file is damaged | A copy is kept, and stranded windows are centered |
 | The frames cannot be saved, for example because the disk is full | Leaving windows stay on screen, and `doctor` reports it |
-| Another window manager starts | Within about 5 seconds, every window returns. cajon waits until the other one quits |
+| Another window manager starts | macOS reports it, and every window returns. One that does not use AppKit is noticed within about a minute. cajon waits until the other one quits, and then continues at once or within about 5 seconds |
 | The permission is taken away | Parked windows have to stay where they are. They return when the permission does |
 | It crashed, and cannot manage at the next start | It only returns the windows that were left parked, and then waits |
 | The settings file has a mistake | cajon uses none of it. The settings from before stay, or the standard ones when it starts. `doctor` and the menu bar report it |

@@ -291,12 +291,21 @@ final class Manager {
     }
 
     /// Starts or stops managing when the permission or another manager changes.
-    func evaluate() {
+    ///
+    /// Without `lookingForOtherManager`, a manager that manages windows leaves other managers
+    /// alone. One in standby still looks before it starts, but one that stopped after crashes
+    /// never starts again, so only a full look checks for another manager.
+    func evaluate(lookingForOtherManager: Bool = true) {
         guard environment.isTrusted() else {
             if standby != .repeatedCrashes { standDown(.noPermission) }
             return
         }
-        let other = environment.otherManager()
+        let other: String? =
+            if lookingForOtherManager || (standby != nil && standby != .repeatedCrashes) {
+                environment.otherManager()
+            } else {
+                nil
+            }
         if standby != nil, standby == .repeatedCrashes || other != nil { recover() }
         guard standby != .repeatedCrashes else { return }
         if let other {

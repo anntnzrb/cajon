@@ -439,6 +439,42 @@
             manager.stop()
         }
 
+        /// The 5-second check checks the permission, but looks for another manager only in standby.
+        func aQuickLookLeavesAnotherManagerAloneWhileManaging() async throws {
+            let before = frames()
+            var other: String?
+            var looks = 0
+            let manager = try await startedManager(
+                environment(otherManager: {
+                    looks += 1
+                    return other
+                }))
+            looks = 0
+            try manager.run("send 2 --window \(id(0))")
+            try await settle()
+            other = "AeroSpace"
+            manager.evaluate(lookingForOtherManager: false)
+            expect(looks == 0, "\(looks)")
+            expect(manager.standby == nil)
+            expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "2")
+            manager.evaluate()
+            expect(looks == 1, "\(looks)")
+            expect(manager.standby == .otherManager("AeroSpace"))
+            try await settle()
+            expect(frames() == before, "\(frames()), not \(before)")
+            // In standby it looks before it starts to manage.
+            manager.evaluate(lookingForOtherManager: false)
+            expect(looks == 2, "\(looks)")
+            expect(manager.standby == .otherManager("AeroSpace"))
+            other = nil
+            manager.evaluate(lookingForOtherManager: false)
+            expect(looks == 3, "\(looks)")
+            expect(manager.standby == nil)
+            try await settle()
+            expect(manager.state.windows[WindowID(rawValue: id(0))]?.workspace.name == "2")
+            manager.stop()
+        }
+
         func aLostPermissionIsNotFatalWhileAnotherManagerStarts() async throws {
             let before = frames()
             var isTrusted = true
@@ -1129,6 +1165,10 @@
             (
                 "anotherManagerMakesItWaitWithEveryWindowBack",
                 WindowTests.anotherManagerMakesItWaitWithEveryWindowBack
+            ),
+            (
+                "aQuickLookLeavesAnotherManagerAloneWhileManaging",
+                WindowTests.aQuickLookLeavesAnotherManagerAloneWhileManaging
             ),
             (
                 "aLostPermissionIsNotFatalWhileAnotherManagerStarts",

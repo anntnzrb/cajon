@@ -26,6 +26,9 @@ package final class Runner {
     private var wasLocked = false
     private var signals: [any DispatchSourceSignal] = []
     private var timer: Timer?
+    private var minuteTimer: Timer?
+    private var runningApps: NSKeyValueObservation?
+    private var isEvaluating = false
     private var tokens: [any NSObjectProtocol] = []
 
     /// Tests pass an environment that has only their own windows.
@@ -83,8 +86,8 @@ package final class Runner {
         manager.start()
         if manager.standby == .noPermission { askForPermission() }
         updateScreen()
-        // Nothing reports a change of the permission or of Secure Input, that the Mac was
-        // unlocked, or that a window manager without a Dock icon started or quit.
+        // Nothing reports a change of the permission or of Secure Input, or that the Mac was
+        // unlocked.
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.checkStatus()
@@ -94,12 +97,21 @@ package final class Runner {
         timer.tolerance = 2
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        if watchingOtherApps {
+            // A window manager that does not use AppKit is not reported when it starts or quits.
+            let minute = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.manager.evaluate() }
+            }
+            minute.tolerance = 10
+            RunLoop.main.add(minute, forMode: .common)
+            minuteTimer = minute
+        }
         app.run()
         exit(0)
     }
 
     private func checkStatus() {
-        manager.evaluate()
+        manager.evaluate(lookingForOtherManager: false)
         let isLocked = System.isLocked()
         if wasLocked, !isLocked { checkSoon("unlocked") }
         wasLocked = isLocked
@@ -209,12 +221,19 @@ package final class Runner {
     private func observeWorkspace() {
         let center = NSWorkspace.shared.notificationCenter
         observe(center, NSWorkspace.didLaunchApplicationNotification) { runner, app in
+            // Another manager must stand cajon down before its windows are managed.
             runner.manager.evaluate()
             if let info = app.flatMap(Manager.AppInfo.init) { runner.manager.appStarted(info) }
         }
         observe(center, NSWorkspace.didTerminateApplicationNotification) { runner, app in
             if let app { runner.manager.appQuit(app.processIdentifier) }
-            runner.manager.evaluate()
+        }
+        // macOS reports apps without a Dock icon here too, which didLaunch does not.
+        runningApps = NSWorkspace.shared.observe(\.runningApplications, options: []) {
+            [weak self] _, _ in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.evaluateSoon() }
+            }
         }
         for name in [
             NSWorkspace.didActivateApplicationNotification,
@@ -234,6 +253,19 @@ package final class Runner {
         observe(.default, NSApplication.didChangeScreenParametersNotification) { runner, _ in
             runner.manager.displaysChanged()
             runner.checkSoon("displays changed")
+        }
+    }
+
+    /// Looks for another manager soon. Several changes in a row become one look.
+    private func evaluateSoon() {
+        guard !isEvaluating else { return }
+        isEvaluating = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isEvaluating = false
+                self.manager.evaluate()
+            }
         }
     }
 
