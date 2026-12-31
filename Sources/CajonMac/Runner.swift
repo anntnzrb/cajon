@@ -361,7 +361,7 @@ package final class Runner {
         case .events(let last, let debug):
             if let last {
                 client.finish(
-                    manager.journal.entries.suffix(last).reduce(into: Data()) { lines, entry in
+                    manager.journal.last(last).reduce(into: Data()) { lines, entry in
                         lines += line(entry, debug: debug)
                     }, isLines: true)
                 return

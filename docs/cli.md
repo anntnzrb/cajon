@@ -580,7 +580,7 @@ A change applies at once, also in standby. [Configuration](configuration.md) des
   { "call": "move", "window": 1159, "pid": 812, "result": "ok", "ms": 0.8 }
   ```
 
-- The manager keeps the last 1,000 in a file, without window titles.
+- The manager keeps its changes in files, without window titles, and `--last` returns at most the last 1,000.
 - A client that stops reading is disconnected.
 
 ## HTTP API

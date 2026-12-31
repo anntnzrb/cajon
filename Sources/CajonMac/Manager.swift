@@ -1438,7 +1438,7 @@ final class Manager {
                     "Program `init`",
                     Diagnostics.describe(declaredInit ?? environment.storage.initFile)
                 ),
-            ], windows: windowDetails(), apps: appDetails(), journal: journal.entries
+            ], windows: windowDetails(), apps: appDetails(), journal: journal.last(1_000)
         ).text
     }
 

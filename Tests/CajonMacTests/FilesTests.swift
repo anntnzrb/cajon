@@ -209,6 +209,7 @@ final class FilesTests {
         try handle.close()
         let next = Journal(file: storage.journal)
         #expect(next.nextNumber == 3)
+        #expect(next.last(10).map(\.seq) == [1, 2])
         next.append(entry(next.nextNumber))
         #expect(Journal(file: storage.journal).entries.map(\.seq) == [1, 2, 3])
         #expect(try permissions("journal.jsonl") == 0o600)
@@ -227,6 +228,130 @@ final class FilesTests {
         #expect(read.last == 200)
         #expect(read.count > 5)
         #expect(read == Array((201 - read.count)...200))
+    }
+
+    @Test func anEmptyOrMissingJournalStartsAtOne() throws {
+        let missing = Journal(file: storage.journal)
+        #expect(missing.nextNumber == 1)
+        #expect(missing.last(10).isEmpty)
+        #expect(missing.entries.isEmpty)
+
+        try Data().write(to: storage.journal)
+        let empty = Journal(file: storage.journal)
+        #expect(empty.nextNumber == 1)
+        #expect(empty.last(10).isEmpty)
+        empty.append(entry(empty.nextNumber))
+        #expect(empty.nextNumber == 2)
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1])
+    }
+
+    @Test func askingForMoreEntriesThanExistReturnsThemAll() throws {
+        let journal = Journal(file: storage.journal)
+        for _ in 0..<3 { journal.append(entry(journal.nextNumber)) }
+        #expect(journal.last(0).isEmpty)
+        #expect(journal.last(3).map(\.seq) == [1, 2, 3])
+        #expect(journal.last(10).map(\.seq) == [1, 2, 3])
+        #expect(journal.last(2).map(\.seq) == [2, 3])
+    }
+
+    @Test func onlyDamagedLinesAreSkipped() throws {
+        try Data("{not json\n{\"seq\":9,".utf8).write(to: storage.journal)
+        let journal = Journal(file: storage.journal)
+        #expect(journal.nextNumber == 1)
+        #expect(journal.last(10).isEmpty)
+        #expect(journal.entries.isEmpty)
+        journal.append(entry(journal.nextNumber))
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1])
+    }
+
+    @Test func aDamagedLineDoesNotReduceTheCount() throws {
+        let older = storage.journal.appendingPathExtension("old")
+        var old = Data()
+        for number in 1...3 { old += try JSON.line(entry(number)) }
+        try old.write(to: older)
+        var current = try JSON.line(entry(4))
+        current += Data("not json\n".utf8)
+        current += try JSON.line(entry(5))
+        current += Data("{\"seq\":6,".utf8)
+        try current.write(to: storage.journal)
+        let journal = Journal(file: storage.journal)
+        #expect(journal.nextNumber == 6)
+        #expect(journal.last(10).map(\.seq) == [1, 2, 3, 4, 5])
+        #expect(journal.last(4).map(\.seq) == [2, 3, 4, 5])
+        #expect(journal.last(3).map(\.seq) == [3, 4, 5])
+        #expect(journal.last(2).map(\.seq) == [4, 5])
+    }
+
+    @Test func theNewestEntryIsFoundInTheOlderFileAfterARotation() throws {
+        let journal = Journal(file: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        journal.append(entry(journal.nextNumber))
+        // A crash right after a rotation leaves the entries only in the older file.
+        try FileManager.default.moveItem(
+            at: storage.journal, to: storage.journal.appendingPathExtension("old"))
+        let next = Journal(file: storage.journal)
+        #expect(next.nextNumber == 3)
+        #expect(next.last(10).map(\.seq) == [1, 2])
+        #expect(next.last(1).map(\.seq) == [2])
+        // Also when the new file has only damaged lines.
+        try Data("garbage".utf8).write(to: storage.journal)
+        let damaged = Journal(file: storage.journal)
+        #expect(damaged.nextNumber == 3)
+        #expect(damaged.last(10).map(\.seq) == [1, 2])
+        damaged.append(entry(damaged.nextNumber))
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1, 2, 3])
+    }
+
+    @Test func entriesThatCannotBeWrittenStayUntilTheyCan() throws {
+        let journal = Journal(file: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        journal.append(entry(journal.nextNumber))
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o444], ofItemAtPath: storage.journal.path)
+        journal.append(entry(journal.nextNumber))
+        journal.append(entry(journal.nextNumber))
+        #expect(journal.nextNumber == 5)
+        #expect(journal.last(10).map(\.seq) == [1, 2, 3, 4])
+        #expect(journal.last(3).map(\.seq) == [2, 3, 4])
+        #expect(journal.last(2).map(\.seq) == [3, 4])
+        #expect(journal.last(1).map(\.seq) == [4])
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1, 2])
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o600], ofItemAtPath: storage.journal.path)
+        journal.append(entry(journal.nextNumber))
+        #expect(journal.last(10).map(\.seq) == [1, 2, 3, 4, 5])
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1, 2, 3, 4, 5])
+        #expect(try permissions("journal.jsonl") == 0o600)
+    }
+
+    @Test func aDeletedJournalStartsAgain() throws {
+        let journal = Journal(file: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        try FileManager.default.removeItem(at: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        journal.append(entry(journal.nextNumber))
+        #expect(journal.last(10).map(\.seq) == [2, 3])
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [2, 3])
+        #expect(try permissions("journal.jsonl") == 0o600)
+    }
+
+    /// The shortcuts wait while it reads, so a file full of damaged lines must not take long.
+    @Test func manyDamagedLinesEndTheSearch() throws {
+        let damaged = Data(String(repeating: "!\n", count: 1_000).utf8)
+        try (JSON.line(entry(1)) + damaged).write(to: storage.journal)
+        #expect(Journal(file: storage.journal).last(10).isEmpty)
+        try (JSON.line(entry(1)) + damaged.dropLast(2)).write(to: storage.journal)
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [1])
+    }
+
+    @Test func onlyTheLastHundredUnwrittenEntriesAreKept() throws {
+        let journal = Journal(file: storage.journal)
+        try Data().write(to: storage.journal)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o444], ofItemAtPath: storage.journal.path)
+        for _ in 0..<150 { journal.append(entry(journal.nextNumber)) }
+        #expect(journal.nextNumber == 151)
+        #expect(journal.last(1_000).map(\.seq) == Array(51...150))
     }
 
     @Test func aVeryLongShortcutDoesNotMakeTheDiagnosticsTooLong() throws {
