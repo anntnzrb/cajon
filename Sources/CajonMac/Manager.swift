@@ -372,7 +372,8 @@ final class Manager {
     }
 
     private func manage(from saved: SavedState?) {
-        needsRecovery = false
+        // Behind the lock screen it finds no window, so the parked ones still need it.
+        needsRecovery = !canSeeWindows
         readWindows(from: saved)
         // Show the workspace of the window in use before parking anything.
         _ = focusChange(ignoringDelay: true)

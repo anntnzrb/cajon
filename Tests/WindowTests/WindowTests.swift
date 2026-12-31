@@ -474,6 +474,29 @@
             expect(frames() == before, "\(frames()), not \(before)")
         }
 
+        func aCrashBehindTheLockScreenLosesNoWindow() async throws {
+            let before = frames()
+            do {
+                let killed = try await startedManager()
+                try killed.run("send 2 --window \(id(0))")
+                try await settle()
+            }
+            // It starts again behind the lock screen, and then another manager does.
+            var isLocked = true
+            var other: String?
+            let next = Manager(
+                environment: environment(otherManager: { other }, isLocked: { isLocked }))
+            next.start()
+            other = "AeroSpace"
+            next.evaluate()
+            expect(next.standby == .otherManager("AeroSpace"))
+            isLocked = false
+            next.evaluate(lookingForOtherManager: false)
+            try await settle()
+            expect(frames() == before, "\(frames()), not \(before)")
+            next.stop()
+        }
+
         func aWindowStaysOnScreenWhenItsPlaceCannotBeSaved() async throws {
             let manager = try await startedManager()
             let before = frames()
@@ -1108,6 +1131,10 @@
             (
                 "aCrashBeforeAnotherManagerStartsLosesNoWindow",
                 WindowTests.aCrashBeforeAnotherManagerStartsLosesNoWindow
+            ),
+            (
+                "aCrashBehindTheLockScreenLosesNoWindow",
+                WindowTests.aCrashBehindTheLockScreenLosesNoWindow
             ),
             (
                 "aSlowAppHoldsUpASwitchOnlyForAMoment",
