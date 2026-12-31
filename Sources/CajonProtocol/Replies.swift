@@ -281,7 +281,7 @@ package struct Diagnosis: Codable {
 
             package var meaning: String {
                 switch self {
-                case .notRunning: "The manager is not running"
+                case .notRunning: "The manager is not running, or a sandbox blocks the connection"
                 case .noPermission: "macOS does not let cajon control windows"
                 case .otherManager: "Another window manager runs, so cajon waits"
                 case .repeatedCrashes:

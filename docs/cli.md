@@ -286,7 +286,7 @@ With `invalid_settings`, cajon uses none of the settings file: at the start the 
 
 | `code` | Meaning |
 | --- | --- |
-| `not_running` | The manager is not running |
+| `not_running` | The manager is not running, or a sandbox blocks the connection |
 | `no_permission` | macOS does not let cajon control windows |
 | `other_manager` | Another window manager runs, so cajon waits |
 | `repeated_crashes` | It crashed three times in a minute, so it returned every window and stopped |

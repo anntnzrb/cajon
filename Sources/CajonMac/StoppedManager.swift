@@ -16,7 +16,7 @@ package enum StoppedManager {
     static func report(_ reason: String, storage: Storage, log: URL) -> String {
         let state = SavedState.file(in: storage.directory)
         let (saved, summary) = read(state)
-        let starts = saved?.unfinishedStarts.map { $0.ISO8601Format() } ?? []
+        let starts = saved?.unfinishedStarts.map { $0.ISO8601Format() }
         let files = [
             storage.directory, URL(filePath: storage.socket),
             URL(filePath: storage.socket + ".lock"), state, storage.journal, log,
@@ -27,7 +27,7 @@ package enum StoppedManager {
                 ("Connection to the manager", reason),
                 (
                     "Starts without a normal quit yet",
-                    starts.isEmpty ? "none" : starts.joined(separator: ", ")
+                    starts.map { $0.isEmpty ? "none" : $0.joined(separator: ", ") } ?? "unknown"
                 ),
                 ("Saved state", summary),
             ],
@@ -37,7 +37,7 @@ package enum StoppedManager {
                     files.map(Diagnostics.describe)),
                 Diagnostics.section(
                     "Windows", "What state.json says. A start finds them again from this",
-                    saved.map(windows) ?? []),
+                    saved.map(windows) ?? ["unknown"]),
             ], log: log, journal: Journal.last(20, in: storage.journal))
     }
 
@@ -46,6 +46,9 @@ package enum StoppedManager {
         guard Diagnostics.isRegular(file) else { return (nil, "none that can be read") }
         do {
             let state = try JSON.decoder.decode(SavedState.self, from: Data(contentsOf: file))
+            guard !Storage.bootSession.isEmpty else {
+                return (state, "macOS does not say whether it is from before a restart")
+            }
             let isCurrent = state.bootSession == Storage.bootSession
             return (
                 state,

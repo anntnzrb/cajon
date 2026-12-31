@@ -220,7 +220,11 @@ final class FilesTests {
         try Data("{".utf8).write(to: directory.appending(path: "state.json"))
         try Data("x\n".utf8).write(to: storage.journal)
         let before = try snapshot()
-        #expect(stoppedReport.contains("- Saved state: state.json cannot be read"))
+        let text = stoppedReport
+        #expect(text.contains("- Saved state: state.json cannot be read"))
+        // Nobody knows, so it must not say that there are none.
+        #expect(text.contains("- Starts without a normal quit yet: unknown\n"))
+        #expect(text.contains("from this:\n\n````text\nunknown\n"))
         #expect(try snapshot() == before)
     }
 
