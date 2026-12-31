@@ -115,8 +115,8 @@ package final class Runner {
         let isLocked = System.isLocked()
         if wasLocked, !isLocked { checkSoon("unlocked") }
         wasLocked = isLocked
-        manager.noteWindows()
-        updateScreen()
+        // It updates the screen when it looked.
+        if !manager.noteWindows() { updateScreen() }
     }
 
     private func checkForUpdate() {
