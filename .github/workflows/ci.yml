@@ -39,8 +39,11 @@ jobs:
             .persistent == false and .unsaved == "declared"
             and .rules == {"org.mozilla.firefox": "web", "test.app": "7"}
             and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
-          pkill -x cajon
-          wait
+          status=0
+          scripts/check-usage.sh "$(pgrep -x cajon)" 30 15000000 || status=$?
+          pkill -x cajon || true
+          wait || status=$?
+          [ "$status" = 0 ]
 
           # The image lets every program of a shell control windows, so init starts here.
           cat > "$RUNNER_TEMP/init" <<'EOF'

@@ -24,3 +24,4 @@ The [research](../research/README.md) has the notes and the measurements behind 
 - [Publish each new version by itself](0021-publish-each-new-version.md)
 - [Watch for each new macOS](0022-watch-for-each-new-macos.md)
 - [Cover parked windows, and limit what an app takes of a switch](0023-cover-parked-windows.md)
+- [Keep the footprint small, and check it](0024-keep-the-footprint-small.md)
