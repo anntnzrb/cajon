@@ -677,7 +677,7 @@ final class Manager {
         let gone = missing.filter { state.windows[$0]?.isSetAside == false }
         let new = listed.filter { state.windows[$0]?.isSetAside ?? true }
         guard !gone.isEmpty, !new.isEmpty else { return [:] }
-        let frames = System.windowFrames()
+        let frames = System.windowFrames(of: gone.union(new))
         return new.reduce(into: [:]) { tabs, id in
             let former = gone.first { frames[$0] != nil && frames[$0] == frames[id] }
             tabs[id] = former.flatMap { state.windows[$0]?.workspace }
@@ -738,7 +738,7 @@ final class Manager {
         do {
             // This asks the app, so it fails when the window is gone.
             _ = try element.isMinimized()
-            guard System.windowFrames()[id] != nil else {
+            guard System.windowFrames(of: [id])[id] != nil else {
                 forget(id)
                 return []
             }
@@ -802,7 +802,7 @@ final class Manager {
         guard standby == nil, !isReading, layout.displays.count > 1, layout == settledLayout,
             !isPlacing
         else { return }
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: state.focusOrder)
         for id in state.focusOrder
         where state.isVisible(id) && !parked.contains(id) && !unplaced.contains(id) {
             guard let display = actual[id].flatMap({ layout.display(under: $0) }),
@@ -946,7 +946,7 @@ final class Manager {
         let layout = System.layout()
         // A display can be missing for a moment, for example during sleep.
         guard !ids.isEmpty, !layout.displays.isEmpty else { return }
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: ids)
         var new: [WindowID] = []
         for id in ids where !parked.contains(id) {
             guard let window = tracked[id], let app = apps[window.pid] else { continue }
@@ -988,7 +988,7 @@ final class Manager {
     /// What macOS still shows of the parked windows.
     func parkedStrips() -> [Frame] {
         guard standby == nil, !parked.isEmpty else { return [] }
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: parked)
         return Frame.strips(of: parked.compactMap { actual[$0] }, on: System.layout().frames)
     }
 
@@ -1025,7 +1025,7 @@ final class Manager {
     private func misplaced(in layout: Layout) -> [WindowID] {
         let displays = layout.frames
         guard !displays.isEmpty else { return [] }
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: state.focusOrder)
         return state.focusOrder.filter { id in
             guard let window = state.windows[id], !window.isSetAside, let frame = actual[id] else {
                 return false
@@ -1053,10 +1053,10 @@ final class Manager {
     private func rememberPlaces() {
         let layout = System.layout()
         guard layout == settledLayout, !layout.displays.isEmpty else { return }
-        let actual = System.windowFrames()
         let shown = state.windows.keys.filter {
             state.isVisible($0) && !parked.contains($0) && !unplaced.contains($0)
         }
+        let actual = System.windowFrames(of: shown)
         places.remember(
             shown.reduce(into: [:]) { frames, id in
                 guard let frame = actual[id], frame.isReachable(on: layout.frames) else { return }
@@ -1073,7 +1073,7 @@ final class Manager {
         }
         // A display can be gone, and its windows not back yet.
         let displays = System.layout().frames
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: tracked.keys)
         for (id, window) in tracked
         where state.isVisible(id) && !parked.contains(id)
             && actual[id]?.isReachable(on: displays) == false
@@ -1333,7 +1333,7 @@ final class Manager {
     /// Everything a client can know about the windows, the workspaces, and the displays.
     func report(hasTitles: Bool = true) -> StateReport {
         noteWindows()
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: state.focusOrder)
         let layout = System.layout()
         let displays = zip(layout.displays, state.shown).enumerated().map { index, pair in
             StateReport.DisplayReport(
@@ -1437,7 +1437,7 @@ final class Manager {
     private func windowDetails() -> [String] {
         guard standby == nil else { return [] }
         let layout = System.layout()
-        let actual = System.windowFrames()
+        let actual = System.windowFrames(of: state.focusOrder)
         let wrong = Set(misplaced(in: layout))
         return state.focusOrder.map { id in
             let notes = [

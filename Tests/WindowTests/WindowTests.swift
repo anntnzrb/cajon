@@ -588,7 +588,7 @@
             windows[0].setFrame(small, display: true)
             let manager = try await startedManager()
             try manager.run("send 2 --window \(id(1))")
-            let before = System.windowFrames()[WindowID(rawValue: id(0))]
+            let before = shownFrame(0)
             try await connect()
             try makeMain()
             try await settle(seconds: 2)
@@ -597,7 +597,7 @@
             expect(manager.state.shown.map(\.name) == ["1", "10"])
             expect(display(0) == 0 && display(2) == 0, "\(position(0)), \(position(2))")
             expect(workspace(0, manager) == "1", workspace(0, manager))
-            let frame = System.windowFrames()[WindowID(rawValue: id(0))]
+            let frame = shownFrame(0)
             if let frame, let main = layout.displays.first {
                 expect(!layout.isTooSmall(frame, for: main.usable), "\(frame) in \(main.usable)")
             }
@@ -608,7 +608,7 @@
             try manager.run("workspace 1")
             try await disconnect(manager)
             // macOS puts it back by itself, and can make it a point smaller.
-            let after = System.windowFrames()[WindowID(rawValue: id(0))]
+            let after = shownFrame(0)
             if let after, let before {
                 expect(after.isAt(before), "\(after), not \(before)")
                 expect(!System.layout().isTooSmall(after, for: before), "\(after), not \(before)")
@@ -624,7 +624,7 @@
             try await checkTwice(manager)
             try manager.run("workspace 3")
             try await settle()
-            let again = System.windowFrames()[WindowID(rawValue: id(0))]
+            let again = shownFrame(0)
             if let again, let main = System.layout().displays.first {
                 expect(!System.layout().isTooSmall(again, for: main.usable), "\(again)")
             }
@@ -718,7 +718,7 @@
             try manager.run("send 10 --window \(id(0))")
             try await settle()
             let layout = System.layout()
-            if let frame = System.windowFrames()[WindowID(rawValue: id(0))] {
+            if let frame = shownFrame(0) {
                 let usable = layout.displays[1].usable
                 expect(!layout.isTooSmall(frame, for: usable), "\(frame) in \(usable)")
             }
@@ -751,7 +751,7 @@
             try next.run("workspace 3")
             try await settle()
             let layout = System.layout()
-            if let frame = System.windowFrames()[WindowID(rawValue: id(0))],
+            if let frame = shownFrame(0),
                 let usable = layout.displays.first?.usable
             {
                 expect(!layout.isTooSmall(frame, for: usable), "\(frame) in \(usable)")
@@ -881,7 +881,7 @@
 
         /// The display of a window, by its place in the layout.
         private func display(_ index: Int) -> Int? {
-            System.windowFrames()[WindowID(rawValue: id(index))].flatMap {
+            shownFrame(index).flatMap {
                 System.layout().display(under: $0)
             }
         }
@@ -891,7 +891,7 @@
         }
 
         private func position(_ index: Int) -> [Double] {
-            guard let frame = System.windowFrames()[WindowID(rawValue: id(index))] else {
+            guard let frame = shownFrame(index) else {
                 return []
             }
             return [frame.x, frame.y]
@@ -1004,9 +1004,15 @@
 
         private func frames() -> [CGRect] { windows.map(\.frame) }
 
+        /// Asks the window server, not the window.
+        private func shownFrame(_ index: Int) -> Frame? {
+            let number = WindowID(rawValue: id(index))
+            return System.windowFrames(of: [number])[number]
+        }
+
         /// Asks the window server, not the window, where the window is.
         private func isReachable(_ index: Int) -> Bool {
-            System.windowFrames()[WindowID(rawValue: id(index))]?
+            shownFrame(index)?
                 .isReachable(on: System.layout().frames) ?? false
         }
 

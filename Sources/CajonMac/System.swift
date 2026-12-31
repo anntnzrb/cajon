@@ -56,10 +56,16 @@ enum System {
         UserDefaults(suiteName: "com.apple.WindowManager")?.bool(forKey: "GloballyEnabled") ?? false
     }
 
-    /// The position of every window, by number, including windows that are not on screen.
-    static func windowFrames() -> [WindowID: Frame] {
-        let options: CGWindowListOption = [.optionAll, .excludeDesktopElements]
-        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[CFString: Any]]
+    /// The position of some windows, also when they are not on screen. One that is gone is missing.
+    ///
+    /// macOS can also list every window. On a Mac with 332 of them, that took 36 times as many
+    /// instructions as the 6 that cajon managed.
+    static func windowFrames(of windows: some Collection<WindowID>) -> [WindowID: Frame] {
+        guard !windows.isEmpty else { return [:] }
+        // This call wants the numbers in the place of the pointers, so nothing follows them.
+        var numbers = unsafe windows.map { unsafe UnsafeRawPointer(bitPattern: UInt($0.rawValue)) }
+        let array = unsafe CFArrayCreate(nil, &numbers, numbers.count, nil)
+        let list = CGWindowListCreateDescriptionFromArray(array) as? [[CFString: Any]]
         return (list ?? []).reduce(into: [:]) { frames, window in
             guard let number = window[kCGWindowNumber] as? UInt32,
                 let bounds = window[kCGWindowBounds] as? NSDictionary,
