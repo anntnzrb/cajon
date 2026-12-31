@@ -150,6 +150,23 @@ func main() throws {
             number += 1
             try manager.run("workspace \(number % 2 + 1)")
         } between: { pump(0.45) }
+    case "cycle":
+        // A switch with everything that follows it, until nothing is left to do.
+        try measure("cycle") {
+            number += 1
+            try manager.run("workspace \(number % 2 + 1)")
+            pump(0.8)
+        }
+    case "trusted":
+        measure("trusted") { _ = AXIsProcessTrusted() }
+    case "title":
+        measure("title") { menu.show(manager.menuTitle()) }
+    case "strips":
+        measure("strips") { cover.show(over: manager.parkedStrips()) }
+    case "note":
+        measure("note") { manager.noteWindows() }
+    case "evaluate":
+        measure("evaluate") { manager.evaluate(lookingForOtherManager: false) }
     case "same":
         try measure("same") { try manager.run("workspace \(manager.state.active.name)") } between: { pump(0.01) }
     case "event":
