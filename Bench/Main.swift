@@ -22,7 +22,8 @@ struct Subject {
         switch name {
         case "cajon":
             Subject(
-                program: "cajon", process: "cajon", version: ["--version"], current: ["state"],
+                program: "cajon", process: "cajon", version: ["--version"],
+                current: ["state", "--json"],
                 workspace: { ["workspace", $0] }, send: { ["send", $1, "--window", "\($0)"] })
         case "aerospace":
             Subject(
