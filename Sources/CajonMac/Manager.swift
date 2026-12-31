@@ -618,7 +618,7 @@ final class Manager {
 
     /// Behind the lock screen, or with every display off, macOS does not say which windows exist.
     private var canSeeWindows: Bool {
-        !environment.isLocked() && !System.layout().displays.isEmpty
+        !environment.isLocked() && System.hasDisplay()
     }
 
     private func checkChangedApps() {
