@@ -14,7 +14,7 @@ Split the messages into `CajonProtocol` and the client into `CajonClient`. The c
 
 `state` and `doctor` now include the version of the running manager, because an old one can keep running after an update.
 
-When no manager answers, `cajon diagnostics` still has to say why. `Main` gives the client a function of `CajonMac` for that, which only reads files. The client itself still does not import it.
+When the client cannot connect, `cajon diagnostics` still has to say why. `Main` gives the client a function of `CajonMac` for that, which only reads. The client itself still does not import it.
 
 ## Consequences
 

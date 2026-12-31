@@ -120,8 +120,8 @@ package enum Guide {
 
         ## When something is wrong
 
-        Start with `cajon doctor --json`. When it says `not_running`, open cajon. If it still does
-        not answer:
+        Start with `cajon doctor --json`, and follow its `fix`. `not_running` and `stopped` mean that
+        the command could not connect. If it stays like that:
 
         ```bash
         cajon diagnostics --json

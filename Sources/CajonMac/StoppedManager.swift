@@ -2,7 +2,7 @@ import CajonCore
 import CajonProtocol
 import Foundation
 
-/// What the files say when no manager answers, for `cajon diagnostics`.
+/// What the files and macOS say when the client cannot connect, for `cajon diagnostics`.
 ///
 /// It runs in the client, and it only reads. `Storage.load` and `Journal.init` move a damaged file,
 /// so it uses neither of them. A manager can still run, for example when a sandbox blocks the
@@ -54,17 +54,22 @@ package enum StoppedManager {
                     : "from before the Mac restarted, so its window numbers mean nothing now"
             )
         } catch {
-            return (nil, "state.json cannot be read. The next start keeps it as a copy")
+            return (
+                nil,
+                "state.json cannot be read. The next start tries to keep a copy, so copy it first"
+            )
         }
     }
 
     private static func windows(of state: SavedState) -> [String] {
-        let places = state.places.first?.places ?? []
-        let frames = places.reduce(into: [:]) { $0[$1.window] = $1.frame.frame }
+        let layouts = state.savedPlaces.layouts
         return state.windows.map { window in
-            "\(window.id): workspace \(window.workspace), "
+            // The newest set of displays can lack it, for example after one was disconnected.
+            let id = WindowID(rawValue: window.id)
+            let frame = layouts.lazy.compactMap { $0.frames[id] }.first
+            return "\(window.id): workspace \(window.workspace), "
                 + (window.parked ? "parked" : "not parked")
-                + ", last known at \(Diagnostics.describe(frames[window.id]))"
+                + ", last known at \(Diagnostics.describe(frame))"
         }
     }
 }

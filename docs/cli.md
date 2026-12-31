@@ -278,7 +278,7 @@ With `--json`:
 }
 ```
 
-`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started. `commit` is the commit that the running manager was built from, when the app knows it. `settings_file` is the path of the settings file, also when it does not exist yet. It is missing when no manager runs. The last line of the text is `Settings:` and the path, with `~` for your home folder.
+`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started. `commit` is the commit that the running manager was built from, when the app knows it. `settings_file` is the path of the settings file, also when it does not exist yet. It is missing when no manager runs. `stopped` and `not_running` mean that the command could not connect. In a sandbox, cajon can still be running, and the `message` says so. The last line of the text is `Settings:` and the path, with `~` for your home folder.
 
 With `invalid_settings`, cajon uses none of the settings file: at the start the standard settings apply, and on `cajon reload` the ones from before stay. `cajon doctor` and the menu say so. With `program_failed`, `init` or the program of a shortcut failed, and `~/Library/Logs/cajon.log` has what it wrote.
 
@@ -321,7 +321,7 @@ cajon diagnostics --json | jq -r .text
 
 With `--json`, it prints the [diagnostics report](#diagnostics), with the Markdown in `text`.
 
-When it cannot connect to a manager, it says so on standard error, exits with 1, and still prints a report, which it makes from the files. It changes nothing. The report says why the connection failed, what each file of cajon is, which windows were parked, the last 20 changes, and the end of the log, which has the reason when cajon could not start. With `--json`, it is the `text` of the [refusal](#refusals) `not_running`. `cajon api diagnostics` asks only the manager, so it has no report then.
+When it cannot connect to a manager, it says so on standard error, exits with 1, and still prints a report, which it makes from the files and the settings of macOS. It changes nothing. The report says why the connection failed, what each file of cajon is, which windows were parked, the last 20 changes, and the end of the log, which has the reason when cajon could not start. With `--json`, it is the `text` of the [refusal](#refusals) `not_running`. `cajon api diagnostics` asks only the manager, so it has no report then.
 
 ### cajon guide
 

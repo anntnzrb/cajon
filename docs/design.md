@@ -12,7 +12,7 @@ flowchart LR
     core -->|new state + actions| mac
 ```
 
-The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says. One command has a second source: when no manager answers, `cajon diagnostics` prints what `StoppedManager` in `CajonMac` reads from the files. `Main` hands it over.
+The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says. One command has a second source: when the client cannot connect, `cajon diagnostics` prints what `StoppedManager` in `CajonMac` reads from the files and from macOS. `Main` hands it over.
 
 | Target | Contents |
 | --- | --- |

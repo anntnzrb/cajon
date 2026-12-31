@@ -178,6 +178,8 @@ final class FilesTests {
         let layout = Layout([Display(id: "a", frame: frame)])
         var places = Places()
         places.remember([WindowID(rawValue: 7): frame], in: layout)
+        // The displays changed since, and the window has no place there yet.
+        places.remember([:], in: Layout([Display(id: "b", frame: frame)]))
         try storage.save(
             SavedState(
                 bootSession: Storage.bootSession, active: "1", previous: nil, main: "1",

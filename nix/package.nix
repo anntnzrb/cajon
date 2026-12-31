@@ -145,9 +145,14 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     echo "$doctor" | grep -qF 'cajon is not running'
     echo "$doctor" | grep -qF 'Fix:'
     # Without a manager, the report comes from the files, and the refusal stays a refusal.
-    report="$("$out/bin/cajon" diagnostics 2>/dev/null)" && exit 1
+    status=0
+    report="$("$out/bin/cajon" diagnostics 2> refusal.txt)" || status=$?
+    [ "$status" = 1 ]
+    grep -qF 'cajon is not running' refusal.txt
     echo "$report" | grep -qF 'Connection to the manager: connect: '
-    refusal="$("$out/bin/cajon" diagnostics --json)" && exit 1
+    status=0
+    refusal="$("$out/bin/cajon" diagnostics --json)" || status=$?
+    [ "$status" = 1 ]
     echo "$refusal" | grep -qF '"error":"not_running"'
     echo "$refusal" | grep -qF '"ok":false'
     echo "$refusal" | grep -qF '"text":"# cajon diagnostics'
