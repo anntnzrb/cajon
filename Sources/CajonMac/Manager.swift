@@ -1173,7 +1173,8 @@ final class Manager {
     /// starts it again.
     ///
     /// The journal gets it when it changed something, when a call failed, or when `isReported`.
-    /// With `onlyLooks`, the body moves no window, so the places are not read again after it.
+    /// With `onlyLooks`, the body moves no window, so the places are read again after it only when a
+    /// person dragged a window to another display.
     private func work(
         cause: String, trigger: String, isReported: Bool, onlyLooks: Bool = false,
         _ body: () -> String
@@ -1196,7 +1197,7 @@ final class Manager {
         // A person can have moved or resized a window since the last piece of work.
         if standby == nil, !isReading { rememberPlaces() }
         let result = body()
-        if standby == nil, !onlyLooks { rememberPlaces() }
+        if standby == nil, !onlyLooks || !moves.isEmpty { rememberPlaces() }
         alarm(0)
         isWorking = false
         let changed = state != before || parkedBefore != parked || !moves.isEmpty
