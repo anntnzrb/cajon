@@ -128,6 +128,8 @@ final class Manager {
     private var settingsMistake: String?
     /// The last save failed, for example because the disk is full.
     private(set) var cannotSave = false
+    /// What the file has, if this run wrote it.
+    private var lastSaved: SavedState?
     private var calls: [CallRecord] = []
     /// What the current piece of work did, beside parking and restoring.
     private var moves: [String] = []
@@ -1266,8 +1268,11 @@ final class Manager {
     }
 
     private func write(_ saved: SavedState) -> Bool {
+        // A switch saves before it parks a window, and often nothing changes after that.
+        guard saved != lastSaved else { return true }
         do {
             try environment.storage.save(saved)
+            lastSaved = saved
             // The windows that stayed on screen get new chances.
             if cannotSave { for id in tracked.keys { tracked[id]?.corrections = 0 } }
             cannotSave = false
@@ -1276,6 +1281,8 @@ final class Manager {
             // One message, because this repeats with every change.
             if !cannotSave { Log.error("cannot save the state: \(error)") }
             cannotSave = true
+            // It is not known what the file has now.
+            lastSaved = nil
             return false
         }
     }
