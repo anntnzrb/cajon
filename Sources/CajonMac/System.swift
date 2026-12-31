@@ -7,9 +7,11 @@ import ColorSync
 enum System {
     /// The displays in use, the main one first.
     static func layout() -> Layout {
+        // First, so that a display that connects in between is not here without its screen.
+        let ids = activeDisplays()
         let screens = NSScreen.screens
         return Layout(
-            activeDisplays().map { id in
+            ids.map { id in
                 let screen = screens.last { $0.cgDirectDisplayID == id }
                 let bounds = CGDisplayBounds(id)
                 return Display(
