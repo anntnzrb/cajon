@@ -28,7 +28,8 @@ Started 2026-12-29 on macOS 27.2.1 (26B131), Apple M4, SIP enabled.
 | [19-nix-swift.md](19-nix-swift.md) | Swift with Nix flakes: options, real projects, a tested setup, signing |
 | [20-displays.md](20-displays.md) | What happens to windows when displays change, measured and in other managers |
 | [21-hiding.md](21-hiding.md) | Every known way to hide a window of another app, measured, and how long apps take to answer |
-| reports/ | Raw scout reports A and C |
+| [22-footprint.md](22-footprint.md) | Where the processor time, the memory, and the size of the app go, and what could make them less |
+| reports/ | Raw reports of research agents |
 | [sources/sources.md](sources/sources.md) | Every repository and commit read |
 | evidence/ | Source and logs of the experiments |
 

@@ -46,6 +46,14 @@ Read on 2026-12-29. Shallow clones, never built or run, except the Blood compile
 | https://github.com/sakompella/blood.nix | 5c08498, 2026-12-25 |
 | https://github.com/jcs/ratpoison | 36e957e, 2018-08-16 (mirror) |
 | https://github.com/stumpwm/stumpwm | 7c65cfd, 2026-12-28 |
+| https://github.com/pingdotgg/t3code | d41e64f2, 2026-12-30 (for 22-footprint.md) |
+| https://github.com/anomalyco/spaceman | 6cdab57, 2026-12-30 (for 22-footprint.md) |
+| https://github.com/anomalyco/blood | e0e0a0a, 2026-12-30 (for 22-footprint.md) |
+| https://github.com/anomalyco/blood-benchmarks | 510e46f, 2026-12-29 (for 22-footprint.md) |
+| https://github.com/anomalyco/switchblade | 28f9cdc, 2026-12-30 (for 22-footprint.md) |
+| https://github.com/anomalyco/strobe | ded1295, 2026-12-12 (for 22-footprint.md) |
+| https://github.com/anomalyco/hex | 51fd13a, 2026-12-30 (for 22-footprint.md) |
+| https://github.com/anomalyco/rune | 2a85f95e, 2026-12-31 (for 22-footprint.md) |
 | https://github.com/saragordic/rooms | c659cc2 |
 | https://github.com/abue-ammar/tinycast | ab1cdc4, 2026-12-29 |
 | https://git.suckless.org/sites | 53a97d6, 2026-12-27 |

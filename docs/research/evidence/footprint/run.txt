@@ -1,0 +1,14 @@
+# windows
+every window: 332, some: 6 of 6
+every window: 8.85 ms, 19.05 M instructions
+some windows: 0.37 ms, 0.54 M instructions
+
+# memory
+  1.7 MB  +1.7  start
+  5.4 MB  +3.7  NSApplication
+  6.9 MB  +1.5  event loop
+  9.4 MB  +2.5  empty item in the menu bar
+ 10.1 MB  +0.8  title of the item
+ 10.6 MB  +0.5  every window, 200 times
+ 11.1 MB  +0.5  menu with 20 items
+ 11.1 MB  +0.0  malloc_zone_pressure_relief
