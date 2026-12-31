@@ -141,7 +141,8 @@ package enum Guide {
 
         - Never delete `state.json`, because it says where each parked window returns to. The next
           start continues from it, and also replaces a socket that a crash left behind. When cajon
-          runs again, `focus` shows a parked window, and a normal quit returns all of them.
+          runs again, `focus` shows a parked window, and a normal quit returns all of them. No
+          command quits cajon: the person chooses **Quit** in its menu in the menu bar.
         - Move away only something that the report shows in the wrong place, such as a folder at
           `control.sock`. Do not delete it, because cajon did not make it.
         - `cajon check-settings <file>` checks a settings file. It prints nothing when the file is
