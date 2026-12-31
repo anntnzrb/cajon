@@ -12,7 +12,7 @@ flowchart LR
     core -->|new state + actions| mac
 ```
 
-The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says.
+The server is `cajon run`. It owns the windows. Every other command is a client: it sends one HTTP request through a Unix socket, and prints the reply as text, or as JSON with `--json`. The server knows only JSON. `CajonClient` cannot import `CajonMac`, so a client knows only what the protocol says. One command has a second source: when no manager answers, `cajon diagnostics` prints what `StoppedManager` in `CajonMac` reads from the files. `Main` hands it over.
 
 | Target | Contents |
 | --- | --- |
@@ -128,6 +128,7 @@ macOS reports a display change several times and moves windows during it. cajon 
 | An app answers, but takes more than 500 ms of one switch | The switch continues without the rest of its windows, and the app is left alone for 1 second. Then its windows follow. The window that gets the keyboard gets it anyway. A call that started before the limit still finishes |
 | macOS does not allow control of an app | Its windows are left alone, and `doctor` lists it |
 | The program crashes or is killed | `launchd` starts it again. The file says where each parked window returns to |
+| It cannot start, for example because something else is at `control.sock` | It leaves everything as it is, writes the reason to the log, and ends. `launchd` tries again. `cajon diagnostics` reports it without a manager |
 | The program freezes for 10 seconds | An alarm ends it, and `launchd` starts it again |
 | Three crashes in a minute | Every window returns, and it stops managing until it is started again |
 | The file is damaged | A copy is kept, and stranded windows are centered |

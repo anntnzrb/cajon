@@ -44,6 +44,8 @@ struct SavedState: Codable, Equatable {
     /// Recent starts that did not end with a normal quit.
     var unfinishedStarts: [Date]
 
+    static func file(in directory: URL) -> URL { directory.appending(path: "state.json") }
+
     static func layouts(of places: Places) -> [SavedLayout] {
         places.layouts.map { layout, frames in
             SavedLayout(
@@ -96,12 +98,12 @@ struct Storage {
     }
 
     func save(_ value: SavedState) throws {
-        try Self.write(JSON.line(value), to: directory.appending(path: "state.json"))
+        try Self.write(JSON.line(value), to: SavedState.file(in: directory))
     }
 
     /// `nil` when there is nothing to restore. A damaged file is kept beside the new one.
     func load() -> SavedState? {
-        let file = directory.appending(path: "state.json")
+        let file = SavedState.file(in: directory)
         do {
             return try JSON.decoder.decode(SavedState.self, from: Data(contentsOf: file))
         } catch CocoaError.fileReadNoSuchFile {

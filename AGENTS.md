@@ -79,6 +79,7 @@ If a document was wrong and no check noticed, add the check to `DocumentationTes
 - Save the frame of a window before moving it off screen. Losing a window is the worst bug here.
 - Pass every call to macOS that returns a status through `check` in `Accessibility.swift`, and every call to another app through `Manager.call`, which limits and records it.
 - Keep the scope to workspaces. Add a feature only after someone missed it in real use. Tiling, resizing, and a configuration language were rejected. For anything else, a person has `init`.
+- `cajon diagnostics` also has to explain a manager that cannot start. When you add a file, or a way for the start to fail, add it to `StoppedManager`, which only reads, and to its tests.
 - Keep `cajon guide` enough for an agent that knows nothing else. After changing a command, update `Guide.swift` and try the command on `window-tests serve`.
 - Never write over a settings file with something that would be lost, such as a comment. A program of a person never gets the permission to control windows, and no client can leave one behind.
 - `docs/manual.md`, `docs/configuration.md`, and `docs/cli.md` are for people. Tests run their examples, so write commands in `bash` blocks and settings files in `json` blocks.

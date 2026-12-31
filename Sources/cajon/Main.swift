@@ -54,7 +54,10 @@ struct Main {
         case (.api, let rest):
             exit(Client.api(Array(rest)))
         default:
-            exit(Client.send(arguments))
+            exit(
+                Client.send(arguments) { reason in
+                    MainActor.assumeIsolated { StoppedManager.report(reason) }
+                })
         }
     }
 

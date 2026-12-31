@@ -154,6 +154,85 @@ final class FilesTests {
         #expect(try SettingsFile.read(Data(contentsOf: file)) == .standard)
     }
 
+    // MARK: - Without a manager
+
+    private var stoppedReport: String {
+        StoppedManager.report(
+            "connect: No such file or directory", storage: storage,
+            log: directory.appending(path: "cajon.log"))
+    }
+
+    /// The names, the contents, and the dates of all files.
+    private func snapshot() throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: directory.path).sorted().map { name in
+            let file = directory.appending(path: name)
+            let values = try FileManager.default.attributesOfItem(atPath: file.path)
+            let content = (try? Data(contentsOf: file))?.base64EncodedString() ?? ""
+            return "\(name) \(values[.modificationDate] ?? "") \(content)"
+        }
+    }
+
+    @Test func aReportWithoutAManagerSaysWhyItCannotStart() throws {
+        // A manager that parked a window was killed, and something is where the socket belongs.
+        let frame = Frame(x: 10, y: 20, width: 300, height: 200)
+        let layout = Layout([Display(id: "a", frame: frame)])
+        var places = Places()
+        places.remember([WindowID(rawValue: 7): frame], in: layout)
+        try storage.save(
+            SavedState(
+                bootSession: Storage.bootSession, active: "1", previous: nil, main: "1",
+                windows: [.init(id: 7, pid: 2, workspace: "web", parked: true)],
+                places: SavedState.layouts(of: places),
+                unfinishedStarts: [Date(timeIntervalSince1970: 1_000)]))
+        let journal = Journal(file: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        try FileManager.default.createDirectory(
+            atPath: storage.socket, withIntermediateDirectories: false)
+        let error = #expect(throws: SocketError.self) {
+            try ControlServer(path: self.storage.socket) { _, _ in }
+        }
+        let line = Runner.startFailure(try #require(error), in: storage)
+        #expect(line == "cannot start: bind: File exists. The socket is \(storage.socket)")
+        try Data("error: \(line)\n".utf8).write(to: directory.appending(path: "cajon.log"))
+
+        let before = try snapshot()
+        let text = stoppedReport
+        #expect(try snapshot() == before)
+        for part in [
+            "- Connection to the manager: connect: No such file or directory\n",
+            "- Starts without a normal quit yet: 1970-01-01T00:16:40Z\n",
+            "- Saved state: from this run of macOS\n",
+            "\(storage.socket), a folder, mode ",
+            "7: workspace web, parked, last known at 10 20 300 200\n",
+            "error: cannot start: bind: File exists. The socket is \(storage.socket)\n",
+            "The last 1 of 1",
+        ] {
+            #expect(text.contains(part), "\(part)")
+        }
+    }
+
+    @Test func aReportWithoutAManagerLeavesDamagedFilesAlone() throws {
+        try Data("{".utf8).write(to: directory.appending(path: "state.json"))
+        try Data("x\n".utf8).write(to: storage.journal)
+        let before = try snapshot()
+        #expect(stoppedReport.contains("- Saved state: state.json cannot be read"))
+        #expect(try snapshot() == before)
+    }
+
+    /// Reading a pipe would wait forever.
+    @Test func aReportWithoutAManagerReadsOnlyFiles() throws {
+        for name in ["state.json", "journal.jsonl", "journal.jsonl.old", "cajon.log"] {
+            #expect(unsafe mkfifo(directory.appending(path: name).path, 0o600) == 0)
+        }
+        #expect(stoppedReport.contains("- Saved state: none that can be read\n"))
+    }
+
+    @Test func aReportWithoutAManagerWorksBeforeTheFirstStart() throws {
+        try FileManager.default.removeItem(at: directory)
+        #expect(stoppedReport.contains("\(storage.socket), which does not exist\n"))
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
     @Test func theDiagnosticsFitInAReport() throws {
         let journal = Journal(file: storage.journal)
         for _ in 0..<900 { journal.append(entry(journal.nextNumber)) }
