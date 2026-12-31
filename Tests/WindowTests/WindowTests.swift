@@ -99,6 +99,23 @@
             expect(frames() == before, "\(frames()), not \(before)")
         }
 
+        /// The file is the only way back after a crash, and someone can have deleted it.
+        func aPlaceIsSavedAgainBeforeAWindowIsParkedAgain() async throws {
+            let manager = try await startedManager()
+            try manager.run("send 2 --window \(id(0))")
+            try await settle(seconds: 1.5)
+            let state = directory.appending(path: "state.json")
+            try FileManager.default.removeItem(at: state)
+            // Its app brings it back without a command.
+            windows[0].setFrameOrigin(NSPoint(x: 260, y: 240))
+            try await settle(seconds: 0.2)
+            manager.appChanged(getpid())
+            try await settle(seconds: 1.5)
+            expect(!isReachable(0))
+            expect(storage.load()?.windows.contains { $0.id == id(0) && $0.parked } == true)
+            manager.stop()
+        }
+
         func aStrandedWindowWithoutARecordComesBack() async throws {
             guard let screen = NSScreen.main?.frame else { throw Failure("no display") }
             windows[0].setFrameOrigin(NSPoint(x: screen.maxX - 1, y: screen.minY + 1 - 200))
@@ -1181,6 +1198,10 @@
             ),
             ("aReplyHasTheNewFrameAtOnce", WindowTests.aReplyHasTheNewFrameAtOnce),
             ("aKilledManagerLosesNoWindow", WindowTests.aKilledManagerLosesNoWindow),
+            (
+                "aPlaceIsSavedAgainBeforeAWindowIsParkedAgain",
+                WindowTests.aPlaceIsSavedAgainBeforeAWindowIsParkedAgain
+            ),
             (
                 "aStrandedWindowWithoutARecordComesBack",
                 WindowTests.aStrandedWindowWithoutARecordComesBack

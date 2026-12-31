@@ -128,6 +128,8 @@ final class Manager {
     private var settingsMistake: String?
     /// The last save failed, for example because the disk is full.
     private(set) var cannotSave = false
+    /// What the current piece of work wrote to the file.
+    private var written: SavedState?
     private var calls: [CallRecord] = []
     /// What the current piece of work did, beside parking and restoring.
     private var moves: [String] = []
@@ -1177,6 +1179,7 @@ final class Manager {
             return
         }
         isWorking = true
+        written = nil
         calls = []
         moves = []
         for app in apps.values { app.spent = .zero }
@@ -1194,7 +1197,8 @@ final class Manager {
         alarm(0)
         isWorking = false
         let changed = state != before || parkedBefore != parked || !moves.isEmpty
-        if changed || places != placesBefore { save() }
+        // Parking a window has saved already, and often nothing changes after that.
+        if changed || places != placesBefore { save(ifNotWritten: true) }
         let failed = calls.contains { $0.result != "ok" }
         if changed || isReported || failed {
             record(
@@ -1248,8 +1252,10 @@ final class Manager {
         }
     }
 
+    /// With `ifNotWritten`, it does nothing when this piece of work wrote the same a moment ago.
+    /// Never use it before parking a window, because someone can have changed the file since.
     @discardableResult
-    private func save() -> Bool {
+    private func save(ifNotWritten: Bool = false) -> Bool {
         guard standby == nil else { return false }
         let windows = state.focusOrder.compactMap { id -> SavedState.SavedWindow? in
             guard let window = state.windows[id], let pid = tracked[id]?.pid else { return nil }
@@ -1257,18 +1263,19 @@ final class Manager {
                 id: id.rawValue, pid: pid, workspace: window.workspace.name,
                 parked: parked.contains(id), unplaced: unplaced.contains(id) ? true : nil)
         }
-        return write(
-            SavedState(
-                bootSession: Storage.bootSession, active: state.active.name,
-                previous: state.previous?.name, main: state.shown.first?.name,
-                windows: windows + remembered.values,
-                places: SavedState.layouts(of: places),
-                unfinishedStarts: unfinishedStarts))
+        let saved = SavedState(
+            bootSession: Storage.bootSession, active: state.active.name,
+            previous: state.previous?.name, main: state.shown.first?.name,
+            windows: windows + remembered.values,
+            places: SavedState.layouts(of: places),
+            unfinishedStarts: unfinishedStarts)
+        return ifNotWritten && saved == written || write(saved)
     }
 
     private func write(_ saved: SavedState) -> Bool {
         do {
             try environment.storage.save(saved)
+            written = saved
             // The windows that stayed on screen get new chances.
             if cannotSave { for id in tracked.keys { tracked[id]?.corrections = 0 } }
             cannotSave = false
@@ -1277,6 +1284,7 @@ final class Manager {
             // One message, because this repeats with every change.
             if !cannotSave { Log.error("cannot save the state: \(error)") }
             cannotSave = true
+            written = nil
             return false
         }
     }
