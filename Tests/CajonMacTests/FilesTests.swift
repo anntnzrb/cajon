@@ -335,6 +335,15 @@ final class FilesTests {
         #expect(try permissions("journal.jsonl") == 0o600)
     }
 
+    @Test func aJournalDeletedBeforeItsRotationStartsAgain() throws {
+        let size = try JSON.line(entry(1)).count
+        let journal = Journal(file: storage.journal, limit: size + 5)
+        journal.append(entry(journal.nextNumber))
+        try FileManager.default.removeItem(at: storage.journal)
+        journal.append(entry(journal.nextNumber))
+        #expect(Journal(file: storage.journal).last(10).map(\.seq) == [2])
+    }
+
     /// The shortcuts wait while it reads, so a file full of damaged lines must not take long.
     @Test func manyDamagedLinesEndTheSearch() throws {
         let damaged = Data(String(repeating: "!\n", count: 1_000).utf8)

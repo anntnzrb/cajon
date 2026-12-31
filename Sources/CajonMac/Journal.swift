@@ -98,16 +98,15 @@ final class Journal {
     }
 
     private func write(_ entry: Data) throws {
+        // Someone can have deleted it.
+        if size > 0, !FileManager.default.fileExists(atPath: file.path) { size = 0 }
         var line = isCut ? Data("\n".utf8) + entry : entry
         if size > 0, size + line.count > limit {
             try Storage.replace(older, with: file)
             size = 0
-            isCut = false
-            line = entry
         }
-        // Someone can also have deleted it.
-        if size == 0 || !FileManager.default.fileExists(atPath: file.path) {
-            size = 0
+        if size == 0 {
+            isCut = false
             line = entry
             try Data().write(to: file)
             try FileManager.default.setAttributes(
