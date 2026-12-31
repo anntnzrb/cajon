@@ -20,13 +20,35 @@ struct Diagnostics {
     let journal: [Entry]
 
     var text: String {
+        Self.document(
+            run: [
+                ("Started by", LoginItem.isFromModule ? "a Nix module" : "the app or a person"),
+                ("Runs since", started.ISO8601Format()),
+            ], facts: facts,
+            sections: [
+                Self.section(
+                    "Problems", "What `cajon doctor --json` says", [Self.line(diagnosis)]),
+                Self.section(
+                    "Settings", "The rules and the shortcuts that apply now", [Self.line(settings)]),
+                Self.section(
+                    "State", "Without titles", [state.map(Self.line) ?? "It manages no windows."]),
+                Self.section(
+                    "Windows", "Where macOS shows each window, and where it returns to", windows),
+                Self.section("Apps", "How cajon talks to each app", apps),
+            ], log: LoginItem.log, journal: journal)
+    }
+
+    /// The report, with what every one has: the Mac, the crashes, the log, and the last changes.
+    static func document(
+        run: [(name: String, value: String)] = [], facts: [(name: String, value: String)],
+        sections: [String], log: URL, journal: [Entry]
+    ) -> String {
         let system = ProcessInfo.processInfo
         let all: [(name: String, value: String)] =
             [
                 ("cajon", Installation.version),
                 ("App", Installation.app ?? "none, a build for development"),
-                ("Started by", LoginItem.isFromModule ? "a Nix module" : "the app or a person"),
-                ("Runs since", started.ISO8601Format()),
+            ] + run + [
                 ("Now", Date.now.ISO8601Format()),
                 ("macOS", system.operatingSystemVersionString),
                 ("Mac", "\(System.model()), \(system.activeProcessorCount) cores"),
@@ -37,34 +59,30 @@ struct Diagnostics {
                 ("Stage Manager", System.hasStageManager() ? "on" : "off"),
                 ("Secure Input", System.secureInputHolder() ?? "off"),
             ] + facts
-        var parts = [
-            """
-            # cajon diagnostics
+        var parts =
+            [
+                """
+                # cajon diagnostics
 
-            cajon leaves the titles of the windows out. The names of your workspaces, the IDs of \
-            your apps, and your settings are here, and the log has what `init` and your own \
-            programs wrote. So read it before you share it.
-            """,
-            all.map { "- \($0.name): \($0.value)" }.joined(separator: "\n"),
-            section("Problems", "What `cajon doctor --json` says", [line(diagnosis)]),
-            section("Settings", "The rules and the shortcuts that apply now", [line(settings)]),
-            section("State", "Without titles", [state.map(line) ?? "It manages no windows."]),
-            section("Windows", "Where macOS shows each window, and where it returns to", windows),
-            section("Apps", "How cajon talks to each app", apps),
-            section(
-                "Crashes", "The newest reports in ~/Library/Logs/DiagnosticReports", Self.crashes()),
-            section("Log", "The end of ~/Library/Logs/cajon.log", Self.log()),
-        ]
-        parts.append(events(room: Self.limit - parts.reduce(0) { $0 + $1.count + 2 }))
-        let text = Self.withoutHome(parts.joined(separator: "\n\n")) + "\n"
-        guard text.count > Self.limit else { return text }
+                cajon leaves the titles of the windows out. The names of your workspaces, the IDs of \
+                your apps, and your settings are here, and the log has what `init` and your own \
+                programs wrote. So read it before you share it.
+                """,
+                all.map { "- \($0.name): \($0.value)" }.joined(separator: "\n"),
+            ] + sections + [
+                section(
+                    "Crashes", "The newest reports in ~/Library/Logs/DiagnosticReports", crashes()),
+                section("Log", "The end of ~/Library/Logs/cajon.log", Self.log(log)),
+            ]
+        parts.append(events(journal, room: limit - parts.reduce(0) { $0 + $1.count + 2 }))
+        let text = withoutHome(parts.joined(separator: "\n\n")) + "\n"
+        guard text.count > limit else { return text }
         // For example because a shortcut runs a very long line.
-        return text.prefix(Self.limit - 100)
-            + "\n````\n\nThe rest is cut, because it is too long.\n"
+        return text.prefix(limit - 100) + "\n````\n\nThe rest is cut, because it is too long.\n"
     }
 
     /// As many of the last changes as fit, the oldest first.
-    private func events(room: Int) -> String {
+    private static func events(_ journal: [Entry], room: Int) -> String {
         var left = room - 300
         var lines: [String] = []
         for entry in journal.reversed() {
@@ -79,13 +97,13 @@ struct Diagnostics {
                 + "journal.jsonl", lines.reversed())
     }
 
-    private func section(_ title: String, _ note: String, _ lines: [String]) -> String {
+    static func section(_ title: String, _ note: String, _ lines: [String]) -> String {
         // A longer fence, because the log can have one.
         "## \(title)\n\n\(note):\n\n````text\n"
             + (lines.isEmpty ? "none" : lines.joined(separator: "\n")) + "\n````"
     }
 
-    private func line(_ value: some Encodable) -> String {
+    private static func line(_ value: some Encodable) -> String {
         guard let data = try? JSON.line(value) else { return "It cannot be encoded." }
         return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
     }
@@ -98,14 +116,34 @@ struct Diagnostics {
     /// What a file is, without its contents.
     static func describe(_ file: URL) -> String {
         let files = FileManager.default
-        guard let values = try? files.attributesOfItem(atPath: file.path) else {
+        let values: [FileAttributeKey: Any]
+        do {
+            values = try files.attributesOfItem(atPath: file.path)
+        } catch CocoaError.fileReadNoPermission {
+            return "\(file.path), which cajon has no permission to see"
+        } catch {
             return "\(file.path), which does not exist"
         }
+        let kind =
+            switch values[.type] as? FileAttributeType {
+            case .typeDirectory?: ", a folder"
+            case .typeSocket?: ", a socket"
+            case .typeRegular?, .typeSymbolicLink?: ""
+            default: ", not a normal file"
+            }
         let link = try? files.destinationOfSymbolicLink(atPath: file.path)
         let target = link.map { ", a link to \($0)" } ?? ""
         let mode = (values[.posixPermissions] as? Int).map { String($0, radix: 8) } ?? "?"
-        return "\(file.path)\(target), mode \(mode)"
-            + (files.isExecutableFile(atPath: file.path) ? ", executable" : "")
+        let changed = (values[.modificationDate] as? Date)?.ISO8601Format() ?? "?"
+        return "\(file.path)\(kind)\(target), mode \(mode), changed \(changed)"
+            + (kind.isEmpty && files.isExecutableFile(atPath: file.path) ? ", executable" : "")
+    }
+
+    /// Whether it is a file, or a link to one. Opening a pipe waits for its other end.
+    static func isRegular(_ file: URL) -> Bool {
+        let values = try? FileManager.default.attributesOfItem(
+            atPath: file.resolvingSymlinksInPath().path)
+        return values?[.type] as? FileAttributeType == .typeRegular
     }
 
     static func describe(_ frame: Frame?) -> String {
@@ -122,8 +160,10 @@ struct Diagnostics {
         return names.filter { $0.hasPrefix("cajon") }.sorted().suffix(5)
     }
 
-    private static func log() -> [String] {
-        guard let handle = try? FileHandle(forReadingFrom: LoginItem.log) else { return [] }
+    private static func log(_ file: URL) -> [String] {
+        guard isRegular(file), let handle = try? FileHandle(forReadingFrom: file) else {
+            return []
+        }
         defer { try? handle.close() }
         // Only the end, because a program of the person can write a lot.
         let size = (try? handle.seekToEnd()) ?? 0

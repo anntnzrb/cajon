@@ -278,7 +278,7 @@ With `--json`:
 }
 ```
 
-`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started. `commit` is the commit that the running manager was built from, when the app knows it. `settings_file` is the path of the settings file, also when it does not exist yet. It is missing when no manager runs. The last line of the text is `Settings:` and the path, with `~` for your home folder.
+`status` is `managing`, `standby` when it runs but does not manage windows, or `stopped`. `last_crash` appears after a crash. It is the time when the run that crashed had started. `commit` is the commit that the running manager was built from, when the app knows it. `settings_file` is the path of the settings file, also when it does not exist yet. It is missing when no manager runs. `stopped` and `not_running` mean that the command could not connect. In a sandbox, cajon can still be running, and the `message` says so. The last line of the text is `Settings:` and the path, with `~` for your home folder.
 
 With `invalid_settings`, cajon uses none of the settings file: at the start the standard settings apply, and on `cajon reload` the ones from before stay. `cajon doctor` and the menu say so. With `program_failed`, `init` or the program of a shortcut failed, and `~/Library/Logs/cajon.log` has what it wrote.
 
@@ -286,7 +286,7 @@ With `invalid_settings`, cajon uses none of the settings file: at the start the 
 
 | `code` | Meaning |
 | --- | --- |
-| `not_running` | The manager is not running |
+| `not_running` | The manager is not running, or a sandbox blocks the connection |
 | `no_permission` | macOS does not let cajon control windows |
 | `other_manager` | Another window manager runs, so cajon waits |
 | `repeated_crashes` | It crashed three times in a minute, so it returned every window and stopped |
@@ -320,6 +320,8 @@ cajon diagnostics --json | jq -r .text
 ```
 
 With `--json`, it prints the [diagnostics report](#diagnostics), with the Markdown in `text`.
+
+When it cannot connect to a manager, it says so on standard error, exits with 1, and still prints a report, which it makes from the files and the settings of macOS. It changes nothing. The report says why the connection failed, what each file of cajon is, which windows were parked, the last 20 changes, and the end of the log, which has the reason when cajon could not start. With `--json`, it is the `text` of the [refusal](#refusals) `not_running`. `cajon api diagnostics` asks only the manager, so it has no report then.
 
 ### cajon guide
 
@@ -380,7 +382,7 @@ Removes the login item and the permission of the app. The uninstallers use it be
 | Status | Meaning |
 | --- | --- |
 | 0 | It worked. For `doctor`, nothing is wrong |
-| 1 | It was refused, the manager is not running, or `doctor` found a problem |
+| 1 | It was refused, no manager answered, or `doctor` found a problem |
 | 2 | The command is not valid |
 
 ## Mistakes
@@ -495,9 +497,9 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 
 <!-- end -->
 
-The `message` of `bad_command`, and of a value that is not valid, also names the wrong word when a command sends it. Use `error` in programs, because a `message` can change.
+When macOS does not let the client connect, for example inside a sandbox, `not_running` has another `message`, because cajon can still be running then. The `message` of `bad_command`, and of a value that is not valid, also names the wrong word when a command sends it. Use `error` in programs, because a `message` can change.
 
-A refused command changes nothing.
+A refused command changes nothing. Only the refusal of `cajon diagnostics` has a `text` too, with [the report that it makes without a manager](#cajon-diagnostics).
 
 ## Settings
 

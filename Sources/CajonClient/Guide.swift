@@ -86,10 +86,12 @@ package enum Guide {
         - `reload` reads the settings file again after someone edited it. With a mistake in the
           file, the settings from before stay. It also starts `init` again.
         - Changes apply at once. `settings` has `persistent`: `true` when a change stays after a
-          restart. Otherwise `unsaved` says why: `declared` (a Nix module or `--settings` has the
+          restart. It is about the next `rule` or `bind`: what is in the file already stays.
+          Otherwise `unsaved` says why: `declared` (a Nix module or `--settings` has the
           settings), `comments` (cajon would erase the comments in the file), `edited` (the file
           changed since cajon read it), `read_only` (cajon cannot write the file), or `init` (the
           program `init` made the change). `file` is the path of the settings file.
+          With `comments`, write the change in the file yourself, and run `cajon reload`.
 
         ## Read the replies
 
@@ -115,6 +117,36 @@ package enum Guide {
         to each window: `park 7` and `restore 7` move it off and back, `move 7` moves it to the
         display of its workspace, `assign 7 10` is a drag, and `open 7` and `close 7` say that a
         window appeared or is gone.
+
+        ## When something is wrong
+
+        Start with `cajon doctor --json`, and follow its `fix`. `not_running` and `stopped` mean that
+        the command could not connect. If it stays like that:
+
+        ```bash
+        cajon diagnostics --json
+        ```
+
+        Without a manager, this is still the refusal `not_running`, with a report from the files in
+        `text`. It changes nothing. The report has:
+
+        - `Connection to the manager`: why the command got no answer. `Permission denied` or
+          `Operation not permitted` can mean that your own sandbox blocks it while cajon works.
+        - `Files`: what is where cajon keeps its files.
+        - `Windows`: which ones were parked.
+        - `Log`: the reason when a start failed, such as `cannot start`. The lines have no times, so
+          look at the date of the file.
+
+        Then:
+
+        - Never delete `state.json`, because it says where each parked window returns to. The next
+          start continues from it, and also replaces a socket that a crash left behind. When cajon
+          runs again, `focus` shows a parked window, and a normal quit returns all of them. No
+          command quits cajon: the person chooses **Quit** in its menu in the menu bar.
+        - Move away only something that the report shows in the wrong place, such as a folder at
+          `control.sock`. Do not delete it, because cajon did not make it.
+        - `cajon check-settings <file>` checks a settings file. It prints nothing when the file is
+          valid.
 
         ## Report a bug
 

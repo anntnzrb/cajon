@@ -12,7 +12,7 @@ final class Journal {
     private var isCut = false
     /// The entries that could not be written, oldest first.
     private var unwritten: [Entry] = []
-    private var older: URL { file.appendingPathExtension("old") }
+    private var older: URL { Self.older(than: file) }
     private static let newline = UInt8(ascii: "\n")
     private static let maxEntries = 1_000
     private static let maxUnwritten = 100
@@ -49,14 +49,21 @@ final class Journal {
         let pending = Array(unwritten.suffix(count))
         let needed = count - pending.count
         var found: [Entry] = []
-        if needed > 0 {
-            found = Self.entries(in: Self.read(file), newestFirst: needed)
-            if found.count < needed {
-                found += Self.entries(in: Self.read(older), newestFirst: needed - found.count)
-            }
-        }
-        return Array(found.reversed()) + pending
+        if needed > 0 { found = Self.last(needed, in: file) }
+        return found + pending
     }
+
+    /// The last entries of a file and its older one, oldest first. It only reads, so it also works
+    /// beside a manager, or without one.
+    static func last(_ count: Int, in file: URL) -> [Entry] {
+        var found = entries(in: read(file), newestFirst: count)
+        if found.count < count {
+            found += entries(in: read(older(than: file)), newestFirst: count - found.count)
+        }
+        return found.reversed()
+    }
+
+    private static func older(than file: URL) -> URL { file.appendingPathExtension("old") }
 
     /// The last 1,000 entries, oldest first.
     var entries: [Entry] { last(Self.maxEntries) }
@@ -161,6 +168,7 @@ final class Journal {
     }
 
     private static func read(_ file: URL) -> Data {
-        (try? Data(contentsOf: file, options: .mappedIfSafe)) ?? Data()
+        guard Diagnostics.isRegular(file) else { return Data() }
+        return (try? Data(contentsOf: file, options: .mappedIfSafe)) ?? Data()
     }
 }

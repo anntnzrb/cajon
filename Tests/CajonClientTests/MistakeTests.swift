@@ -1,5 +1,6 @@
 import CajonClient
 import CajonProtocol
+import Darwin
 import Testing
 
 struct MistakeTests {
@@ -100,5 +101,17 @@ struct MistakeTests {
     @Test func jsonDoesNotChangeTheRequest() throws {
         #expect(try Client.read(["state", "--json"]) == .state)
         #expect(try Client.read(["--json", "send", "web"]) == Client.read(["send", "web"]))
+    }
+
+    /// A manager can run then, so this must not say that none does.
+    @Test func aBlockedConnectionIsNotCalledStopped() {
+        for code in [EPERM, EACCES] {
+            let error = SocketError("connect", code: code)
+            #expect(Client.isBlocked(error))
+            #expect(!Client.stopped(error).contains("not running"))
+        }
+        let refused = SocketError("connect", code: ECONNREFUSED)
+        #expect(!Client.isBlocked(refused))
+        #expect(Client.stopped(refused) == Refusal("not_running").message)
     }
 }

@@ -240,11 +240,14 @@ package struct Refusal: Encodable {
     package let ok = false
     package let error: String
     package let message: String
+    /// Only from `cajon diagnostics` without a manager: what the files say, as Markdown.
+    package let text: String?
     private let reason: Reason?
 
     /// The client gives a message that names the mistake. The others have the one of the reason.
-    package init(_ error: String, message: String? = nil) {
+    package init(_ error: String, message: String? = nil, text: String? = nil) {
         self.error = error
+        self.text = text
         reason = Reason(rawValue: error)
         self.message = message ?? reason?.message ?? "The request failed."
     }
@@ -253,7 +256,7 @@ package struct Refusal: Encodable {
     package var status: Int { reason?.status ?? 500 }
 
     private enum CodingKeys: CodingKey {
-        case ok, error, message
+        case ok, error, message, text
     }
 }
 
@@ -278,7 +281,7 @@ package struct Diagnosis: Codable {
 
             package var meaning: String {
                 switch self {
-                case .notRunning: "The manager is not running"
+                case .notRunning: "The manager is not running, or a sandbox blocks the connection"
                 case .noPermission: "macOS does not let cajon control windows"
                 case .otherManager: "Another window manager runs, so cajon waits"
                 case .repeatedCrashes:
@@ -452,4 +455,15 @@ extension Diagnosis.Problem {
     package static let notRunning = Self(
         code: .notRunning, message: "cajon is not running.",
         fix: "Open cajon.app, or run `open -a cajon`.")
+
+    /// The same from the client, which can also say where to look when that does not help.
+    package static let notAnswering = Self(
+        code: .notRunning, message: notRunning.message,
+        fix: "\(notRunning.fix) If it still does not answer, run `cajon diagnostics`.")
+
+    /// macOS refused the connection of the client, so nobody knows whether a manager runs.
+    package static let blocked = Self(
+        code: .notRunning,
+        message: "macOS does not let this program connect to cajon, which can still be running.",
+        fix: "Run the command outside of your sandbox. `cajon diagnostics` says more.")
 }
