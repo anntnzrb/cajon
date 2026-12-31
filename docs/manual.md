@@ -409,7 +409,7 @@ cajon doctor
 | A shortcut does nothing | Run `cajon doctor`. Another app can own the shortcut, or a password field can block it |
 | A shortcut no longer types a character | [Remove it](#change-the-shortcuts), or use other modifiers |
 | A rule does nothing | Check the ID with `cajon state`. The rule applies only to windows that open after you add it |
-| A command says that cajon is not running | Run `open -a cajon` |
+| A command says that cajon is not running | Run `open -a cajon`. If it still does not answer, `cajon diagnostics` shows the end of the log, which says why it cannot start |
 | You forgot how to write a command | Add `--help`, for example `cajon bind --help` |
 | Your changes disappear after a restart | cajon did not save them, for example because it would erase the comments in your file. `cajon settings` says why |
 | `init` or a shortcut does not start your program | `cajon doctor` says how it ended, and `~/Library/Logs/cajon.log` has what it wrote. At login, a program finds only the commands of macOS and `cajon`, so write full paths |
