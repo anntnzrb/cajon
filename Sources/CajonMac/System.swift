@@ -119,8 +119,10 @@ enum System {
         var list = unsafe [kinfo_proc](repeating: kinfo_proc(), count: size / stride + 64)
         size = unsafe list.count * stride
         guard unsafe sysctl(&query, 4, &list, &size, nil, 0) == 0 else { return [] }
-        return unsafe list.prefix(size / stride).map { process in
-            unsafe withUnsafeBytes(of: process.kp_proc.p_comm) { name in
+        return unsafe list.prefix(size / stride).compactMap { process in
+            // It ended, but its parent did not ask for its result yet.
+            guard unsafe process.kp_proc.p_stat != SZOMB else { return nil }
+            return unsafe withUnsafeBytes(of: process.kp_proc.p_comm) { name in
                 unsafe String(decoding: name.prefix { $0 != 0 }, as: UTF8.self)
             }
         }

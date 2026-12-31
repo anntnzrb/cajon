@@ -98,4 +98,20 @@ final class OtherManagerTests {
         defer { program.terminate() }
         #expect(System.processNames().contains("sleep"))
     }
+
+    /// A manager that ended does not fight over windows, even before its parent asks for its result.
+    @Test func aProgramThatEndedIsNotListed() throws {
+        let name = "cajon-ended"
+        let program = directory.appending(path: name)
+        // A copy, because macOS gives a link the name of its target.
+        try FileManager.default.copyItem(at: URL(filePath: "/usr/bin/true"), to: program)
+        var pid: pid_t = 0
+        var arguments: [UnsafeMutablePointer<CChar>?] = unsafe [strdup(name), nil]
+        defer { unsafe free(arguments[0]) }
+        try #require(unsafe posix_spawn(&pid, program.path, nil, nil, &arguments, nil) == 0)
+        defer { waitpid(pid, nil, 0) }
+        var info = unsafe siginfo_t()
+        try #require(unsafe waitid(P_PID, id_t(pid), &info, WEXITED | WNOWAIT) == 0)
+        #expect(!System.processNames().contains(name))
+    }
 }
