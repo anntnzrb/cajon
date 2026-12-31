@@ -460,4 +460,10 @@ extension Diagnosis.Problem {
     package static let notAnswering = Self(
         code: .notRunning, message: notRunning.message,
         fix: "\(notRunning.fix) If it still does not answer, run `cajon diagnostics`.")
+
+    /// macOS refused the connection of the client, so nobody knows whether a manager runs.
+    package static let blocked = Self(
+        code: .notRunning,
+        message: "macOS does not let this program connect to cajon, which can still be running.",
+        fix: "Run the command outside of your sandbox. `cajon diagnostics` says more.")
 }

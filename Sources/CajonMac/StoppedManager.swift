@@ -36,7 +36,7 @@ package enum StoppedManager {
                     "Files", "What is where cajon keeps its files",
                     files.map(Diagnostics.describe)),
                 Diagnostics.section(
-                    "Windows", "What state.json says. A start returns the parked ones",
+                    "Windows", "What state.json says. A start finds them again from this",
                     saved.map(windows) ?? []),
             ], log: log, journal: Journal.last(20, in: storage.journal))
     }

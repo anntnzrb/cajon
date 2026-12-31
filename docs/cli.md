@@ -321,7 +321,7 @@ cajon diagnostics --json | jq -r .text
 
 With `--json`, it prints the [diagnostics report](#diagnostics), with the Markdown in `text`.
 
-When no manager answers, it says so on standard error, exits with 1, and still prints a report, which it makes from the files. It changes nothing. The report says why the connection failed, what each file of cajon is, which windows were parked, the last 20 changes, and the end of the log, which has the reason when cajon could not start. With `--json`, it is the `text` of the [refusal](#refusals) `not_running`. `cajon api diagnostics` asks only the manager, so it has no report then.
+When it cannot connect to a manager, it says so on standard error, exits with 1, and still prints a report, which it makes from the files. It changes nothing. The report says why the connection failed, what each file of cajon is, which windows were parked, the last 20 changes, and the end of the log, which has the reason when cajon could not start. With `--json`, it is the `text` of the [refusal](#refusals) `not_running`. `cajon api diagnostics` asks only the manager, so it has no report then.
 
 ### cajon guide
 
@@ -382,7 +382,7 @@ Removes the login item and the permission of the app. The uninstallers use it be
 | Status | Meaning |
 | --- | --- |
 | 0 | It worked. For `doctor`, nothing is wrong |
-| 1 | It was refused, the manager is not running, or `doctor` found a problem |
+| 1 | It was refused, no manager answered, or `doctor` found a problem |
 | 2 | The command is not valid |
 
 ## Mistakes
@@ -497,7 +497,7 @@ cajon state --json | jq -r '.windows[].app_id' | sort -u
 
 <!-- end -->
 
-The `message` of `bad_command`, and of a value that is not valid, also names the wrong word when a command sends it. Use `error` in programs, because a `message` can change.
+When macOS does not let the client connect, for example inside a sandbox, `not_running` has another `message`, because cajon can still be running then. The `message` of `bad_command`, and of a value that is not valid, also names the wrong word when a command sends it. Use `error` in programs, because a `message` can change.
 
 A refused command changes nothing. Only the refusal of `cajon diagnostics` has a `text` too, with [the report that it makes without a manager](#cajon-diagnostics).
 

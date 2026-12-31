@@ -110,10 +110,10 @@ package final class Runner {
         exit(0)
     }
 
-    /// The error of a socket does not name the file.
+    /// The error of a socket does not name the file, which can be the socket or its lock.
     static func startFailure(_ error: any Error, in storage: Storage) -> String {
         "cannot start: \(error)"
-            + (error is SocketError ? ". The socket is \(storage.socket)" : "")
+            + (error is SocketError ? ". It uses \(storage.socket) and \(storage.socket).lock" : "")
     }
 
     private func checkStatus() {

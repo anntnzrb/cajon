@@ -24,16 +24,17 @@ package enum Client {
             return 2
         }
         var output = Output(request: isJSON ? nil : request)
-        return exchange(request.http, &output) { output, reason in
-            if request == .diagnostics, let text = reason.flatMap(report) {
-                output.refuse("not_running", text: text)
+        return exchange(request.http, &output) { output, error in
+            if request == .diagnostics, let error, let text = report(error.description) {
+                output.refuse("not_running", message: stopped(error), text: text)
             } else if request == .doctor {
                 output.write(
                     Diagnosis(
-                        ok: false, status: "stopped", problems: [.notAnswering], windows: 0,
+                        ok: false, status: "stopped",
+                        problems: [isBlocked(error) ? .blocked : .notAnswering], windows: 0,
                         displays: 0, lastCrash: nil, settingsFile: nil))
             } else {
-                output.refuse("not_running")
+                output.refuse("not_running", message: stopped(error))
             }
         }
     }
@@ -64,7 +65,22 @@ package enum Client {
             return 2
         }
         var output = Output(request: nil)
-        return exchange(request, &output) { output, _ in output.refuse("not_running") }
+        return exchange(request, &output) { output, error in
+            output.refuse("not_running", message: stopped(error))
+        }
+    }
+
+    /// Whether macOS refused the connection, for example because of a sandbox. Then a manager can
+    /// still run.
+    package static func isBlocked(_ error: SocketError?) -> Bool {
+        error.map { [EPERM, EACCES].contains($0.code) } ?? false
+    }
+
+    /// The message of `not_running`.
+    package static func stopped(_ error: SocketError?) -> String {
+        isBlocked(error)
+            ? "\(Diagnosis.Problem.blocked.message) \(Diagnosis.Problem.blocked.fix)"
+            : Refusal.Reason.notRunning.message
     }
 
     package static func parse(_ arguments: [String]) -> HTTPRequest? {
@@ -98,14 +114,14 @@ package enum Client {
     /// Prints the body as it arrives.
     private static func exchange(
         _ request: HTTPRequest, _ output: inout Output,
-        notRunning: (_ output: inout Output, _ reason: String?) -> Void
+        notRunning: (_ output: inout Output, _ error: SocketError?) -> Void
     ) -> Int32 {
         let socket: Int32
         do {
             socket = try LocalSocket.connect(
                 to: LocalSocket.path(in: LocalSocket.standardDirectory))
         } catch {
-            notRunning(&output, error.description)
+            notRunning(&output, error)
             return 1
         }
         do {
@@ -199,8 +215,8 @@ package enum Client {
             try? print(data, status: 200)
         }
 
-        mutating func refuse(_ error: String, text: String? = nil) {
-            let refusal = Refusal(error, text: text)
+        mutating func refuse(_ error: String, message: String? = nil, text: String? = nil) {
+            let refusal = Refusal(error, message: message, text: text)
             guard request != nil else {
                 Client.write(refusal)
                 return

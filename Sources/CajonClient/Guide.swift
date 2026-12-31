@@ -86,10 +86,12 @@ package enum Guide {
         - `reload` reads the settings file again after someone edited it. With a mistake in the
           file, the settings from before stay. It also starts `init` again.
         - Changes apply at once. `settings` has `persistent`: `true` when a change stays after a
-          restart. Otherwise `unsaved` says why: `declared` (a Nix module or `--settings` has the
+          restart. It is about the next `rule` or `bind`: what is in the file already stays.
+          Otherwise `unsaved` says why: `declared` (a Nix module or `--settings` has the
           settings), `comments` (cajon would erase the comments in the file), `edited` (the file
           changed since cajon read it), `read_only` (cajon cannot write the file), or `init` (the
           program `init` made the change). `file` is the path of the settings file.
+          With `comments`, write the change in the file yourself, and run `cajon reload`.
 
         ## Read the replies
 
@@ -138,7 +140,8 @@ package enum Guide {
         Then:
 
         - Never delete `state.json`, because it says where each parked window returns to. The next
-          start returns them, and also replaces a socket that a crash left behind.
+          start continues from it, and also replaces a socket that a crash left behind. When cajon
+          runs again, `focus` shows a parked window, and a normal quit returns all of them.
         - Move away only something that the report shows in the wrong place, such as a folder at
           `control.sock`. Do not delete it, because cajon did not make it.
         - `cajon check-settings <file>` checks a settings file. It prints nothing when the file is

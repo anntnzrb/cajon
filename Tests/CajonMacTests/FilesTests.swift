@@ -192,7 +192,10 @@ final class FilesTests {
             try ControlServer(path: self.storage.socket) { _, _ in }
         }
         let line = Runner.startFailure(try #require(error), in: storage)
-        #expect(line == "cannot start: bind: File exists. The socket is \(storage.socket)")
+        #expect(
+            line
+                == "cannot start: bind: File exists. It uses \(storage.socket) and \(storage.socket).lock"
+        )
         try Data("error: \(line)\n".utf8).write(to: directory.appending(path: "cajon.log"))
 
         let before = try snapshot()
@@ -204,7 +207,7 @@ final class FilesTests {
             "- Saved state: from this run of macOS\n",
             "\(storage.socket), a folder, mode ",
             "7: workspace web, parked, last known at 10 20 300 200\n",
-            "error: cannot start: bind: File exists. The socket is \(storage.socket)\n",
+            "error: cannot start: bind: File exists. It uses \(storage.socket) and ",
             "The last 1 of 1",
         ] {
             #expect(text.contains(part), "\(part)")
