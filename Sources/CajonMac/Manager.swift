@@ -602,10 +602,15 @@ final class Manager {
         placingUntil = clock.now + duration
     }
 
-    /// Notes what a person did with the mouse, which macOS does not report.
-    func noteWindows() {
-        guard standby == nil, canSeeWindows else { return }
-        work(cause: "macos", trigger: "windows changed") {}
+    /// Notes what a person did with the mouse, which macOS does not report. Returns `false` when it
+    /// could not look, and then it does not call `onChange`.
+    @discardableResult
+    func noteWindows() -> Bool {
+        guard standby == nil, canSeeWindows else { return false }
+        work(cause: "macos", trigger: "windows changed", isReported: false, onlyLooks: true) {
+            "ok"
+        }
+        return true
     }
 
     /// Behind the lock screen, or with every display off, macOS does not say which windows exist.
@@ -1168,8 +1173,10 @@ final class Manager {
     /// starts it again.
     ///
     /// The journal gets it when it changed something, when a call failed, or when `isReported`.
+    /// With `onlyLooks`, the body moves no window, so the places are not read again after it.
     private func work(
-        cause: String, trigger: String, isReported: Bool, _ body: () -> String
+        cause: String, trigger: String, isReported: Bool, onlyLooks: Bool = false,
+        _ body: () -> String
     ) {
         guard !isWorking else {
             _ = body()
@@ -1189,7 +1196,7 @@ final class Manager {
         // A person can have moved or resized a window since the last piece of work.
         if standby == nil, !isReading { rememberPlaces() }
         let result = body()
-        if standby == nil { rememberPlaces() }
+        if standby == nil, !onlyLooks { rememberPlaces() }
         alarm(0)
         isWorking = false
         let changed = state != before || parkedBefore != parked || !moves.isEmpty
