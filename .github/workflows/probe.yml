@@ -1,0 +1,39 @@
+name: Probe
+
+# Compares commits on one machine. It never merges, releases, or publishes anything.
+on:
+  push:
+    branches: [work/94174e37]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+
+      - name: Build every commit
+        run: |
+          swift build -c release --product bench
+          cc -O2 -o startup probe/startup.c
+          cc -O2 -o usage scripts/usage.c
+          while read -r name ref; do
+            nix build "git+file://$PWD?rev=$ref&allRefs=1" --out-link "built-$name"
+            git worktree add --detach "$RUNNER_TEMP/src-$name" "$ref"
+            probe/build.sh "$RUNNER_TEMP/src-$name" "$name"
+          done < probe/refs
+
+      - name: Compare
+        run: probe/compare.sh
