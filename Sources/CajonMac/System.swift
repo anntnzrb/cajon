@@ -47,7 +47,7 @@ enum System {
 
     /// Whether the lock screen is shown.
     static func isLocked() -> Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let session = CGSessionCopyCurrentDictionary() as NSDictionary?
         return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
