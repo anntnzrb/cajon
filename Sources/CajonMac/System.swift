@@ -7,6 +7,17 @@ import ColorSync
 enum System {
     /// The displays in use, the main one first.
     static func layout() -> Layout {
+        let screens = NSScreen.screens
+        return Layout(
+            activeDisplays().map { id in
+                let screen = screens.last { $0.cgDirectDisplayID == id }
+                let bounds = CGDisplayBounds(id)
+                return Display(
+                    id: uuid(id), frame: Frame(bounds),
+                    usable: screen.map { usable($0, on: bounds) },
+                    name: screen?.localizedName ?? "")
+            })
+    }
 
     /// Whether a display is in use. It asks much less than `layout`.
     static func hasDisplay() -> Bool { !activeDisplays().isEmpty }
