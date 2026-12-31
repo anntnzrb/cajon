@@ -581,8 +581,9 @@ final class Manager {
             carryOut(focusChange())
             settle()
             settledLayout = layout
-            // It knows every window now, also after a start behind the lock screen.
-            needsRecovery = false
+            // After a start behind the lock screen, an app can still be missing or not answer. Its
+            // parked windows would have nobody to return them if another manager started now.
+            needsRecovery = needsRecovery && remembered.values.contains(where: \.parked)
             return "ok"
         }
     }
