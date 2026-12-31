@@ -167,6 +167,14 @@ func main() throws {
         measure("note") { manager.noteWindows() }
     case "evaluate":
         measure("evaluate") { manager.evaluate(lookingForOtherManager: false) }
+    case "other":
+        measure("other") { _ = System.otherManager() }
+    case "names":
+        measure("names") { _ = System.processNames() }
+    case "running":
+        measure("running") { _ = NSWorkspace.shared.runningApplications.count }
+    case "bundles":
+        measure("bundles") { for app in NSWorkspace.shared.runningApplications { _ = app.bundleIdentifier } }
     case "same":
         try measure("same") { try manager.run("workspace \(manager.state.active.name)") } between: { pump(0.01) }
     case "event":
