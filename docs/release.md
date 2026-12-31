@@ -30,6 +30,8 @@ If you push another version before the first one is published, only the last one
 
 A tag without a release does not stay behind, because the next push to `main` starts its release again. To do that at once, run `gh workflow run release.yml --ref v0.2.0` with the tag.
 
+When a check says that cajon is above a limit, look for the reason first. The limits for the size are in [package.nix](../nix/package.nix), and the ones for the memory and the idle work in [ci.yml](../.github/workflows/ci.yml). Raise one only when the change is worth it.
+
 ## The certificate and the token
 
 Both are already secrets of the repository. Follow this section only to replace one, for example when the token expires.

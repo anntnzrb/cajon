@@ -40,9 +40,12 @@ jobs:
             and .rules == {"org.mozilla.firefox": "web", "test.app": "7"}
             and .shortcuts["option+b"] == "workspace web" and .shortcuts["option+tab"] == null'
           status=0
-          scripts/check-usage.sh "$(pgrep -x cajon)" 30 15000000 || status=$?
+          scripts/many-windows.js &
+          scripts/check-usage.sh "$(pgrep -x cajon)" 20 3000 || status=$?
+          # Without its windows, the check would say nothing.
+          pkill -x osascript || status=1
           pkill -x cajon || true
-          wait || status=$?
+          wait
           [ "$status" = 0 ]
 
           # The image lets every program of a shell control windows, so init starts here.
