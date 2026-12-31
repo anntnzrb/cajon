@@ -105,8 +105,7 @@ enum System {
         return processNames().first(where: names.contains)
     }
 
-    /// The names of the running programs of the user, with or without an app bundle. macOS cuts
-    /// them after 16 bytes.
+    /// The names of the running programs of the user, with or without an app bundle.
     ///
     /// It is not on the main actor, because Swift then checks the thread again for every byte.
     nonisolated static func processNames() -> [String] {
@@ -119,12 +118,17 @@ enum System {
         var list = unsafe [kinfo_proc](repeating: kinfo_proc(), count: size / stride + 64)
         size = unsafe list.count * stride
         guard unsafe sysctl(&query, 4, &list, &size, nil, 0) == 0 else { return [] }
+        var long = [UInt8](repeating: 0, count: 256)
         return unsafe list.prefix(size / stride).compactMap { process in
             // It ended, but its parent did not ask for its result yet.
             guard unsafe process.kp_proc.p_stat != SZOMB else { return nil }
-            return unsafe withUnsafeBytes(of: process.kp_proc.p_comm) { name in
+            let name = unsafe withUnsafeBytes(of: process.kp_proc.p_comm) { name in
                 unsafe String(decoding: name.prefix { $0 != 0 }, as: UTF8.self)
             }
+            // The list cuts the names here, and only another call has the rest.
+            guard name.utf8.count >= MAXCOMLEN else { return name }
+            let length = unsafe proc_name(process.kp_proc.p_pid, &long, UInt32(long.count))
+            return length > 0 ? String(decoding: long.prefix(Int(length)), as: UTF8.self) : nil
         }
     }
 }
