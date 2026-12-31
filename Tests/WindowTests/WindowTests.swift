@@ -563,6 +563,35 @@
             next.stop()
         }
 
+        /// An app can need some time to answer after the unlock.
+        func anAppThatIsMissingAfterAnUnlockLosesNoWindow() async throws {
+            let before = frames()
+            do {
+                let killed = try await startedManager()
+                try killed.run("send 2 --window \(id(0))")
+                try await settle()
+            }
+            var isLocked = true
+            var isListed = false
+            var other: String?
+            var limited = environment(otherManager: { other }, isLocked: { isLocked })
+            let applications = limited.applications
+            limited.applications = { isListed ? applications() : [] }
+            let next = Manager(environment: limited)
+            next.start()
+            isLocked = false
+            next.checkEverything(trigger: "unlocked")
+            // Another manager starts before the app is back.
+            other = "AeroSpace"
+            next.evaluate()
+            expect(next.standby == .otherManager("AeroSpace"))
+            isListed = true
+            next.evaluate(lookingForOtherManager: false)
+            try await settle()
+            expect(frames() == before, "\(frames()), not \(before)")
+            next.stop()
+        }
+
         func aWindowStaysOnScreenWhenItsPlaceCannotBeSaved() async throws {
             let manager = try await startedManager()
             let before = frames()
@@ -1215,6 +1244,10 @@
             (
                 "aWindowMovedAfterAnUnlockStaysWhenAnotherManagerStarts",
                 WindowTests.aWindowMovedAfterAnUnlockStaysWhenAnotherManagerStarts
+            ),
+            (
+                "anAppThatIsMissingAfterAnUnlockLosesNoWindow",
+                WindowTests.anAppThatIsMissingAfterAnUnlockLosesNoWindow
             ),
             (
                 "aSlowAppHoldsUpASwitchOnlyForAMoment",
