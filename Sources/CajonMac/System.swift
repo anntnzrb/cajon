@@ -7,26 +7,31 @@ import ColorSync
 enum System {
     /// The displays in use, the main one first.
     static func layout() -> Layout {
+        // First, so that a display that connects in between is not here without its screen.
+        let ids = activeDisplays()
+        let screens = NSScreen.screens
+        return Layout(
+            ids.map { id in
+                let screen = screens.last { $0.cgDirectDisplayID == id }
+                let bounds = CGDisplayBounds(id)
+                return Display(
+                    id: uuid(id), frame: Frame(bounds),
+                    usable: screen.map { usable($0, on: bounds) },
+                    name: screen?.localizedName ?? "")
+            })
+    }
+
+    /// Whether a display is in use. It asks much less than `layout`.
+    static func hasDisplay() -> Bool { !activeDisplays().isEmpty }
+
+    private static func activeDisplays() -> ArraySlice<CGDirectDisplayID> {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
         // The capacity matches the buffer.
         guard unsafe CGGetActiveDisplayList(UInt32(ids.count), &ids, &count) == .success else {
-            return Layout([])
+            return []
         }
-        let screens = NSScreen.screens.reduce(into: [CGDirectDisplayID: NSScreen]()) {
-            screens, screen in
-            let key = NSDeviceDescriptionKey("NSScreenNumber")
-            guard let id = screen.deviceDescription[key] as? CGDirectDisplayID else { return }
-            screens[id] = screen
-        }
-        return Layout(
-            ids.prefix(Int(count)).map { id in
-                let screen = screens[id]
-                return Display(
-                    id: uuid(id), frame: Frame(CGDisplayBounds(id)),
-                    usable: screen.map { usable($0, on: CGDisplayBounds(id)) },
-                    name: screen?.localizedName ?? "")
-            })
+        return ids.prefix(Int(count))
     }
 
     /// AppKit measures from the bottom, and the other calls from the top.
