@@ -22,6 +22,17 @@ cajon used about 98 million instructions every 5 seconds when nothing happened, 
 
 ## Consequences
 
+Version 0.3.2 against 0.3.1, on machines of GitHub:
+
+| | 0.3.1 | 0.3.2 |
+| --- | --- | --- |
+| Processor time for each idle second, with 300 more windows on the Mac | 2.5 to 3.4 ms | 0.2 to 0.4 ms |
+| The same with only 12 windows, after 200 switches | 1.7 to 2.9 ms | 0.8 to 1.3 ms |
+| Memory after 200 switches | 12.7 MB | 12.2 MB |
+| Program | 1.79 MB | 1.10 MB |
+
+A build for size did not make a switch slower.
+
 A window manager that does not use AppKit can run beside cajon for up to a minute before cajon returns every window.
 
 A crash report shows only addresses until someone reads it with [the symbols of that release](../release.md).
