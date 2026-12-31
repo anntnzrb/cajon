@@ -533,6 +533,36 @@
             next.stop()
         }
 
+        /// The file still says that the window is parked, and that is no longer true.
+        func aWindowMovedAfterAnUnlockStaysWhenAnotherManagerStarts() async throws {
+            do {
+                let killed = try await startedManager()
+                try killed.run("send 2 --window \(id(0))")
+                try await settle()
+            }
+            var isLocked = true
+            var other: String?
+            let next = Manager(
+                environment: environment(otherManager: { other }, isLocked: { isLocked }))
+            next.start()
+            isLocked = false
+            next.checkEverything(trigger: "unlocked")
+            try await settle()
+            // Nothing can be saved from now on.
+            let state = directory.appending(path: "state.json")
+            let saved = try Data(contentsOf: state)
+            other = "AeroSpace"
+            next.evaluate()
+            try saved.write(to: state)
+            windows[0].setFrameOrigin(NSPoint(x: 260, y: 240))
+            try await settle()
+            let moved = frames()
+            next.evaluate(lookingForOtherManager: false)
+            try await settle()
+            expect(frames() == moved, "\(frames()), not \(moved)")
+            next.stop()
+        }
+
         func aWindowStaysOnScreenWhenItsPlaceCannotBeSaved() async throws {
             let manager = try await startedManager()
             let before = frames()
@@ -1181,6 +1211,10 @@
             (
                 "aCrashBehindTheLockScreenLosesNoWindow",
                 WindowTests.aCrashBehindTheLockScreenLosesNoWindow
+            ),
+            (
+                "aWindowMovedAfterAnUnlockStaysWhenAnotherManagerStarts",
+                WindowTests.aWindowMovedAfterAnUnlockStaysWhenAnotherManagerStarts
             ),
             (
                 "aSlowAppHoldsUpASwitchOnlyForAMoment",

@@ -581,6 +581,8 @@ final class Manager {
             carryOut(focusChange())
             settle()
             settledLayout = layout
+            // It knows every window now, also after a start behind the lock screen.
+            needsRecovery = false
             return "ok"
         }
     }
