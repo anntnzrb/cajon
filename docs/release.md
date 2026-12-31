@@ -3,7 +3,7 @@
 To publish a version, change it in `Sources/CajonProtocol/Version.swift`, and push the commit to `main`. The rest happens by itself:
 
 1. [ci.yml](../.github/workflows/ci.yml) runs every check, also the ones with real windows. If this version has no release yet, its last job makes the tag, such as `v0.2.0`, and starts the next workflow.
-2. [release.yml](../.github/workflows/release.yml) builds the app, signs it, installs and removes it with Homebrew on a test Mac, publishes `cajon.zip`, and updates the cask in [anntnzrb/homebrew-tap](https://github.com/anntnzrb/homebrew-tap).
+2. [release.yml](../.github/workflows/release.yml) builds the app, signs it, installs and removes it with Homebrew on a test Mac, publishes `cajon.zip` and `cajon.dSYM.zip`, and updates the cask in [anntnzrb/homebrew-tap](https://github.com/anntnzrb/homebrew-tap).
 3. Its job `verify` installs cajon with Homebrew on a new Mac, as everyone else does. It fails when that is not the new version, or when the signature is not valid. So a green run means that Homebrew has the new version.
 
 To try all of it without publishing, run the workflow on a branch:
@@ -11,6 +11,16 @@ To try all of it without publishing, run the workflow on a branch:
 ```bash
 gh workflow run release.yml --ref main
 ```
+
+## Symbols
+
+The program ships without symbols, so `cajon.dSYM.zip` keeps them for the version that crashed. Unzip it and give `atos` the load address of cajon and an address from the crash report:
+
+```bash
+atos -arch arm64 -o cajon.dSYM/Contents/Resources/DWARF/cajon -l 0x100000000 0x100000f20
+```
+
+`dwarfdump --uuid` shows the UUID of the program and of `cajon.dSYM`. They must be the same for `atos` to name the functions.
 
 ## When it fails
 

@@ -6,6 +6,7 @@
   swift-format,
   apple-sdk_27,
   darwinMinVersionHook,
+  darwin,
   cctools,
   installShellFiles,
   libicns,
@@ -20,6 +21,10 @@ in
 swiftPackages.stdenv.mkDerivation (finalAttrs: {
   pname = "cajon";
   version = lib.head (builtins.match ''.*let version = "([^"]+)".*'' versionFile);
+  outputs = [
+    "out"
+    "dsym"
+  ];
 
   src = lib.fileset.toSource {
     root = ../.;
@@ -53,6 +58,12 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     (darwinMinVersionHook "27.0")
   ];
 
+  # SwiftPM passes -O for release, and this flag comes after it.
+  swiftpmFlags = [
+    "-Xswiftc"
+    "-Osize"
+  ];
+
   # CajonCore must stay free of Apple frameworks, but the compiler allows any import.
   preBuild = ''
     if grep -rnE '^[[:space:]]*(@[[:alnum:]_]+[[:space:]]+|(public|package|internal|fileprivate|private)[[:space:]]+)*import[[:space:]]' Sources/CajonCore; then
@@ -82,14 +93,17 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
   '';
 
   # The linker of nixpkgs records SDK 14.4, and macOS can choose old behavior from it.
-  # This breaks the signature. The fixup phase of nixpkgs signs the program again.
+  # vtool and strip break the signature; postFixup signs the app after the fixup phase.
   installPhase = ''
     runHook preInstall
     contents="$out/Applications/cajon.app/Contents"
-    mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$contents/Resources/docs" "$out/bin"
+    mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$contents/Resources/docs" "$out/bin" "$dsym"
+    # Keep the symbols before vtool and strip remove them from the program.
+    dsymutil "$(swiftpmBinPath)/cajon" -o "$dsym/cajon.dSYM"
     ${lib.getExe' cctools "vtool"} \
       -set-build-version macos 27.0 ${lib.versions.majorMinor apple-sdk_27.version} -replace \
       -output "$contents/MacOS/cajon" "$(swiftpmBinPath)/cajon"
+    ${lib.getExe' cctools "strip"} "$contents/MacOS/cajon"
     chmod 755 "$contents/MacOS/cajon"
     substitute Info.plist "$contents/Info.plist" \
       --replace-fail '@VERSION@' '${finalAttrs.version}' \
@@ -112,12 +126,41 @@ swiftPackages.stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  # The fixup phase strips the program again, so sign the app after it.
+  postFixup = ''
+    CODESIGN_ALLOCATE=${lib.getExe' cctools "codesign_allocate"} \
+      ${lib.getExe' darwin.sigtool "codesign"} --force --sign - "$out/Applications/cajon.app"
+  '';
+
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
     contents="$out/Applications/cajon.app/Contents"
     expected='${finalAttrs.version}${lib.optionalString (commit != null) " (${commit})"}'
     [ "$("$out/bin/cajon" --version)" = "$expected" ]
+    # The stripped program still reads and prints, with no manager running in the build.
+    state="$("$out/bin/cajon" state 2>&1 || true)"
+    echo "$state" | grep -qF 'cajon is not running'
+    doctor="$("$out/bin/cajon" doctor 2>&1 || true)"
+    echo "$doctor" | grep -qF 'cajon is not running'
+    echo "$doctor" | grep -qF 'Fix:'
+    program_size="$(wc -c < "$contents/MacOS/cajon" | tr -d ' ')"
+    app_size="$(find "$out/Applications/cajon.app" -type f -exec cat {} + | wc -c | tr -d ' ')"
+    echo "cajon is $program_size bytes, and the app is $app_size bytes"
+    program_limit=1200000
+    app_limit=1600000
+    if [ "$program_size" -gt "$program_limit" ]; then
+      echo "error: the cajon program is $program_size bytes, over the limit of $program_limit bytes. Raise the limit in nix/package.nix on purpose if the growth is worth it." >&2
+      exit 1
+    fi
+    if [ "$app_size" -gt "$app_limit" ]; then
+      echo "error: the app is $app_size bytes, over the limit of $app_limit bytes. Raise the limit in nix/package.nix on purpose if the growth is worth it." >&2
+      exit 1
+    fi
+    # A crash report finds its names by UUID, so the program and its symbols must have the same.
+    program_uuid="$(dwarfdump --uuid "$contents/MacOS/cajon" | awk '{print $2}')"
+    dsym_uuid="$(dwarfdump --uuid "$dsym/cajon.dSYM" | awk '{print $2}')"
+    [ -n "$program_uuid" ] && [ "$program_uuid" = "$dsym_uuid" ]
     diff -r docs "$contents/Resources/docs"
     cmp README.md "$contents/Resources/README.md"
     grep -A1 -F '<key>CFBundleIconFile</key>' "$contents/Info.plist" | grep -qF '<string>cajon</string>'

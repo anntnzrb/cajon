@@ -27,7 +27,7 @@ jobs:
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
 
       - name: Build and test
-        run: nix build --print-build-logs --out-link built
+        run: nix build --print-build-logs --out-link built '.#default^*'
 
       - name: Compare the tag with the version
         id: version
@@ -52,6 +52,7 @@ jobs:
           rm "$RUNNER_TEMP/certificate.p12"
           scripts/sign.sh built/Applications/cajon.app "$RUNNER_TEMP/cajon.app" cajon
           ditto -c -k --keepParent "$RUNNER_TEMP/cajon.app" cajon.zip
+          ditto -c -k --keepParent built-dsym/cajon.dSYM cajon.dSYM.zip
 
       - name: Install, update, and remove it with Homebrew
         run: scripts/test-homebrew.sh "$RUNNER_TEMP/cajon.app" cajon
@@ -67,7 +68,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release download "$GITHUB_REF_NAME" --pattern cajon.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" cajon.zip --verify-tag --generate-notes
+            gh release create "$GITHUB_REF_NAME" cajon.zip cajon.dSYM.zip --verify-tag --generate-notes
           fi
 
       - name: Update the Homebrew tap
