@@ -65,7 +65,8 @@ enum System {
         // This call wants the numbers in the place of the pointers, so nothing follows them.
         var numbers = unsafe windows.map { unsafe UnsafeRawPointer(bitPattern: UInt($0.rawValue)) }
         let array = unsafe CFArrayCreate(nil, &numbers, numbers.count, nil)
-        let list = CGWindowListCreateDescriptionFromArray(array) as? [[CFString: Any]]
+        // Not Swift dictionaries, because that converts every field of every window for two of them.
+        let list = CGWindowListCreateDescriptionFromArray(array) as? [NSDictionary]
         return (list ?? []).reduce(into: [:]) { frames, window in
             guard let number = window[kCGWindowNumber] as? UInt32,
                 let bounds = window[kCGWindowBounds] as? NSDictionary,
