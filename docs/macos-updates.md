@@ -47,7 +47,7 @@ The machines of GitHub run one macOS 27, which is often older than the one that 
 | Stage Manager | `GloballyEnabled` in the undocumented settings `com.apple.WindowManager` | `System.swift` | `cajon doctor` does not report `stage_manager` |
 | Programs of the person, **private** | `responsibility_spawnattrs_setdisclaim` | `MacPrivate` | cajon does not start, or `init` gets its permission. Test: `scripts/test-homebrew.sh`, only in CI |
 | Login item | `SMAppService` | `LoginItem.swift` | cajon does not start at login. Test: `scripts/test-homebrew.sh`, only in CI |
-| Other window managers | Key-value observation of `NSWorkspace.runningApplications`, `proc_listallpids`, `proc_name` | `Runner.swift`, `System.swift` | cajon does not wait for the other one. One without AppKit is noticed only once a minute |
+| Other window managers | Key-value observation of `NSWorkspace.runningApplications`, `sysctl` with `KERN_PROC_UID` | `Runner.swift`, `System.swift` | cajon does not wait for the other one. One without AppKit is noticed only once a minute |
 | Keyboard layout in the diagnostics | `TISCopyCurrentKeyboardLayoutInputSource`, `TISGetInputSourceProperty` | `Diagnostics.swift` | Only that line is wrong |
 
 A test compares this table with the code, so a new call needs a place here.

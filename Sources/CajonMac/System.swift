@@ -105,17 +105,24 @@ enum System {
         return processNames().first(where: names.contains)
     }
 
-    /// The names of the running programs, with or without an app bundle.
-    static func processNames() -> [String] {
+    /// The names of the running programs of the user, with or without an app bundle. macOS cuts
+    /// them after 16 bytes.
+    ///
+    /// It is not on the main actor, because Swift then checks the thread again for every byte.
+    nonisolated static func processNames() -> [String] {
+        var query = [CTL_KERN, KERN_PROC, KERN_PROC_UID, Int32(bitPattern: geteuid())]
+        var size = 0
+        // The count matches the query, and the size is the one that macOS asks for.
+        guard unsafe sysctl(&query, 4, nil, &size, nil, 0) == 0 else { return [] }
+        let stride = unsafe MemoryLayout<kinfo_proc>.stride
         // More room than there are processes, because some can start in between.
-        var ids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
-        let size = Int32(ids.count * MemoryLayout<pid_t>.stride)
-        let count = unsafe proc_listallpids(&ids, size)
-        guard count > 0 else { return [] }
-        return ids.prefix(Int(count)).compactMap { id in
-            var name = [UInt8](repeating: 0, count: 256)
-            let length = unsafe proc_name(id, &name, UInt32(name.count))
-            return length > 0 ? String(decoding: name.prefix(Int(length)), as: UTF8.self) : nil
+        var list = unsafe [kinfo_proc](repeating: kinfo_proc(), count: size / stride + 64)
+        size = unsafe list.count * stride
+        guard unsafe sysctl(&query, 4, &list, &size, nil, 0) == 0 else { return [] }
+        return unsafe list.prefix(size / stride).map { process in
+            unsafe withUnsafeBytes(of: process.kp_proc.p_comm) { name in
+                unsafe String(decoding: name.prefix { $0 != 0 }, as: UTF8.self)
+            }
         }
     }
 }

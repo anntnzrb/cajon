@@ -88,4 +88,14 @@ final class OtherManagerTests {
         #expect(manager.standby == .repeatedCrashes)
         manager.stop()
     }
+
+    /// Some managers have no app bundle, so only their process shows them.
+    @Test func aProgramWithoutAnAppIsListed() throws {
+        let program = Process()
+        program.executableURL = URL(filePath: "/bin/sleep")
+        program.arguments = ["60"]
+        try program.run()
+        defer { program.terminate() }
+        #expect(System.processNames().contains("sleep"))
+    }
 }
